@@ -752,3 +752,16 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** the model states its confidence (unverifiable); a model picks the prepared answer (a wrong match shows a confident answer to another question); the default agent with a prompt (has send, write and network tools).
 
 **Why:** a wrong number said in a meeting costs more than a missing one, so the mode is built to show less and prove what it shows.
+
+## D-pending-analytics-reports. Analytics reports to the owner's own Telegram chat, code only (owner, 2026-12-01)
+
+**Decision:** `kestrel report` and Telegram's `/report` send a short report to `TELEGRAM_ALLOWED_USER_ID`'s private chat (`docs/analytics-reports-design.md`, `docs/reports.md`).
+- **Code only in v1:** a recipe is a fixed list of read-only calls (`compare_periods`, `decompose_change`; or the trace database's counts, opened `mode=ro`) and a fixed template. No model reads anything, so there is no injection path, every number is copied from a stored result, and it costs nothing.
+- **One recipient, fixed in code:** the send function has no recipient argument; `reports.toml` refuses unknown keys.
+- **Defanged:** plain text, no previews, every dataset value through `notify/defang.py`, cut to 40 characters; a test holds `defang(line) == line` for the whole template. Silent, protected by default.
+- **Opt-in:** nothing without a `reports.toml`. Scheduled sending only in `kestrel telegram` with `KESTREL_NOTIFY=on`, on reminders' delivery protocol.
+- Not a tool, not in the Agent: the default fingerprint stays `8a8174d8f17d` (tested).
+
+**Alternatives:** a model-written summary (an injection path and quota; possible v2 with its own plan); a separate scheduler process (Telegram allows one long-polling reader per token); free-form recipients or email (not planned / a later measured step).
+
+**Why:** a report that arrives unasked must be right and harmless by construction, since nobody reviews it before it is sent.

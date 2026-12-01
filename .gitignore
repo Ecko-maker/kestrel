@@ -30,6 +30,9 @@ data/
 # Local datasets for the opt-in data tools (KESTREL_DATA_DIR default; docs/data.md)
 /datasets/
 
+# Your analytics reports config (docs/reports.md): yours, not the repo's
+/reports.toml
+
 # Test and tool output
 .coverage
 coverage.xml

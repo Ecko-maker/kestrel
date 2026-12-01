@@ -1,8 +1,9 @@
 # Analytics reports to Telegram: design
 
-**Status:** design only, written 2026-12-01 on `feature/analytics-reports` (off `main` `d7231d7`). No code, no model
-calls, no Groq quota, no approval lines. Decision name `D-pending-analytics-reports`. **Stops for the owner's OK**
-before anything is built. It is the roadmap item "analytics reports, Telegram first, to your own chat" (STATUS,
+**Status:** design written 2026-12-01; **owner OK 2026-12-01 with every recommendation in section 8**. Built offline
+on `feature/analytics-reports-build` (off `feature/kestrel-data-numbers`, question 5); user doc
+[reports.md](reports.md). No model calls, no Groq quota, no approval lines. Decision name
+`D-pending-analytics-reports`. It is the roadmap item "analytics reports, Telegram first, to your own chat" (STATUS,
 "Open"); email-to-self stays a later measured step; free-form recipients stay not planned.
 
 **Goal:** Kestrel sends you a short report in your own Telegram chat, for example "revenue last week against the week
@@ -121,6 +122,26 @@ call), the scheduler's once-only delivery, the default fingerprint. **Cost: $0**
 The owner's phone check (a real report in the real chat, nothing tappable) is the one manual step, as for reminders.
 
 ## 8. Questions for the owner
+
+**Answered 2026-12-01: OK with every recommendation** (1 code only; 2 both, the schedule only in `kestrel telegram`'s
+ticker; 3 protected by default, `protect = false` per report; 4 no trace and no filter in v1; 5 off
+`feature/kestrel-data-numbers`).
+
+**Built differently from the text above, found while building:**
+- **Change line:** number and percentage separated by commas ("fell by 1,156,323.01, -25.9%,"), not brackets:
+  `defang`'s conservative phone rule reads `323.01 (-25.9` as a digit run. A test holds `defang(line) == line` for
+  every line of the template.
+- **A seasonal line was added** after the change line: the gap from the seasonal expected value and its z, as
+  `compare_periods` printed them. The raw change alone (e.g. December to January) is mostly season; the z measures
+  the gap.
+- **Footer:** no file path (a path has `/`); "Full results are saved on this laptop". The CLI prints the path.
+  SHA-256 prefixes always contain a letter (an all-digit prefix could read as a phone number).
+- **Both recipes in v1**, not usage first: the data tools are on the base branch.
+- **Scheduled reports need `KESTREL_NOTIFY=on`** (they share the notifier's `logs/notify.db` and its delivery
+  protocol); without it `/report` still works and startup says the schedule is off.
+- **A missed report isn't built**: one "missed while Kestrel was off" line with `/report <name>`; a send a crash
+  interrupted isn't re-sent (KI-pending-report-interrupted-send).
+
 
 1. **Code only in v1, or a model-written summary sentence too?**
    - **Recommendation:** code only. No injection path, no quota, nothing to measure; a model sentence is v2 with its

@@ -39,6 +39,8 @@ from kestrel.telegram.approver import APPROVAL_TIMEOUT, TelegramApprover
 from kestrel.telegram.events import TelegramEvents
 from kestrel.telegram.outbox import Outbox, describe
 from kestrel.telegram.reminders import Reminders
+from kestrel.telegram.reports import HELP as REPORT_HELP
+from kestrel.telegram.reports import Make, Reports
 from kestrel.tools import ToolRegistry
 from kestrel.tools import registry as default_registry
 from kestrel.tracing import Span, Tracer, redact
@@ -140,6 +142,8 @@ class TelegramBot:
         max_context_tokens: int = MAX_CONTEXT_TOKENS,
         notify: NotifySettings | None = None,
         clock: Clock | None = None,
+        reports: list[Any] | None = None,
+        make_report: Make | None = None,
     ):
         self.allowed_user_id = allowed_user_id
         self.llm = llm
@@ -154,6 +158,10 @@ class TelegramBot:
         self.reminders: Reminders | None = None  # KESTREL_NOTIFY=on: /remind, buttons, the ticker
         if notify is not None and notify.enabled:
             self.reminders = Reminders(notify, allowed_user_id, clock or SystemClock())
+        self.notify = notify
+        self.reports: Reports | None = None  # reports.toml present: /report, /reports, scheduled ones with notify on
+        if reports and make_report is not None:
+            self.reports = Reports(reports, allowed_user_id, clock or SystemClock(), make_report)
 
     @property
     def outbox(self) -> Outbox:
@@ -220,6 +228,8 @@ class TelegramBot:
             return
         if self.reminders is not None and await self.reminders.handle(chat_id, text):
             return  # no model involved, so this works while a run is in progress
+        if self.reports is not None and await self.reports.handle(chat_id, text):
+            return  # code only, no model: also works while a run is in progress
         if text.startswith("/"):
             await self.command(chat, chat_id, text)
             return
@@ -263,7 +273,8 @@ class TelegramBot:
             self.tracer.rate(chat.last_trace, *feedback)
             await self.say(chat_id, f"Rated {feedback[0]}.")
         else:  # /start, /help, anything else
-            await self.say(chat_id, HELP if self.reminders is None else f"{HELP}\n{REMINDER_HELP}")
+            extra = [h for h, on in ((REMINDER_HELP, self.reminders), (REPORT_HELP, self.reports)) if on is not None]
+            await self.say(chat_id, "\n".join([HELP, *extra]))
 
     async def on_callback(self, query: Any) -> None:
         """A button press. Anything not from the allowed user, or not on a waiting card in that chat, is
@@ -297,11 +308,16 @@ class TelegramBot:
             log.warning("Still polling. A message from anyone else shows here as 'ignored update from user id N'.")
         if self.reminders is not None:
             self.reminders.start(self.outbox)
+        if self.reports is not None:
+            store = self.reminders.store if self.reminders is not None else None
+            self.reports.start(self.outbox, notify=self.notify, store=store)
 
     def shutdown(self) -> None:
         for chat in self.chats.values():
             chat.llm.stop()
             chat.approver.close()
+        if self.reports is not None:
+            self.reports.stop()
         if self.reminders is not None:
             self.reminders.stop()
 
@@ -421,13 +437,24 @@ def run(
 ) -> None:
     """`kestrel telegram`: settings first (nothing connects without both .env lines), then poll."""
     from kestrel.notify.settings import load_notify_settings
+    from kestrel.reports import config as report_config
+    from kestrel.reports.run import Sources, make
     from kestrel.telegram.settings import load_settings
 
     settings = load_settings()
     notify = load_notify_settings()
+    reports = report_config.load()  # [] without reports.toml; a bad file stops here (checked by the caller first)
     setup_logging()
     tracer = TelegramTracer()
-    core = TelegramBot(settings.allowed_user_id, llm, tracer, max_context_tokens=max_context_tokens, notify=notify)
+    core = TelegramBot(
+        settings.allowed_user_id,
+        llm,
+        tracer,
+        max_context_tokens=max_context_tokens,
+        notify=notify,
+        reports=reports,
+        make_report=lambda report, today: make(report, today, Sources())[0],
+    )
     with single_instance():
         app = build_application(core, settings.token)
         print_line(E2E_NOTICE)
@@ -435,5 +462,11 @@ def run(
             print_line("KESTREL_TRACE_CONTENT=off: nothing is kept locally, but Telegram still has the text.")
         if notify.enabled:
             print_line(f"Reminders on: {notify.db_path}, time zone {notify.zone}. Only while this laptop is awake.")
+        if reports:
+            timed = sum(r.when is not None for r in reports)
+            line = f"Reports: {len(reports)} in {report_config.config_path()} (/report <name>)"
+            if timed:
+                line += f"; {timed} scheduled" + ("" if notify.enabled else ", not sent: needs KESTREL_NOTIFY=on")
+            print_line(line + ".")
         print_line("Polling Telegram (no open port). Messages sent while Kestrel was off are skipped. Ctrl+C to stop.")
         app.run_polling(allowed_updates=ALLOWED_UPDATES, drop_pending_updates=True)
