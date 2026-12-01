@@ -1,0 +1,48 @@
+{
+  "cutoffs": {
+    "high_consistency": 0.75,
+    "high_share": 0.5,
+    "high_z": 3.0,
+    "medium_consistency": 0.5,
+    "medium_share": 0.25,
+    "medium_z": 2.0,
+    "z_total": 2.0
+  },
+  "frozen": "2026-11-17",
+  "skipped": {
+    "channel-shift": [
+      30002,
+      30003,
+      30004,
+      30005,
+      30006,
+      30007,
+      30008,
+      30009,
+      30010,
+      30011,
+      30012,
+      30013,
+      30014,
+      30015
+    ],
+    "lost-customer": [
+      30002,
+      30003,
+      30004,
+      30005
+    ],
+    "no-change": [],
+    "price-change": [],
+    "stockout": [
+      30002,
+      30003,
+      30004,
+      30005,
+      30006,
+      30007,
+      30008
+    ]
+  },
+  "start": 30001
+}

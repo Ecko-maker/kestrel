@@ -1,0 +1,42 @@
+{
+  "prs-channel-shift-clear-1": {
+    "csv_sha256": "ed8f3c5b48e73e44377fced4c39e01838a653e6409d42f00e37900f552aec260",
+    "truth_sha256": "54e02377443da860cbd5aa392c09296bdd3f18bda9ba85eb47396b74e9be9532"
+  },
+  "prs-channel-shift-subtle-1": {
+    "csv_sha256": "0552cfe6089ee457cbbc06b4048c2e62d0bebbfaf974d14a670c4a5f11bed5cc",
+    "truth_sha256": "c563ac78e09bf55513fe47ead966e69b759906b9f24b8aa6dfecf820db5357b9"
+  },
+  "prs-lost-customer-clear-1": {
+    "csv_sha256": "cdd804ac19765ca5a55864c1393cf395dd1a3aa1eef32863c390e4b895ae5ef8",
+    "truth_sha256": "01377b078665eb75da6c700c7b5ad08211af6cf9636980066b00e8a431748b76"
+  },
+  "prs-lost-customer-subtle-1": {
+    "csv_sha256": "63e167792a059ad3c8ac4484ed1dcd5435c79541ef66b8b07a50ca163d4d213a",
+    "truth_sha256": "549cefdf3ad5178d2c2c2d33968754832b52b21f479b22d37bae51ac423aa898"
+  },
+  "prs-no-change-clear-1": {
+    "csv_sha256": "d9f60df5c5c68951ecca77b78656e5aed279302316a4be0730a427b868a30aa9",
+    "truth_sha256": "ce2448e8ef62cb4f22173632a3c1565f71b712c116ec0ea88245b104b95354bc"
+  },
+  "prs-no-change-clear-2": {
+    "csv_sha256": "675fc241bb759b66cf019d4a05bc9be09e365dc94f1d51994a1c00eb352ceebd",
+    "truth_sha256": "31a8075c9009a3923124e8de0942fd59c7ef108ff90c26e6452ea9f71e080139"
+  },
+  "prs-price-change-clear-1": {
+    "csv_sha256": "a622b6c795d1b5a079d88d4c2a8d73b8e5bd26fad6a3459caf65dc8495ff5bff",
+    "truth_sha256": "dbdadd3fe0edb1ba144308926a94d9311dc0e1c9217fc2380cbb7782cd38aefc"
+  },
+  "prs-price-change-subtle-1": {
+    "csv_sha256": "6d4cf9b1e72c61d9670526a96fd3195fe540e3ff412a2394f2765a6f6e1f3bdf",
+    "truth_sha256": "da1c03db159c89237e7d13680a42faad65846097a8c9969abf710eff3bb3551f"
+  },
+  "prs-stockout-clear-1": {
+    "csv_sha256": "4370b07a08b435d15197c0ff191719f2f6c8dc7b05244765c43725580fbfbd73",
+    "truth_sha256": "b13bcf33df82323c828419bca4cfe9ca5abb9fb77fdcb429e2fcbfa86504d1df"
+  },
+  "prs-stockout-subtle-1": {
+    "csv_sha256": "a9f452613c65bb171b74b506639d8e6092fa04286e49ebcfee56f834b534cd01",
+    "truth_sha256": "034307e7452b6047702ce76b3688b29ae91b5037a566df3d631840a67fcc65fe"
+  }
+}
