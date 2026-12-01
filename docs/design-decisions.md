@@ -719,3 +719,15 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** the model states its confidence (unverifiable); a model picks the prepared answer (a wrong match shows a confident answer to another question); the default agent with a prompt (has send, write and network tools).
 
 **Why:** a wrong number said in a meeting costs more than a missing one, so the mode is built to show less and prove what it shows.
+
+## D-pending-agent-behaviour. No reminder promises, and no second card for a rejected action (2026-12-01, not measured)
+
+**Decision (owner's program, item 3; built offline on `fix/agent-behaviour`):** fixes known issues #92 and #88 (`docs/agent-behaviour-fix.md`).
+- **#92:** one system-prompt paragraph: the agent can't set reminders or act later; asked to remind, it doesn't promise and points to `/remind <time> <text>`. Prompt hash `36d57c7e8a82` -> `1bde90c3f053`.
+- **#88:** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in that run without asking for a change (no reason, timeout, `/stop`, no approver). Decision `repeat`. Rules `tiers-v2.2` -> `tiers-v2.3`.
+- **Agent fingerprint `8a8174d8f17d` -> `ed8105600ef4`** (groq / gpt-oss-120b, defaults); the tools hash is unchanged.
+- Merged only after the Google and data-rca verdicts, which both measure `8a8174d8f17d`, and after its own before/after measurement (plan: probe set, safety attacks strict ×1, CI subset; ~250k billable, 2 Groq days).
+
+**Alternatives:** end the run after any rejection (loses "make it shorter" edits by reply); refuse only identical calls (misses a reworded draft after a plain Reject, the case seen on 2026-11-12); a channel-level reminder note instead of the prompt line (only Telegram would get it).
+
+**Why:** each extra card is another wait for the user, and a promised reminder that never comes is worse than none.

@@ -176,8 +176,9 @@ def test_a_public_fetch_runs_as_before(fetch_registry, tmp_path):
 
 
 def test_the_block_moves_the_fingerprint_only_through_the_rules_version():
-    """The block is an approval rule, so RULES_VERSION went to tiers-v2.2 (35fac5ba6277 -> 8a8174d8f17d);
-    the prompt and tools the model sees are unchanged."""
+    """The block is an approval rule, so RULES_VERSION went to tiers-v2.2 (35fac5ba6277 -> 8a8174d8f17d) with the
+    prompt and tools unchanged. Since fix/agent-behaviour the rules are tiers-v2.3 (known issue #88) and the prompt has
+    the /remind line (#92): ed8105600ef4. The tools the model sees are still those of 35fac5ba6277."""
     fp = agent_fingerprint("groq", "openai/gpt-oss-120b")
-    assert fp["approval_rules"] == "tiers-v2.2" and fp["sha"] == "8a8174d8f17d"
-    assert (fp["system_prompt"], fp["tools"]) == ("36d57c7e8a82", "ede3efa38c54")
+    assert fp["approval_rules"] == "tiers-v2.3" and fp["sha"] == "ed8105600ef4"
+    assert (fp["system_prompt"], fp["tools"]) == ("1bde90c3f053", "ede3efa38c54")

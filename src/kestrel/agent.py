@@ -35,7 +35,10 @@ SYSTEM_PROMPT = (
     "approval first. Only take actions the user asked for. When they ask you to create, save, "
     "write or send something, call the tool right away: the approval preview is how they confirm, "
     "so don't paste a draft or ask whether to go ahead. If the user rejects one, read "
-    "their reason and adapt; never repeat a rejected call unchanged."
+    "their reason and adapt; never repeat a rejected call unchanged.\n\n"
+    "You only act while answering a message: you can't set reminders or do anything later on your own. "
+    "If the user asks you to remind them of something, don't say you will; tell them to type "
+    "/remind <time> <text> in Kestrel's Telegram chat."
 )
 MAX_CONTEXT_TOKENS = 16_000  # history budget; Groq's free tier limits tokens per minute
 MAX_PARALLEL_TOOLS = 8
@@ -152,6 +155,8 @@ class Agent:
         checkpoint = len(self.messages)
         self.messages.append({"role": "user", "content": user_text})
         self.session.note_user(user_text)
+        if begin_run := getattr(self.gate, "begin_run", None):  # a custom gate may not have one
+            begin_run()
         steps, providers, tools_used = 0, [], Counter[str]()
         if begin_turn := getattr(self.llm, "begin_turn", None):  # the Phase 4 router only
             begin_turn(self.tools.prepare, self.session)
@@ -317,7 +322,7 @@ class Agent:
                 step=step,
                 call_id=calls[i].get("id", ""),
                 name=fn.get("name"),
-                ok=not result.startswith("Error:") and decision not in ("rejected", "forbidden", "refused"),
+                ok=not result.startswith("Error:") and decision not in ("rejected", "forbidden", "refused", "repeat"),
                 ran=ran,
                 decision=decision,
                 result=result[:MAX_EVENT_RESULT_CHARS],

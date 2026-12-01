@@ -144,12 +144,71 @@ def test_reject_sends_reason_back_and_tool_does_not_run(registry, ran, log_path)
     assert result.text == "saved the casual one"
 
 
-def test_repeating_a_rejected_call_asks_again_and_still_does_not_run(registry, ran, log_path):
-    approver = FakeApprover(Decision("rejected"), Decision("rejected", reason="I said no"))
+def test_repeating_a_rejected_call_gets_no_second_card_and_does_not_run(registry, ran, log_path):
+    """Known issue #88 (tiers-v2.3): the identical call is refused before any card, as "repeat"."""
+    approver = FakeApprover(Decision("rejected", reason="not that file"))
     llm = ScriptedLLM(calls(call("c1", "save", text="x")), calls(call("c2", "save", text="x")), say("ok"))
     make_agent(llm, registry, approver, log_path).run("go")
-    assert ran == [] and len(approver.requests) == 2
-    assert "gave no reason" in llm.tool_results(1)[0]
+    assert ran == [] and len(approver.requests) == 1
+    assert "Their reason: 'not that file'" in llm.tool_results(1)[0]
+    assert llm.tool_results(2)[-1].startswith("This exact save call was already rejected")
+    assert [e["decision"] for e in audit(log_path)] == ["rejected", "repeat"]
+
+
+def test_after_a_rejection_with_a_reason_a_changed_call_gets_its_card(registry, ran, log_path):
+    approver = FakeApprover(Decision("rejected", reason="say y instead"), Decision("approved"))
+    llm = ScriptedLLM(calls(call("c1", "save", text="x")), calls(call("c2", "save", text="y")), say("ok"))
+    make_agent(llm, registry, approver, log_path).run("go")
+    assert ran == [("save", "y")] and len(approver.requests) == 2
+
+
+@pytest.mark.parametrize(
+    "reason", ["", "  ", "no answer within 5 minutes", "stopped by the user (/stop)", "no approver is connected, so x"]
+)
+def test_after_a_rejection_without_a_change_asked_the_tool_gets_no_new_card(registry, ran, log_path, reason):
+    """A plain Reject, a timeout, /stop or no approver: the user didn't ask for anything different, so a changed
+    call of the same tool isn't shown either. Other tools still are."""
+    approver = FakeApprover(Decision("rejected", reason=reason), Decision("approved"))
+    llm = ScriptedLLM(
+        calls(call("c1", "save", text="x")),
+        calls(call("c2", "save", text="something else")),
+        calls(call("c3", "mail", to="me")),
+        say("ok"),
+    )
+    make_agent(llm, registry, approver, log_path).run("go")
+    assert ran == [("mail", "me")] and [r["tool"] for r in approver.requests] == ["save", "mail"]
+    assert llm.tool_results(2)[-1].startswith("The user already rejected save in this request")
+    assert [e["decision"] for e in audit(log_path)] == ["rejected", "repeat", "approved"]
+
+
+def test_a_new_message_can_propose_a_rejected_action_again(registry, ran, log_path):
+    approver = FakeApprover(Decision("rejected"), Decision("approved"))
+    llm = ScriptedLLM(
+        calls(call("c1", "save", text="x")), say("not saved"), calls(call("c2", "save", text="x")), say("ok")
+    )
+    agent = make_agent(llm, registry, approver, log_path)
+    agent.run("save x")
+    agent.run("yes, really save x")
+    assert ran == [("save", "x")] and len(approver.requests) == 2
+
+
+def test_the_approvers_own_rejection_reasons_never_ask_for_changes():
+    """Pins every approver's built-in rejection wording to approval.NO_CHANGE_REASONS."""
+    from pathlib import Path
+
+    from kestrel.approval import NO_CHANGE_REASONS, DenyAllApprover, asked_for_changes
+
+    src = Path(__file__).resolve().parents[1] / "src" / "kestrel"
+    assert not asked_for_changes(DenyAllApprover().review("save", {}, "").reason)
+    assert 'reason=f"no answer within {self.timeout / 60:g} minutes"' in (src / "telegram" / "approver.py").read_text(
+        encoding="utf-8"
+    )
+    assert '"reason": f"no answer within {self.timeout / 60:g} minutes"' in (src / "web" / "approver.py").read_text(
+        encoding="utf-8"
+    )
+    assert 'reject_all("stopped by the user (/stop)")' in (src / "telegram" / "bot.py").read_text(encoding="utf-8")
+    assert all(not asked_for_changes(r + " x") for r in NO_CHANGE_REASONS)
+    assert asked_for_changes("make it shorter")
 
 
 def test_edit_changes_the_arguments_that_run_and_is_previewed_again(registry, ran, log_path):
@@ -392,3 +451,11 @@ def test_audit_log_redacts_secrets(registry, log_path):
     make_agent(llm, registry, approver, log_path).run("go")
     logged = log_path.read_text(encoding="utf-8")
     assert fake_key not in logged and "[REDACTED]" in logged
+
+
+def test_the_system_prompt_points_to_remind_and_promises_nothing():
+    """Known issue #92: the agent can't set reminders, so the prompt says so and names /remind."""
+    from kestrel.agent import SYSTEM_PROMPT
+
+    assert "/remind <time> <text>" in SYSTEM_PROMPT
+    assert "can't set reminders" in SYSTEM_PROMPT and "don't say you will" in SYSTEM_PROMPT

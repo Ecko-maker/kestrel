@@ -24,7 +24,7 @@ from kestrel.tools import ExternalToolError, ToolRegistry
 from kestrel.tracing import Tracer
 
 ADDRESS = "Owner.Person@mail.example"
-DEFAULT = {"sha": "8a8174d8f17d", "tools": "ede3efa38c54", "system_prompt": "36d57c7e8a82"}
+DEFAULT = {"sha": "ed8105600ef4", "tools": "ede3efa38c54", "system_prompt": "1bde90c3f053"}
 BUILT_IN = sorted(tools.registry.tools)
 
 
@@ -75,7 +75,7 @@ def test_the_default_agent_is_unchanged_with_every_google_module_imported():
     assert not any(n.startswith("google__") for n in tools.registry.tools)
     fp = agent_fingerprint("groq", "openai/gpt-oss-120b")
     assert {k: fp[k] for k in DEFAULT} == DEFAULT and "google" not in fp
-    assert fp["approval_rules"] == "tiers-v2.2" and fp["tool_count"] == 10
+    assert fp["approval_rules"] == "tiers-v2.3" and fp["tool_count"] == 10
 
 
 def test_google_loads_only_when_asked():

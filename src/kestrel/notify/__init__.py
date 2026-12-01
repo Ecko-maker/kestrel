@@ -1,7 +1,7 @@
 """Proactive notifications, stage 1: reminders the owner sets (docs/notifications-design.md, section 2).
 
 Outside the agent loop: nothing here is a tool, nothing here calls a model, and nothing here puts
-text into an Agent's conversation. The agent fingerprint is unchanged (8a8174d8f17d).
+text into an Agent's conversation. The agent fingerprint is unchanged (ed8105600ef4).
 
     clock.py      the wall clock (UTC), replaceable by a fake one in tests
     settings.py   KESTREL_NOTIFY and friends, checked at startup; off by default

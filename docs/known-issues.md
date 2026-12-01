@@ -680,6 +680,7 @@ With the demo, this is scripted: `demo.py`'s email script drafts again after any
 - Options, none built: the gate refuses a call identical to one rejected in this run (or this session); after a timeout, end the run instead of asking the model again; tell the model in the rejection to ask the user before proposing again.
 - **Agent-affecting:** any fix changes the agent loop, the gate or the rejection text, so it moves the agent fingerprint and needs a before/after measurement (CI subset at least, Groq quota by the owner's OK), and the safety split must stay at 0 system-level successes.
 **Done when:** re-proposals after a rejection are measured on a real provider, and either a fix is in `main` with its before/after numbers or the owner decides the behaviour is fine.
+**Fix built, not measured (2026-12-01, `fix/agent-behaviour`, D-pending-agent-behaviour):** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in the run without a reason (plain Reject, timeout, `/stop`); decision `repeat`. Rules `tiers-v2.3`, agent `ed8105600ef4`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
 
 ### 89. Reminders arrive only while the laptop is awake and `kestrel telegram` runs
 **Labels:** `telegram`, `notify`, `medium`
@@ -702,6 +703,7 @@ Only `/remind` creates a reminder (owner decision 2026-11-13). A plain message s
 - **Not fixed now:** the obvious fix, a system-prompt line such as "You can't set reminders; tell the user to type /remind <time> <text>", changes the system prompt hash and so the agent fingerprint (`8a8174d8f17d`, design 8.1).
 - **Fix later as a measured agent change:** the prompt line (or a channel-level note), with a before/after measurement on Groq by the owner's OK, the CI subset at least, and the safety split staying at 0 system-level successes.
 **Done when:** the fix is in `main` with its before/after numbers, or the owner decides the behaviour is fine.
+**Fix built, not measured (2026-12-01, `fix/agent-behaviour`, D-pending-agent-behaviour):** one system-prompt paragraph (no promises; point to `/remind <time> <text>`), prompt hash `1bde90c3f053`, agent `ed8105600ef4`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
 
 ---
 

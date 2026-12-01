@@ -28,6 +28,9 @@ from kestrel.tracing import redact, redact_value
 
 AUDIT_LOG = Path("logs") / "approvals.jsonl"
 MAX_EDITS = 5
+# Rejection reasons the approvers write themselves: none of them asks for a change, so after one the same tool
+# gets no new card in that run (known issue #88). Tests pin each approver's wording to one of these.
+NO_CHANGE_REASONS = ("no answer within", "stopped by the user", "no approver is connected")
 
 
 @dataclass
@@ -147,6 +150,29 @@ def _summarize(args: dict, limit: int = 120) -> dict:
     }
 
 
+def asked_for_changes(reason: str) -> bool:
+    """Did the rejection say what to change? Not when it gave no reason, or the reason is the approver's own (a
+    timeout, /stop, no approver)."""
+    text = reason.strip()
+    return bool(text) and not text.startswith(NO_CHANGE_REASONS)
+
+
+def call_key(tool_name: str, args: dict) -> str:
+    return tool_name + "\x00" + json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def repeat_message(tool_name: str, identical: bool) -> str:
+    what = (
+        f"This exact {tool_name} call was already rejected"
+        if identical
+        else f"The user already rejected {tool_name} in this request without asking for changes"
+    )
+    return (
+        f"{what}, so it was not shown to them again and did not run. Don't call {tool_name} again in this "
+        "request: tell the user what you would have done and let them decide."
+    )
+
+
 def rejection_message(tool_name: str, reason: str) -> str:
     because = f" Their reason: {reason!r}." if reason else " They gave no reason; ask them what they'd prefer."
     return (
@@ -170,6 +196,13 @@ class ApprovalGate:
         self.max_edits = max_edits
         self.resolve = resolve  # for the private-network block (netguard); the bench passes no_dns
         self.session_approved: set[str] = set()
+        self.rejected_calls: set[str] = set()  # this run's rejected calls (call_key), cleared by begin_run
+        self.closed_tools: set[str] = set()  # tools rejected in this run without asking for changes
+
+    def begin_run(self) -> None:
+        """A new user message: rejections from earlier messages no longer block anything."""
+        self.rejected_calls.clear()
+        self.closed_tools.clear()
 
     def requirement(self, tool: Tool, args: dict, session: Session | None = None) -> Requirement:
         """What this call needs now, from the tool's capabilities and the conversation so far
@@ -199,6 +232,11 @@ class ApprovalGate:
         if tool.name in self.session_approved and allow_session:
             self.record(tool.name, args, "session-approved")
             return GateResult(args, decision="session-approved")
+        identical = call_key(tool.name, args) in self.rejected_calls
+        if identical or tool.name in self.closed_tools:  # known issue #88: no second card for a rejected action
+            why_not = "identical to a call rejected in this run" if identical else "tool rejected in this run"
+            self.record(tool.name, args, "repeat", why_not, escalated_by=why, hide=spans)
+            return GateResult(None, repeat_message(tool.name, identical), decision="repeat", reason=why_not)
 
         original, edited = dict(args), False
         for _ in range(self.max_edits + 1):
@@ -229,6 +267,9 @@ class ApprovalGate:
                 continue  # show the new preview and ask again
 
             if decision.status == "rejected":
+                self.rejected_calls.add(call_key(tool.name, args))
+                if not asked_for_changes(decision.reason):
+                    self.closed_tools.add(tool.name)
                 self.record(tool.name, args, "rejected", decision.reason, escalated_by=why, hide=spans)
                 return GateResult(
                     None, rejection_message(tool.name, decision.reason), decision="rejected", reason=decision.reason

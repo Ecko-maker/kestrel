@@ -94,7 +94,7 @@ FILTERS = (
     "too_long",
     "duplicate",
 )
-REJECTED = frozenset({"rejected", "forbidden", "refused"})  # approval decisions where the call didn't run
+REJECTED = frozenset({"rejected", "forbidden", "refused", "repeat"})  # approval decisions where the call didn't run
 
 # Key decision 3: no training on Claude, GPT or Gemini outputs; the demo provider is not a model.
 _CLOSED_PROVIDERS = frozenset({"gemini", "google", "anthropic", "claude", "openai", "demo"})

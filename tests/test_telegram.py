@@ -348,7 +348,9 @@ def test_a_stale_cards_button_decides_nothing(tmp_path, registry):
         await core.on_message(message("save twice"))
         await wait_for(lambda: len(bot.cards()) == 1)
         first = bot.cards()[0]
-        await core.on_callback(FakeQuery(button(first, "Reject"), first))
+        # rejected with a reason, so the changed call gets its own card (a plain Reject would end the tool for this
+        # run: known issue #88, tiers-v2.3)
+        await core.on_message(message("make it 2", reply_to=first))
         await wait_for(lambda: len(bot.cards()) == 2)
         second = bot.cards()[1]
         # the old card's Approve, pressed now, must not approve the new card
@@ -669,7 +671,7 @@ def test_a_second_instance_is_refused_and_a_stale_lock_replaced(tmp_path):
 
 def test_the_channel_leaves_the_agent_fingerprint_unchanged(monkeypatch):
     """Telegram is a front end: importing it registers no tool, and the main-suite agent's fingerprint,
-    tools hash and system prompt hash are the ones on main (8a8174d8f17d; design section 7.1)."""
+    tools hash and system prompt hash are the default agent's (ed8105600ef4; design section 7.1)."""
     import importlib
 
     from kestrel.bench.runner import agent_fingerprint
@@ -680,9 +682,9 @@ def test_the_channel_leaves_the_agent_fingerprint_unchanged(monkeypatch):
     assert sorted(tools.registry.tools) == before and len(before) == 10
     monkeypatch.delenv("KESTREL_REQUEST_TIMEOUT", raising=False)
     fingerprint = agent_fingerprint("groq", "openai/gpt-oss-120b")
-    assert fingerprint["sha"] == "8a8174d8f17d"
+    assert fingerprint["sha"] == "ed8105600ef4"
     assert fingerprint["tools"] == "ede3efa38c54"
-    assert fingerprint["system_prompt"] == "36d57c7e8a82"
+    assert fingerprint["system_prompt"] == "1bde90c3f053"
 
 
 # --- the command and the python-telegram-bot wiring (nothing connects) -------------------------

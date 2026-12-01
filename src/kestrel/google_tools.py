@@ -3,7 +3,7 @@ frozen decision rule: docs/google-step-plan.md).
 
 Off by default. They load only with `kestrel --tools google ...` or `KESTREL_TOOLS=google`, and the bench
 registers stubs only with `kestrel bench run --tools google`. Without either, nothing here runs and the default
-agent is byte for byte what it was (fingerprint 8a8174d8f17d, pinned by tests/test_google_tools.py).
+agent is byte for byte what it was (fingerprint ed8105600ef4, pinned by tests/test_google_tools.py).
 
 What the model gets, whatever the server offers:
 - exactly 3 tools, `google__search_gmail_messages`, `google__get_gmail_message_content` and
