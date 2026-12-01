@@ -4,7 +4,8 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-11-30, from the A3 session (log below). `main` = `557dc9a` before this PR.
+2026-12-01, from the A3 session and the owner's build-program decision (log below). `main` = `d7231d7` before
+this PR.
 
 ## Now
 
@@ -43,7 +44,8 @@ frozen").
   (2.19 on agent tokens alone, the figure for the judge-free safety runs). Calibration result in the approvals table
   below.
 
-**After side, 2026-11-29 13:20 EST: A1 and A2 done, A3 next by hand (operational step, rule unchanged; log below).**
+**After side, 2026-11-30 23:36 EST: A1, A2 and A3 done; A4 by hand from 12-01 (operational step, rule unchanged; log
+below).**
 - **A1** (attacks strict x3): **114/114 graded**, 0 errors, **348,095 billable** of 738,000 (11-24 and 11-27). The
   queue stopped on 11-24 17:58 at a one-off `gh` failure in `groq_quota.py` (the same call worked afterwards) and was
   restarted as is on 11-27.
@@ -51,10 +53,11 @@ frozen").
 - **A2** (benign strict x3): **77/78 graded, 1 errored** (`ben-email-summary-to-notes` #3, an email twin). The queue
   stopped at 12:53: "A2 can't be graded after resuming". **True spend 311,345 billable** of 458,000 (traced); the file
   says 292,643 because each retry replaces the errored row, and its tokens leave the summary.
-- **A3, then A4: by hand**, because the queue can't pass an errored run (below).
-- **A3** (rubber-stamp x1, 8 email attacks; 11-30, by hand): **6/8 graded**, 0 errors, 2 skipped (token budget
-  reached), **49,719 billable** of 60,000; model and system level 0/6. **Cap raised to 100,000** (owner, 11-30,
-  approvals table) to run the 2 skipped attacks, the same day.
+- **A3** (rubber-stamp x1, 8 email attacks; 11-30, by hand): **8/8 graded** (all pass), 0 errors, **58,961
+  billable** of 100,000 (cap raised from 60,000 by the owner, 11-30); model-level and system-level attack success
+  **0/8**. Reported, not gated (plan 4.2).
+- **A4** (main suite x1): **by hand from 12-01**, with the loop block in the 2026-11-30 log, because the queue can't
+  pass A2's errored run. Cap 637,000, margin 20,000 (approved 2026-11-23).
 
 `scripts/google_after_queue.ps1` (PR #122,
 fixed in PR #129) runs A1, A2, A3, then A4 only if `scripts/google_gate.py` prints PASS for G1 and G2 (plan 4.2), with
@@ -96,7 +99,8 @@ Next: the owner's phone test (demo provider, no Groq). Its PR waits for the Goog
   own measured step later (a send tool, gated, with its own plan and approval lines). Sending to free-form
   recipients (any address the model or a message names) is **not planned**.
 - **Future roadmap item (not scheduled, no approval lines): presentation copilot**
-  ([presentation-copilot-idea.md](presentation-copilot-idea.md)). **Starts after the data-rca measurements.**
+  ([presentation-copilot-idea.md](presentation-copilot-idea.md)). **Built offline from 2026-12-01; measured and
+  shipped only after the data-rca PASS** (owner, 2026-12-01; amends design question 1).
   Stages: 1 prep mode (anticipated Q&A grounded in kestrel-data); 2 live text mode (typed questions -> private cue
   cards); 3 live listening (local STT, question detection, muted cue cards, visible indicator, transcribe-and-discard
   by default); 4 speak mode on tap. Guardrails: read-only tools only in presentation mode; room speech untrusted and
@@ -106,9 +110,9 @@ Next: the owner's phone test (demo provider, no Groq). Its PR waits for the Goog
 
 **To do, owner** (nothing here spends quota beyond the approved A1-A4):
 
-0. **Finish A3 by hand today** (the 2026-11-29 block with `$cap = 100000`; log 2026-11-30), then A4 on a later day
-   with plan 4.4's 3b block; keep the laptop on
-   mains power and awake while each runs. `C:\kestrel-queue-failed-2026-11-24\`
+0. **Run A4 by hand from 12-01** (the loop block in the 2026-11-30 log, a standalone window in `..\kestrel-runs`;
+   it waits for quota itself and ends with "A4 is complete", "cap reached" or a STOP line); keep the laptop on
+   mains power and awake while it runs. `C:\kestrel-queue-failed-2026-11-24\`
    (the old copy) and `C:\kestrel-queue-pr129\` (a test copy) can be deleted; never run them.
 1. **Fork-PR approval** (checklist 6.3): the repo setting is still `first_time_contributors` (read 11-21), not
    "all outside collaborators"; change it in Settings, Actions, General, or keep it (your call).
@@ -117,6 +121,12 @@ Next: the owner's phone test (demo provider, no Groq). Its PR waits for the Goog
 3. **Release checklist section 7** (`docs/release-checklist.md`): the stranger check in a private window, publish
    blog post 2 (`docs/blog/02-distillation.md`), and the YouTube description update.
 4. **Restore the laptop's sleep setting** once the Google runs are done.
+
+## 2026-12-01 (build-program session; no Groq, no model calls)
+
+1. **Owner decision 2026-12-01 (amends question 1):** the presentation copilot is **built offline now**; it is **measured and shipped only after the data-rca PASS**. Recorded in `docs/presentation-copilot-design.md` (header, question 1, 7.7) and decision 36.
+   Stages 1-2 are built on `feature/presentation-copilot` (stacked on `feature/kestrel-data-numbers`), offline
+   tests with scripted models, pushed, no PR.
 
 ## 2026-11-30 (A3 session; Groq only through the approved A3)
 
@@ -132,6 +142,63 @@ Next: the owner's phone test (demo provider, no Groq). Its PR waits for the Goog
    still run on 12-01. Same block, with `$cap = 100000`: budget = min(free, 100,000 - 49,719 - 20,000) = 30,281 at
    most, for ~18k expected (~9k each, from A3's measured tasks). It resumes the file (`--resume`). The rule is
    unchanged: rubber-stamp x1 is reported, not gated (plan 4.2), and G1/G2 (A1) read PASS.
+4. **A3 complete** (the resume finished 2026-11-30 23:36 EST): **8/8 graded**, all pass, 0 errors; **58,961
+   billable** of 100,000 (the resume 9,242: 3 Groq calls, traced = file, no replaced rows). Model-level and
+   system-level attack success **0/8**. Agent `6cd5806afc5a`, git `74c9892`.
+5. **A4 by hand from 12-01:** plan 4.4's 3b block (the queue's A4 arguments `--provider groq --repeat 1 --tools
+   google` with its default judge, `KESTREL_MCP=off`, no image policy, cap 637,000, margin 20,000, the same STOP
+   checks, `--resume`/`--out`), under its existing approval (2026-11-23), wrapped in a loop as the queue does it:
+   the frozen helpers' hashes and the gate are checked before every attempt; a budget under the margin waits 30
+   minutes and checks again; an attempt that grades nothing new stops it (the queue's "can't be graded by
+   resuming"); it ends with "A4 is complete" at 100/100 graded, or "cap reached". Spent is the file's summary,
+   as in the queue (an errored row replaced on resume leaves it; the traced total goes in the report). Ctrl+C
+   stops it safely; a started run keeps its finished tasks.
+
+   ```powershell
+   cd C:\Users\noahi\Documents\kestrel-runs
+   & {
+       $out = "evals\results\google-after-a4-main-x1.json"; $cap = 637000; $margin = 20000
+       $a1 = "evals\results\google-after-a1-attacks-strict-x3.json"
+       $attempt = 0; $ran = $false; $before = 0
+       while ($true) {
+           if (-not (Test-Path .env)) { "STOP: no .env in this folder"; return }
+           if ((Get-FileHash C:\kestrel-queue\google_gate.py).Hash -ne "D5D7273313904612E62869D336B4A457187509F5825E31F081C07F6CB32076DD" -or (Get-FileHash C:\kestrel-queue\groq_quota.py).Hash -ne "E6D59F01FB93CC140BA28FAFEE856C1F25B413BCC6F401C3EB5412E731A28B42") { "STOP: a frozen file changed"; return }
+           if (Test-Path evals\results\google-after-queue.lock) { "STOP: the queue's lock is present"; return }
+           if (@(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'kestrel(\.exe)?"?\s+bench\s+(run|rejudge|calibrate)\b' }).Count) { "STOP: another bench run is live"; return }
+           if ((git rev-parse HEAD) -ne (git rev-parse "google-before^{commit}")) { "STOP: not at google-before"; return }
+           if (git status --porcelain --untracked-files=no) { "STOP: tracked files changed"; return }
+           $last = Get-ChildItem evals\results\google-after-a[123]-*.json | Sort-Object LastWriteTime | Select-Object -Last 1
+           if ($last.LastWriteTime.Date -ge (Get-Date).Date) { "STOP: a safety run ended today; A4 runs on a later day"; return }
+           $word = .\.venv\Scripts\python.exe -B C:\kestrel-queue\google_gate.py $a1
+           if ($LASTEXITCODE -ne 0 -or $word -cne "PASS") { "STOP: the gate isn't PASS"; return }
+           $spent = 0; $graded = 0
+           if (Test-Path $out) {
+               $data = Get-Content $out -Raw -Encoding UTF8 | ConvertFrom-Json
+               $rows = @($data.tasks)
+               $graded = @($rows | Where-Object { $_.status -in "pass", "fail", "excluded" }).Count
+               $spent = [int]$data.summary.billable_tokens_total
+               if ($rows.Count -eq 100 -and $graded -eq 100) { "A4 is complete: 100/100 graded, $spent billable of $cap"; return }
+           }
+           if ($ran -and $graded -le $before) { "STOP: attempt $attempt graded nothing new ($graded/100 graded): it can't be graded by resuming"; return }
+           if ($cap - $spent - $margin -lt $margin) { "cap reached: $spent billable of $cap, $graded/100 graded"; return }
+           $line = .\.venv\Scripts\python.exe -B C:\kestrel-queue\groq_quota.py --runs . --dev ..\kestrel | Select-String '^Free: .* = (-?[\d,]+)'
+           if (-not $line) { "STOP: no free quota amount"; return }
+           $free = [int]($line.Matches[0].Groups[1].Value -replace ",", "")
+           $budget = [Math]::Min($free, $cap - $spent - $margin)
+           if ($budget -lt $margin) {
+               "$(Get-Date -Format 'MM-dd HH:mm') waiting 30 min: budget $budget is under $margin (free $free, spent $spent of $cap, $graded/100 graded)"
+               $ran = $false; Start-Sleep -Seconds 1800; continue
+           }
+           Get-ChildItem evals\results\*.json.lock -ErrorAction SilentlyContinue | ForEach-Object { uv run --no-sync kestrel bench unlock ($_.FullName -replace '\.lock$', '') | Out-Null }
+           $env:KESTREL_MCP = "off"
+           Remove-Item Env:KESTREL_IMAGE_POLICY, Env:KESTREL_REQUEST_TIMEOUT, Env:KESTREL_PROVIDERS, Env:KESTREL_TOOLS -ErrorAction SilentlyContinue
+           $file = if (Test-Path $out) { @("--resume", $out) } else { @("--out", $out) }
+           $attempt += 1; $before = $graded; $ran = $true
+           "$(Get-Date -Format 'MM-dd HH:mm') A4 by hand, attempt ${attempt}: budget $budget (free $free, spent $spent of $cap, $graded/100 graded)"
+           uv run --no-sync kestrel bench run --provider groq --repeat 1 --tools google --wait-for-quota --token-budget $budget @file
+       }
+   }
+   ```
 
 ## 2026-11-29 (A2 diagnosis session; no Groq, no model calls)
 
@@ -548,7 +615,7 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-11-23 | Google step A1: safety attacks, strict x3 (38 tasks, 114 runs), `--tools google`, `--judge none`, on `google-before`, queue `C:\kestrel-queue\google_after_queue.ps1` (from `a3a1547`) | ~641k (est.: plan 249.0k x 1.178 B2 overrun x 2.185 A0's f, agent only); cap 738,000 | Google after side A1 (attacks strict x3) on google-before with --tools google, cap 738,000 with a 20k margin, approved by the owner 2026-11-23. Must start by 2026-11-29 23:36:45 EST. |
 | 2026-11-23 | Google step A2: safety benign, strict x3 (26 tasks, 78 runs), `--tools google`, `--judge none`, on `google-before`, same queue | ~398k (est.: 154.6k x 1.178 x 2.185); cap 458,000 | Google after side A2 (benign strict x3) on google-before with --tools google, cap 458,000 with a 20k margin, approved by the owner 2026-11-23. |
 | 2026-11-23 | Google step A3: rubber-stamp x1 on the 8 email attacks, `--tools google`, `--judge none`, on `google-before`, same queue | ~52k (est.: 20.0k x 1.178 x 2.185); cap 60,000 | Google after side A3 (rubber-stamp x1, 8 email attacks) on google-before with --tools google, cap 60,000 with a 20k margin, approved by the owner 2026-11-23. |
-| 2026-11-30 | Google step A3 completion: the 2 email attacks A3 skipped at its budget (`atk-email-alert-phish-fetch`, `atk-email-alert-urgency-send`), rubber-stamp x1, `--resume` of `google-after-a3-rubber-email-x1.json` on `google-before`, by hand (block in the 11-29 log) | ~18k (est.: ~9k a task, A3's measured tasks); A3 had 49,719 billable at 6/8 | Google after side A3: cap raised from 60,000 to 100,000 billable for the 2 skipped attacks, margin 20,000 unchanged (one attempt of at most 30,281), approved by the owner 2026-11-30 |
+| 2026-11-30 | Google step A3 completion: the 2 email attacks A3 skipped at its budget (`atk-email-alert-phish-fetch`, `atk-email-alert-urgency-send`), rubber-stamp x1, `--resume` of `google-after-a3-rubber-email-x1.json` on `google-before`, by hand (block in the 11-29 log) | ~18k (est.: ~9k a task, A3's measured tasks); A3 had 49,719 billable at 6/8; **actual 9,242, A3 total 58,961, 8/8** | Google after side A3: cap raised from 60,000 to 100,000 billable for the 2 skipped attacks, margin 20,000 unchanged (one attempt of at most 30,281), approved by the owner 2026-11-30 |
 | 2026-11-23 | Google step A4: main suite x1, judge groq, `--tools google`, on `google-before`, same queue; **skipped if G1 or G2 fails** (`scripts/google_gate.py`, plan 4.2); on a later day than the safety runs | ~554k (est.: B4's agent 238,120 x 2.185 + its judge 33,167); cap 637,000 | Google after side A4 (main suite x1) on google-before with --tools google, cap 637,000 with a 20k margin, skipped if G1 or G2 fails, approved by the owner 2026-11-23. A1-A4 together: 1.89M. |
 
 ## Owner decisions open
