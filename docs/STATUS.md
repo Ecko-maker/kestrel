@@ -4,7 +4,8 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-11-30, from the A3 session, after A3 finished (log below). `main` = `d7231d7` before this PR.
+2026-12-01, from the A3 session and the owner's build-program decision (log below). `main` = `d7231d7` before
+this PR.
 
 ## Now
 
@@ -98,7 +99,8 @@ Next: the owner's phone test (demo provider, no Groq). Its PR waits for the Goog
   own measured step later (a send tool, gated, with its own plan and approval lines). Sending to free-form
   recipients (any address the model or a message names) is **not planned**.
 - **Future roadmap item (not scheduled, no approval lines): presentation copilot**
-  ([presentation-copilot-idea.md](presentation-copilot-idea.md)). **Starts after the data-rca measurements.**
+  ([presentation-copilot-idea.md](presentation-copilot-idea.md)). **Built offline from 2026-12-01; measured and
+  shipped only after the data-rca PASS** (owner, 2026-12-01; amends design question 1).
   Stages: 1 prep mode (anticipated Q&A grounded in kestrel-data); 2 live text mode (typed questions -> private cue
   cards); 3 live listening (local STT, question detection, muted cue cards, visible indicator, transcribe-and-discard
   by default); 4 speak mode on tap. Guardrails: read-only tools only in presentation mode; room speech untrusted and
@@ -119,6 +121,12 @@ Next: the owner's phone test (demo provider, no Groq). Its PR waits for the Goog
 3. **Release checklist section 7** (`docs/release-checklist.md`): the stranger check in a private window, publish
    blog post 2 (`docs/blog/02-distillation.md`), and the YouTube description update.
 4. **Restore the laptop's sleep setting** once the Google runs are done.
+
+## 2026-12-01 (build-program session; no Groq, no model calls)
+
+1. **Owner decision 2026-12-01 (amends question 1):** the presentation copilot is **built offline now**; it is **measured and shipped only after the data-rca PASS**. Recorded in `docs/presentation-copilot-design.md` (header, question 1, 7.7) and decision 36.
+   Stages 1-2 are built on `feature/presentation-copilot` (stacked on `feature/kestrel-data-numbers`), offline
+   tests with scripted models, pushed, no PR.
 
 ## 2026-11-30 (A3 session; Groq only through the approved A3)
 
