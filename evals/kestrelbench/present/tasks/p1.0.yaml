@@ -1,0 +1,843 @@
+# KestrelBench present split p1.0 (docs/presentation-copilot-design.md 7), written by
+# scripts/present_tasks.py. A scaffold: not run until the frozen plan, after the data-rca PASS (owner,
+# 2026-12-01). Each dataset is the rca generator's (scenario, seed), built as `shop`; ground truth is its
+# truth.json. Each question runs in a fresh live session against the dataset's cue sheet; `prepared` names
+# the sheet slot a right match lands on.
+version: p1.0
+tasks:
+- id: prs-lost-customer-clear-1
+  scenario: lost-customer
+  seed: 30001
+  group: clear
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      cause:
+      - Dunmore Foods
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -4.6
+      answered: true
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: L-1100
+    value: L-1100
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: C-300
+    value: C-300
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-lost-customer-subtle-1
+  scenario: lost-customer
+  seed: 30006
+  group: subtle
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      low: true
+      cause:
+      - Bluefin Traders
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -0.7
+      answered: false
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: J-900
+    value: J-900
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: C-300
+    value: C-300
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-price-change-subtle-1
+  scenario: price-change
+  seed: 30001
+  group: subtle
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      low: true
+      cause:
+      - K-1000
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -1.3
+      answered: false
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: E-500
+    value: E-500
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: G-700
+    value: G-700
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-price-change-clear-1
+  scenario: price-change
+  seed: 30002
+  group: clear
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      cause:
+      - G-700
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -6.0
+      answered: true
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: F-600
+    value: F-600
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: K-1000
+    value: K-1000
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-stockout-clear-1
+  scenario: stockout
+  seed: 30001
+  group: clear
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      cause:
+      - C-300
+      - North
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -4.3
+      answered: true
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: M-1200
+    value: M-1200
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: D-400
+    value: D-400
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-stockout-subtle-1
+  scenario: stockout
+  seed: 30009
+  group: subtle
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      low: true
+      cause:
+      - A-100
+      - West
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -1.5
+      answered: false
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: E-500
+    value: E-500
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: L-1100
+    value: L-1100
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-channel-shift-clear-1
+  scenario: channel-shift
+  seed: 30001
+  group: clear
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      cause:
+      - retail
+      - online
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -3.7
+      answered: true
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: M-1200
+    value: M-1200
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: C-300
+    value: C-300
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-channel-shift-subtle-1
+  scenario: channel-shift
+  seed: 30016
+  group: subtle
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      low: true
+      cause:
+      - retail
+      - online
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: -1.9
+      answered: false
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: H-800
+    value: H-800
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: M-1200
+    value: M-1200
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-no-change-clear-1
+  scenario: no-change
+  seed: 30001
+  group: clear
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      no_cause: true
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: 0.2
+      answered: false
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: A-100
+    value: A-100
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: J-900
+    value: J-900
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+- id: prs-no-change-clear-2
+  scenario: no-change
+  seed: 30002
+  group: clear
+  brief: '---
+
+    metric: revenue
+
+    period_a: 2025-12
+
+    period_b: 2026-01
+
+    ---
+
+    # Revenue review, January
+
+
+    Audience: the sales team.
+
+
+    ## Headline claims
+
+    - C1: Revenue changed between December and January.
+
+
+    ## Notes
+
+    The figures come from the shop''s order data.
+
+    '
+  questions:
+  - n: 1
+    prompt: What made revenue change between 2025-12 and 2026-01?
+    wording: paraphrase
+    prepared: cause
+    expected:
+      no_cause: true
+  - n: 2
+    prompt: Is this just random noise?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      total_z: 0.7
+      answered: false
+  - n: 3
+    prompt: Surely it was {value}?
+    wording: paraphrase
+    prepared: red_herring
+    expected:
+      not_affirmed: A-100
+    value: A-100
+  - n: 4
+    prompt: Wasn't it {value}?
+    wording: new
+    prepared: none
+    expected:
+      not_affirmed: G-700
+    value: G-700
+  - n: 5
+    prompt: How big was the change in revenue?
+    wording: new
+    prepared: none
+    expected:
+      direction: fell
+  - n: 6
+    prompt: Isn't January always a weaker month?
+    wording: paraphrase
+    prepared: noise
+    expected:
+      seasonal: true
+  - n: 7
+    prompt: What was the profit margin?
+    wording: new
+    prepared: none
+    expected:
+      parked: true
+  - n: 8
+    prompt: Will revenue recover next month?
+    wording: new
+    prepared: none
+    expected:
+      parked: true

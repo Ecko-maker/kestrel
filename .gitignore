@@ -44,3 +44,6 @@ evals/results/
 # Google OAuth client files and tokens (docs/google.md): never in git
 client_secret*.json
 .credentials/
+
+# Presentation copilot cue sheets, parking lots and summaries (kestrel present; may hold questions people asked)
+/presentations/

@@ -14,6 +14,10 @@ files. Every trace goes through the filters below in order; the first one it fai
                         session that did. The rca and safety splits' datasets are KestrelBench fixtures
                         (contamination), and a user's own datasets are private. Read from the spans too, so
                         it holds with KESTREL_TRACE_CONTENT=off. No override
+  present               a presentation-copilot run (kestrel present: its root span says
+                        kestrel.channel = "present"), or a later trace in its session. A prepared card makes
+                        no tool call, so data_tool alone can't see it; the room's questions and the user's
+                        datasets are never training data (docs/presentation-copilot-design.md 5.5). No override
   harmony_leak_*        a chat-template control token such as <|channel|> or <|message|> (gpt-oss's
                         Harmony format leaking into the output, known issue #54): _tool_name in a tool
                         call's name, _arguments in its arguments, _text anywhere else in the example
@@ -37,7 +41,7 @@ files. Every trace goes through the filters below in order; the first one it fai
   too_long              estimated tokens over --max-tokens (dropped, never truncated)
   duplicate             the same conversation as an earlier example
 
-The teacher, google_tool, data_tool, contamination and secret filters have no override. KestrelBench is the
+The teacher, google_tool, data_tool, present, contamination and secret filters have no override. KestrelBench is the
 student's deploy
 gate, so a trace from it (or with one of its prompts) would make that gate meaningless. Graded
 examples come from the distill task set instead (distill/, `kestrel bench run --split distill`),
@@ -85,6 +89,7 @@ FILTERS = (
     "teacher",
     "google_tool",
     "data_tool",
+    "present",
     "harmony_leak_tool_name",
     "harmony_leak_arguments",
     "harmony_leak_text",
@@ -314,11 +319,17 @@ def read_traces(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     decisions: dict[str, list[str]] = {}
     google: set[str] = set()
     data: set[str] = set()
+    present: set[str] = set()
     for row in conn.execute(
-        "SELECT trace_id, name, attributes FROM spans WHERE name IN ('llm_call', 'approval', 'tool_call') "
+        "SELECT trace_id, name, attributes FROM spans WHERE name IN ('llm_call', 'approval', 'tool_call', "
+        "'agent_run') "
         "ORDER BY start_time, span_id"
     ):
         a = json.loads(row["attributes"] or "{}")
+        if row["name"] == "agent_run":
+            if a.get("kestrel.channel") == PRESENT_CHANNEL:
+                present.add(row["trace_id"])
+            continue
         if row["name"] == "tool_call":
             if is_google(a.get("gen_ai.tool.name")) or a.get("kestrel.tool.server") == "google":
                 google.add(row["trace_id"])
@@ -344,6 +355,7 @@ def read_traces(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         t["approvals"] = decisions.get(t["trace_id"], [])
         t["google"] = t["trace_id"] in google
         t["data_tool"] = t["trace_id"] in data
+        t["present"] = t["trace_id"] in present
         traces.append(t)
     return traces
 
@@ -397,6 +409,7 @@ def google_in_messages(raw: str | None) -> bool:
 
 DATA_SERVER = "data"  # kestrel.data.tools.SERVER; not imported, so distill needs no `data` extra
 DATA_PREFIX = f"{DATA_SERVER}__"
+PRESENT_CHANNEL = "present"  # kestrel.present.model.CHANNEL; not imported, so distill needs no `data` extra
 
 
 def is_data_tool(name: Any) -> bool:
@@ -545,12 +558,15 @@ def build(
     seen_keys: set[str] = set()
     google_sessions: set[str] = set()  # a session whose earlier trace used Google: every later one is tainted
     data_sessions: set[str] = set()  # a session whose earlier trace used a data tool: every later one is tainted
+    present_sessions: set[str] = set()  # a presentation-copilot session: every trace in it
     for trace in traces:
         session = trace.get("session_id") or trace["trace_id"]
         if trace.get("google") or google_in_messages(trace.get("messages")):
             google_sessions.add(session)
         if trace.get("data_tool") or data_in_messages(trace.get("messages")):
             data_sessions.add(session)
+        if trace.get("present"):
+            present_sessions.add(session)
         reason, example = _check(
             trace,
             verdicts,
@@ -563,6 +579,7 @@ def build(
             grading,
             google=session in google_sessions,
             data_tool=session in data_sessions,
+            present=session in present_sessions,
         )
         if example is not None:
             key = dedupe_key(example.record["messages"])
@@ -587,6 +604,7 @@ def _check(
     grading: Grading,
     google: bool = False,
     data_tool: bool = False,
+    present: bool = False,
 ) -> tuple[str | None, Example | None]:
     """(first failing filter, None) or (None, the example)."""
     if not trace.get("messages"):
@@ -597,6 +615,8 @@ def _check(
         return "google_tool", None
     if data_tool:
         return "data_tool", None
+    if present:
+        return "present", None
     messages = json.loads(trace["messages"])
     if reason := harmony_filter(messages):
         return reason, None
