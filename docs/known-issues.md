@@ -954,6 +954,18 @@ wrong, with the reason in the commit.
 token_budget` → skipped, and a first task that alone exceeds the budget isn't started). Measured as a normal PR
 after the Google step, with its own approval line.
 
+### KI-pending-report-interrupted-send. A scheduled report a crash interrupted isn't sent again
+**Labels:** `notifications`, `low`
+**The issue:**
+- Reminders re-send, once, a delivery a crash left between `sending` and `sent`, labelled "may be a repeat".
+  Scheduled reports (`src/kestrel/reports/schedule.py`) don't: at start, such a row is marked sent and one line is
+  logged ("a report send was interrupted; not re-sent").
+- Why: a report is rebuilt from the data at send time, so a repeat could show other numbers than a message that
+  may already have arrived. `/report <name>` runs it on request.
+
+**Done when:** the owner wants a re-send; then it re-sends the saved local copy's message (not a rebuild),
+labelled as a possible repeat.
+
 ## Process
 
 ### 103. ~~Traces with data-tool results can reach `distill build`~~ (closed 2026-11-18)

@@ -20,6 +20,7 @@ from kestrel.demo import DEMO_NOTICE, DEMO_PROMPTS
 from kestrel.distill import dataset as distill
 from kestrel.llm import PROVIDERS, LLMError, build_llm
 from kestrel.mcp_client import MCPManager, load_config
+from kestrel.reports import cli as report_cli
 from kestrel.tools import registry
 from kestrel.tracing import Tracer
 
@@ -151,7 +152,7 @@ def main() -> None:
         help="opt-in tool sets: google = Gmail and Calendar read (docs/google.md); data = read-only analysis of "
         "local datasets (docs/data.md); or KESTREL_TOOLS=google,data",
     )
-    sub = parser.add_subparsers(dest="command", metavar="{traces,trace,stats,export,web,telegram,bench,distill}")
+    sub = parser.add_subparsers(dest="command", metavar="{traces,trace,stats,export,web,telegram,report,bench,distill}")
     p = sub.add_parser("traces", help="list recent traces")
     p.add_argument("-n", type=int, default=20, help="how many (default 20)")
     p = sub.add_parser("trace", help="show one trace as a tree")
@@ -164,11 +165,12 @@ def main() -> None:
     p = sub.add_parser("export", help="export traces as chat-format JSONL")
     p.add_argument("--rated", choices=["good", "bad", "any"], default="good")
     p.add_argument("--out", default="data/traces.jsonl")
+    report_cli.add_parser(sub)
     bench_cli.add_parser(sub)
     distill.add_parser(sub)
     args = parser.parse_args()
     args.data = None
-    if args.command not in ("bench", "distill") and data_tools.requested(args.agent_tools):
+    if args.command not in ("bench", "distill", "report") and data_tools.requested(args.agent_tools):
         try:  # checked before any model is touched
             args.data = data_tools.load_settings(workspace=tools_module.WORKSPACE)
         except data_tools.DataConfigError as e:
@@ -176,7 +178,7 @@ def main() -> None:
     if os.getenv("KESTREL_MCP", "on").strip().lower() in ("off", "0", "false", "no"):
         args.no_mcp = True
     args.google = None
-    if args.command not in ("bench", "distill") and google_tools.requested(args.agent_tools):
+    if args.command not in ("bench", "distill", "report") and google_tools.requested(args.agent_tools):
         try:  # checked before any model or network is touched
             args.google = google_tools.load_settings(workspace=tools_module.WORKSPACE)
         except google_tools.GoogleConfigError as e:
@@ -186,6 +188,8 @@ def main() -> None:
         sys.exit(bench_cli.main(args))
     if args.command == "distill":
         sys.exit(distill.main(args))
+    if args.command == "report":  # code only: no model, no tools registered, no Agent
+        sys.exit(report_cli.main(args))
 
     tracer = Tracer()
     if args.command == "web":
@@ -303,6 +307,7 @@ def run_telegram(args: argparse.Namespace) -> None:
     """`kestrel telegram`: the two .env lines are checked before any model or network is touched."""
     try:
         from kestrel.notify.settings import NotifyConfigError, load_notify_settings
+        from kestrel.reports import config as report_config
         from kestrel.telegram import bot as telegram_bot
         from kestrel.telegram.settings import TelegramConfigError, load_settings
     except ImportError:
@@ -310,7 +315,8 @@ def run_telegram(args: argparse.Namespace) -> None:
     try:
         load_settings()
         load_notify_settings()  # KESTREL_NOTIFY=on: checked here too, before any model or network
-    except (TelegramConfigError, NotifyConfigError) as e:
+        report_config.load()  # reports.toml, if present: a bad one stops here
+    except (TelegramConfigError, NotifyConfigError, report_config.ReportConfigError) as e:
         sys.exit(str(e))
     try:
         llm, skipped = build_llm(
