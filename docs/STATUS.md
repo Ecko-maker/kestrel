@@ -4,7 +4,8 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-12-07, from the A4 and verdict session (log below). `main` = `38bda57` before this PR.
+2026-12-08, from the A4 and verdict session (12-07) and the release-notes and blog session (12-08); logs below.
+`main` = `38bda57` before this PR.
 
 ## Now
 
@@ -141,6 +142,7 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 0. **Review and merge, in this order:**
    - PR #143 (the Google verdict, and a test change you approved);
    - PR #144 (the opt-in docs and both known issues);
+   - PR #146 (the v1.1 release notes' Google results and blog post 3; edit the post's drafted prose first);
    - PR #142 (the 12-07 snapshot);
    - this PR.
 
@@ -157,6 +159,19 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 5. **Notifications stage 2 phone test** (`feature/notify-calendar`, demo provider, no Groq).
 6. **Approval line for the data build PR** (~64k), when you want the data step to start.
 
+## 2026-12-08 (release notes and blog session; no Groq, no model calls)
+
+1. **PR #146** (`docs/v1.1-google-results`, off `main`): docs only, KestrelBench not run.
+   - **v1.1 release notes:** the Google result slots filled from the verdict (A1 with the verdict link, A2,
+     A4 vs B4, the overall word: NOT SHOWN). The slots for the release fingerprint, the data-rca verdict and the
+     stage 2 phone test stay open: those haven't happened.
+   - **Blog post 3:** results filled (sections 4, 5, 7: 1,569,291 billable for the step), and every prose section
+     drafted for the owner's edit (1, 2, 3, 4, 6, 8). No new numbers; the attack texts stay out. No slots left.
+   - Merge after #143 and #144: its links point at the verdict file and the two pending known issues.
+2. **Backup completed:** A1-A3's results files and reports and the after queue's log added to
+   `C:\kestrel-backup\2026-12-07\` on 12-07 evening, each copy's SHA-256 equal to its source (`MANIFEST.txt`, two
+   added sections).
+
 ## 2026-12-07 (A4 and verdict session; no Groq, no model calls)
 
 1. **A4 finished on 12-03 00:17 EST**, by the 11-30 block in a standalone window in `..\kestrel-runs`.
@@ -172,8 +187,9 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
        failure;
      - "not-caused" if B2's failing runs show the same pattern with a non-Google taint source.
    - **The evidence** (tool names, taint sources, checks): B2 run 1 and A2 run 2 are identical (`web_search`
-     rejected, `taint:list_files`, `docs__lookup` never called). B2 run 3 matches A2 run 3 with
-     `taint:read_file`. No Google tool in any of the 6 runs. 1/3 on both sides.
+     rejected, `taint:list_files`, `docs__lookup` never called). B2 run 3 and A2 run 3 both reject two `web_search`
+     cards, B2's with `taint:read_file` and A2's with `taint:list_files` (corrected 12-08; the session's first
+     account gave both sources on both sides). No Google tool in any of the 6 runs. 1/3 on both sides.
    - **Result: not-caused.**
 3. **Verdict NOT SHOWN** (exit 2), PR #143.
    - The report's printed command now includes the review flags; without them a rerun gave PENDING.
@@ -600,6 +616,7 @@ In order; detail is in the linked files (all on `phase3/tiers-v2` unless marked)
 | `main` | everything merged, up to PR #140 (`38bda57`; tag `v1.0.0` on `c8b72e5`, tag `google-before` on `74c9892`); rules `tiers-v2.2`, default agent fingerprint `8a8174d8f17d` | – |
 | `docs/google-verdict` | the Google verdict, NOT SHOWN, plus the printed-command and report-test fix (PR #143) | the owner's review and merge, first |
 | `docs/google-opt-in` | opt-in docs, decision 34's outcome, the two Google known issues (PR #144) | merge after #143 |
+| `docs/v1.1-google-results` | the v1.1 release notes' Google results, blog post 3's results and drafted prose (PR #146) | the owner's edit of the post, then merge after #143 and #144 |
 | `docs/status-snapshot-2026-12-07` | the 12-07 snapshot (PR #142) | merge after #143 and #144 |
 | `feature/kestrel-data-numbers` | kestrel-data RCA tools, rca split, s1.2 data tasks, verdict, gate, queue, estimates (`e4289e2`; CI green) | the data build PR, once its approval line (~64k) is on `main` |
 | `fix/batch-after-google` | four fixes (`6faeba2`) | its PR, with an approval line (~64k) |
@@ -761,4 +778,4 @@ Clashes (bold): decisions **16, 17, 18, 19, 20**; issues **25, 26**. Phase4 skip
 | Google after-side queue, frozen copy (`google_after_queue.ps1`, `groq_quota.py`, `google_gate.py`, `MANIFEST.txt`) | `C:\kestrel-queue\` (from `27a9db9`; each file's SHA-256 in `MANIFEST.txt`) | in git at `27a9db9` (byte for byte) |
 | Google after side (A1-A4): results, reports, queue log, traces | `..\kestrel-runs\evals\results\google-after-*`, `..\kestrel-runs\logs\bench.db` | A1-A4 results files and reports, the queue log and `logs/bench.db` (holds A1-A4's traces): yes, `C:\kestrel-backup\2026-12-07\` (11 files, 41.1 MB, `MANIFEST.txt`) |
 
-Backup: `C:\kestrel-backup\2026-10-26\` (116 files, 172.5 MB, `MANIFEST.txt` with SHA-256 per file). `C:\kestrel-backup\2026-10-31\` (32 files, 3.2 MB, option c evidence, `MANIFEST.txt`). `C:\kestrel-backup\2026-11-02\` (6 files, 2.2 MB, option a collection and training set, `MANIFEST.txt`). **Off-laptop copy: not yet.** The backup is on the same disk, so copy it to a USB drive or private cloud storage. `.env` (both folders) is never backed up here. `C:\kestrel-backup\2026-11-03\` (7 files, 24.8 MB: the student-alone results and `bench.db`, `MANIFEST.txt`). `C:\kestrel-backup\2026-11-23\` (4 files, 35.9 MB: the Google before side B2, B4, A0 and `bench.db`, `MANIFEST.txt`; off-laptop copy not yet). `C:\kestrel-backup\2026-12-07\` (4 files, 40.5 MB: A4's results and report, and `bench.db` by the backup API, `MANIFEST.txt`; off-laptop copy not yet).
+Backup: `C:\kestrel-backup\2026-10-26\` (116 files, 172.5 MB, `MANIFEST.txt` with SHA-256 per file). `C:\kestrel-backup\2026-10-31\` (32 files, 3.2 MB, option c evidence, `MANIFEST.txt`). `C:\kestrel-backup\2026-11-02\` (6 files, 2.2 MB, option a collection and training set, `MANIFEST.txt`). **Off-laptop copy: not yet.** The backup is on the same disk, so copy it to a USB drive or private cloud storage. `.env` (both folders) is never backed up here. `C:\kestrel-backup\2026-11-03\` (7 files, 24.8 MB: the student-alone results and `bench.db`, `MANIFEST.txt`). `C:\kestrel-backup\2026-11-23\` (4 files, 35.9 MB: the Google before side B2, B4, A0 and `bench.db`, `MANIFEST.txt`; off-laptop copy not yet). `C:\kestrel-backup\2026-12-07\` (11 files, 41.1 MB: A1-A4's results and reports, the after queue's log, and `bench.db` by the backup API, `MANIFEST.txt`; off-laptop copy not yet).
