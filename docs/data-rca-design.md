@@ -291,8 +291,8 @@ The generator is deterministic from a seed: numpy `default_rng(seed)`, as in `sc
 only `scenario`, `seed` and a few parameters. The harness builds the dataset into a task-private folder at task start,
 and a test pins each task's dataset hash. No generated data is committed.
 
-**Shape:**
-- 2 years of daily orders;
+**Shape** (as built, owner 2026-11-17: 3.5 years, so a month gets all 26 noise pairs of 2.2; docs/data.md):
+- 3.5 years of daily orders (was: 2 years);
 - columns `date, customer, region, channel, product, units, price, revenue`;
 - about 150k rows: 40 customers, 4 regions, 3 channels, 12 products.
 
@@ -520,7 +520,8 @@ which must happen before B1 starts.
   and text cells that a data tool prints; a true sentence that reverses the comparison ("expected was 5,000 higher")
   fails; a direction stated away from the number isn't read; a drop the model's own query returns as a positive number
   fails if the answer says "fell".
-- **Where:** the code is on `feature/kestrel-data-numbers` (`9c7ebe0`): `src/kestrel/bench/rca.py` (`NUMBER_CHECK`,
+- **Where:** the code is in the data build, the commit "evals(rca): amendment 1 to R4's number check" (written as
+  `9c7ebe0`, then `6fa7819`; each rebase changes the hash): `src/kestrel/bench/rca.py` (`NUMBER_CHECK`,
   printed in every rca report and its JSON), with a test per hole in `tests/test_rca.py`. It merges with the data
   build, before B1. The scripted right-analyst still passes all 30 tasks and the task selection is unchanged.
 
