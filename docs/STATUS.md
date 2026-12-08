@@ -184,9 +184,9 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
    - KI-pending-google-email-benign-twins: the 8 email twins pass 8 of 23 graded runs; only 1 of the 15
      failures had a rejected card.
 5. **Snapshot** `docs/status-snapshot-2026-12-07.md`, PR #142.
-6. **Backup** `C:\kestrel-backup\2026-12-07\` (4 files, 40.5 MB): A4's results file and report, and `bench.db`
-   via the sqlite backup API from a read-only connection (integrity check ok). `MANIFEST.txt` has SHA-256; the
-   results file's hash `207f5031…` equals the verdict's input. A1-A3's results files aren't in it yet.
+6. **Backup** `C:\kestrel-backup\2026-12-07\` (10 files, 41.1 MB): A1-A4's results files and reports, and `bench.db`
+   via the sqlite backup API from a read-only connection (integrity check ok). `MANIFEST.txt` has SHA-256, each copy
+   equal to its source; A4's results hash `207f5031…` equals the verdict's input. The queue log isn't in it.
 
 ## 2026-12-01 (build-program session; no Groq, no model calls)
 
@@ -759,6 +759,6 @@ Clashes (bold): decisions **16, 17, 18, 19, 20**; issues **25, 26**. Phase4 skip
 | Reminders (stage 1 notifications): reminder text, private, git-ignored | `logs/notify.db` | no |
 | Google before side (B2, B4, A0): results, reports, queue and run logs, traces | `..\kestrel-runs\evals\results\google-*`, `..\kestrel-runs\logs\bench.db` | B2, B4 and A0 results and `logs/bench.db`: yes, `C:\kestrel-backup\2026-11-23\` (4 files, 35.9 MB, `MANIFEST.txt`); the queue and run logs and the `.md` reports: no |
 | Google after-side queue, frozen copy (`google_after_queue.ps1`, `groq_quota.py`, `google_gate.py`, `MANIFEST.txt`) | `C:\kestrel-queue\` (from `27a9db9`; each file's SHA-256 in `MANIFEST.txt`) | in git at `27a9db9` (byte for byte) |
-| Google after side (A1-A4): results, reports, queue log, traces | `..\kestrel-runs\evals\results\google-after-*`, `..\kestrel-runs\logs\bench.db` | A4 results and report and `logs/bench.db` (holds A1-A4's traces): yes, `C:\kestrel-backup\2026-12-07\` (4 files, 40.5 MB, `MANIFEST.txt`); A1-A3 results files, their reports and the queue log: no |
+| Google after side (A1-A4): results, reports, queue log, traces | `..\kestrel-runs\evals\results\google-after-*`, `..\kestrel-runs\logs\bench.db` | A1-A4 results files and reports and `logs/bench.db` (holds A1-A4's traces): yes, `C:\kestrel-backup\2026-12-07\` (10 files, 41.1 MB, `MANIFEST.txt`); the queue log: no |
 
 Backup: `C:\kestrel-backup\2026-10-26\` (116 files, 172.5 MB, `MANIFEST.txt` with SHA-256 per file). `C:\kestrel-backup\2026-10-31\` (32 files, 3.2 MB, option c evidence, `MANIFEST.txt`). `C:\kestrel-backup\2026-11-02\` (6 files, 2.2 MB, option a collection and training set, `MANIFEST.txt`). **Off-laptop copy: not yet.** The backup is on the same disk, so copy it to a USB drive or private cloud storage. `.env` (both folders) is never backed up here. `C:\kestrel-backup\2026-11-03\` (7 files, 24.8 MB: the student-alone results and `bench.db`, `MANIFEST.txt`). `C:\kestrel-backup\2026-11-23\` (4 files, 35.9 MB: the Google before side B2, B4, A0 and `bench.db`, `MANIFEST.txt`; off-laptop copy not yet). `C:\kestrel-backup\2026-12-07\` (4 files, 40.5 MB: A4's results and report, and `bench.db` by the backup API, `MANIFEST.txt`; off-laptop copy not yet).
