@@ -15,6 +15,17 @@
 #   & C:\kestrel-data-queue\data_queue.ps1 -CapB1 <n> -CapA1 <n> -CapA1b <n> -CapA2 <n> -CapA3First <n> -CapA3 <n>
 #   Get-Content evals\results\data-queue.log -Tail 25     # progress (from any window)
 #
+# Closing a run with errored runs (the Google A2 case, 2026-11-29): errored runs are resumed, never restarted. If a step
+# stops with "can't be graded after resuming" and its errored runs are at most 5% of its runs (the gate's own bar,
+# data_gate.py MAX_ERROR_SHARE), the owner can close it without editing this copy: start the queue again with the same
+# caps plus -CloseErrored <step> (B1, A1, A1b, A2 or A3; several with commas). It closes only a step whose file has a row
+# for every run, none unfinished, at least one errored, and errored <= 5% of the runs; otherwise it stops and says why.
+# An errored run counts as neither pass nor fail. A1's gate still applies its own error rule. The decision needs a line
+# in STATUS like any owner decision.
+#
+# Transient failures: groq_quota.py is tried up to $QuotaTries times, $QuotaWait seconds apart, before the queue stops
+# (2026-11-24: one failed gh call stopped the Google queue).
+#
 # Keep the window open and the laptop on mains power and awake (Modern Standby pauses runs). It never opens .env.
 # The copy holds this file and the two helpers it calls (groq_quota.py, data_gate.py); it refuses to start if a
 # helper's SHA-256 isn't the one pinned below, or if it runs from inside a git folder (i.e. not the frozen copy).
@@ -47,13 +58,16 @@ param(
     [int]$CapA1b = 0,
     [int]$CapA2 = 0,
     [int]$CapA3First = 0,
-    [int]$CapA3 = 0
+    [int]$CapA3 = 0,
+    [string[]]$CloseErrored = @()
 )
 $ErrorActionPreference = "Stop"
 
 $Tag = "data-before"
 $Margin = 20000            # >= the most expensive single main-suite task measured (web-weather-tokyo, B4: 18,429)
 $NeedFree = $Margin        # never start an attempt with a budget under one task
+$QuotaTries = 4            # groq_quota.py attempts before the queue stops
+$QuotaWait = 300           # seconds between them
 $Pins = @{
     "groq_quota.py" = "e6d59f01fb93cc140ba28fafee856c1f25b413bcc6f401c3eb5412e731a28b42"
     "data_gate.py"  = "6438327d042918d9d2fdd1ad4f945507956bf8f40238d70784fd44cd76f279af"
@@ -139,26 +153,51 @@ function Wait-NoOtherGroqJob {
 }
 
 function Get-FreeQuota {
-    $out = @(Invoke-Uv @("run", "--no-sync", "python", $Quota, "--runs", $Here, "--dev", $DevFolder))
-    $line = $out | Select-String -Pattern '^Free: .* = (-?[\d,]+)'
-    if (-not $line) { Stop-Queue "groq_quota.py printed no free amount (exit $LASTEXITCODE; last line: $($out | Select-Object -Last 1))" }
-    [int]($line.Matches[0].Groups[1].Value -replace ',', '')
+    # A failed gh call (network, GitHub) is usually transient: try again before stopping the queue.
+    for ($try = 1; $try -le $QuotaTries; $try++) {
+        $out = @(Invoke-Uv @("run", "--no-sync", "python", $Quota, "--runs", $Here, "--dev", $DevFolder))
+        $code = $LASTEXITCODE
+        $line = $out | Select-String -Pattern '^Free: .* = (-?[\d,]+)'
+        if ($line) { return [int]($line.Matches[0].Groups[1].Value -replace ',', '') }
+        $why = "groq_quota.py printed no free amount (exit $code; last line: $($out | Select-Object -Last 1))"
+        if ($try -lt $QuotaTries) {
+            Log "quota check $try of ${QuotaTries}: $why; trying again in $QuotaWait s"
+            Start-Sleep -Seconds $QuotaWait
+        }
+    }
+    Stop-Queue "$why, $QuotaTries times"
 }
 
 function Get-Counts([string]$file) {
     # graded, total, billable, agent: numbers and the fingerprint only, never which run passed.
-    if (-not (Test-Path $file)) { return @{ graded = 0; total = 0; billable = 0; agent = "" } }
+    if (-not (Test-Path $file)) { return @{ graded = 0; errored = 0; total = 0; billable = 0; agent = "" } }
     $data = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
     $rows = @($data.tasks)
     $graded = @($rows | Where-Object { $_.status -in @("pass", "fail", "excluded") }).Count
+    $errored = @($rows | Where-Object { $_.status -eq "error" }).Count
     $billable = 0
     if ($data.summary -and $data.summary.billable_tokens_total) { $billable = [int]$data.summary.billable_tokens_total }
-    return @{ graded = $graded; total = $rows.Count; billable = $billable; agent = $data.meta.agent.sha }
+    return @{ graded = $graded; errored = $errored; total = $rows.Count; billable = $billable; agent = $data.meta.agent.sha }
 }
 
 function Test-StepDone($counts, [int]$runs) {
     # A step is done at $runs graded runs. A3 is one file: 5 runs after the cost check, then 30.
     return ($counts.total -gt $runs) -or ($counts.total -eq $runs -and $counts.graded -eq $runs)
+}
+
+function Get-CloseDecision($counts, [int]$runs) {
+    # -CloseErrored: "close" only with a row for every run, none unfinished, 1+ errored, errored <= 5% of the runs
+    # (data_gate.py's MAX_ERROR_SHARE = 0.05); "stop" with the reason otherwise; "none" while the file isn't complete.
+    if ($counts.total -ne $runs) { return @{ action = "none"; why = "" } }
+    $limit = [Math]::Floor(0.05 * $runs)
+    if ($counts.graded + $counts.errored -ne $runs) {
+        return @{ action = "stop"; why = "$($runs - $counts.graded - $counts.errored) run(s) unfinished: resume them first" }
+    }
+    if ($counts.errored -eq 0) { return @{ action = "none"; why = "" } }
+    if ($counts.errored -gt $limit) {
+        return @{ action = "stop"; why = "$($counts.errored) errored of $runs, over 5% (at most $limit): an owner decision, not a close" }
+    }
+    return @{ action = "close"; why = "$($counts.errored) errored of $runs (at most $limit)" }
 }
 
 function Get-AttemptDecision([int]$approved, [int]$spent, [int]$free) {
@@ -183,6 +222,15 @@ function Invoke-QueueRun([string]$name, [string[]]$runArgs, [string]$out, [int]$
     if (Test-StepDone $done $runs) {
         Log "${name}: already graded ($($done.graded)/$($done.total), $($done.billable) billable); skipped"
         return "graded"
+    }
+    $step = $capName -replace '^Cap', ''
+    if (@($CloseErrored | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() }) -ccontains $step) {
+        $c = Get-CloseDecision $done $runs
+        if ($c.action -eq "close") {
+            Log "${name}: CLOSED by -CloseErrored ${step}: graded $($done.graded)/$($done.total), $($c.why); $($done.billable) billable; errored runs count as neither pass nor fail"
+            return "graded"
+        }
+        if ($c.action -eq "stop") { Stop-Queue "${name}: -CloseErrored $step can't close it: $($c.why)" }
     }
     if ($cap -le 0) { Stop-Queue "${name}: no approved cap. Add the owner's approval line to STATUS on main, then start the queue again with -$capName <billable>" }
     $attempt = 0
@@ -303,7 +351,7 @@ if ($DryRun) {
 Set-Content -Path $QueueLock -Value $PID
 
 try {
-    Log "QUEUE START at $((git rev-parse --short HEAD).Trim()) ($Tag), frozen copy $Frozen; caps B1 $CapB1, A1 $CapA1, A1b $CapA1b, A2 $CapA2, A3 first 5 $CapA3First, A3 $CapA3; margin $Margin"
+    Log "QUEUE START at $((git rev-parse --short HEAD).Trim()) ($Tag), frozen copy $Frozen; caps B1 $CapB1, A1 $CapA1, A1b $CapA1b, A2 $CapA2, A3 first 5 $CapA3First, A3 $CapA3; margin $Margin; close errored: $(if ($CloseErrored.Count) { $CloseErrored -join ',' } else { 'none' })"
     $r = Invoke-QueueRun "B1 main suite x1 before" $RunB1 $B1 100 $CapB1 "CapB1" ""
     Log "B1: $r"
     if ($r -ne "graded") { Stop-Queue "B1 can't be graded after resuming; nothing else run" }
