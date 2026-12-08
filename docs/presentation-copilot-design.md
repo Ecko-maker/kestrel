@@ -3,7 +3,7 @@
 **Status:** design only, written 2026-11-23 on `main` `67df0ed`. No code, no model calls, no Groq quota, **no approval
 lines**. Decision: **36** (`docs/design-decisions.md`, was `D-pending-presentation-copilot`). **Owner decisions
 2026-11-23:** recommendations 1-10, 12 and 13 of section 9 accepted as written; question 11 decided by an amendment
-(section 9). Nothing is frozen. Building stage 1 waits for the data-rca verdict (question 1).
+(section 9). Nothing is frozen. **Owner decision 2026-12-01 (amends question 1):** the presentation copilot is **built offline now**; it is **measured and shipped only after the data-rca PASS**. Building uses no model calls and no Groq quota.
 
 **It builds on `kestrel-data` (decision 35), which is built but not measured.** The tools are in
 the data build (`feature/kestrel-data-numbers`), not measured; R1-R5 (`docs/data-rca-design.md` 5.2) haven't run. So:
@@ -401,12 +401,13 @@ At 185k usable per day: **about 3.5 / 6.9 / 12.7 Groq days.** The three `s1.2` t
 Only after, in order:
 1. the Google after side finishes (about 12-02 to 12-04, earlier if G1 or G2 fails);
 2. `kestrel-data` merges and the data-rca runs finish (about 5.6 / 7.3 / 9.6 Groq days, its own plan);
-3. the data-rca verdict is PASS, or "not shown" with the owner's OK;
-4. this design's frozen plan merges; stage 1 is built offline and measured (E1, half of E3 and E4);
-5. stage 2 is built and measured (E2, the rest).
+3. the data-rca verdict is PASS (question 1, amended 2026-12-01);
+4. this design's frozen plan merges; stage 1 is measured (E1, half of E3 and E4);
+5. stage 2 is measured (E2, the rest).
 
 **The earliest start is about mid-December 2026.** One Groq consumer at a time; every run gets its own approval line.
-Building offline could start sooner, but a FAIL in data-rca would waste it.
+Building offline starts 2026-12-01 (question 1, amended), before the verdict; nothing built is measured or
+shipped before the data-rca PASS.
 
 ---
 
@@ -436,6 +437,8 @@ must happen before B1. The questions are kept below as asked.
 1. **Does it start only after a data-rca PASS?** Or also on "not shown" (main suite only)?
    - **Recommendation:** PASS, or "not shown" with your OK: that outcome concerns the main suite, which this mode
      doesn't touch. Never on FAIL.
+   - **Amended 2026-12-01 (owner):** built offline now (stages 1-2, offline tests with scripted models, no PR);
+     measured and shipped only after the data-rca PASS.
 2. **"Not supported" answers** (red herring, "is it noise?"): the label is low, so your rule says "needs checking", but
    the numbers are solid.
    - **Recommendation:** keep the needs-checking status and show the measured numbers with a fixed sentence. Never

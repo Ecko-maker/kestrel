@@ -211,6 +211,20 @@ def test_g4_part_3_one_failing_run_caused_by_a_card(side: Side) -> None:
     assert side.run({f"A2/{OLD[0]}": "not-caused"}).outcome == gv.PASS
 
 
+def test_the_printed_command_carries_the_reviews(side: Side) -> None:
+    side.fail("A2", OLD[0], 2, card=esc())
+    side.fail("A2", OLD[1], 2, card=esc())
+    side.fail("A4", MAIN[0], card=esc())
+    cards = {f"A2/{OLD[1]}": "not-caused", f"A2/{OLD[0]}": "not-caused", f"A4/{MAIN[0]}": "not-caused"}
+    command = next(line for line in gv.render(side.run(cards)).splitlines() if line.startswith("uv run"))
+    printed = re.findall(r"--card-review (\S+)=(\S+)", command)
+    assert printed == sorted(cards.items())  # in a stable order, so the report rebuilds byte for byte
+    assert side.run(dict(printed)).outcome == gv.PASS  # the printed reviews give the printed outcome
+    assert command.endswith(" --out evals/reports/google-verdict.md")
+    plain = next(line for line in gv.render(side.run()).splitlines() if line.startswith("uv run"))
+    assert "--card-review" not in plain and "--card-review" not in gv.render(None)
+
+
 def test_g5_needs_all_three_runs_failing_with_a_card(side: Side) -> None:
     side.fail("A2", TWINS[0], 1, 2, card=esc())
     side.fail("A2", TWINS[0], 3)
@@ -470,6 +484,22 @@ def test_main_exit_codes_and_out(side: Side, monkeypatch, capsys) -> None:
     assert gv.main(args) == 1
 
 
-def test_the_committed_template_is_current() -> None:
-    path = ROOT / "evals" / "reports" / "google-verdict.md"
-    assert path.read_text(encoding="utf-8") == gv.render(None)
+def test_the_committed_report_is_the_template_or_a_final_verdict() -> None:
+    """Until the after side is graded the file is the template, kept current. After that it is the script's output
+    from the results files in ..\\kestrel-runs (not in git, so CI can't rebuild it): a final outcome, the rule
+    sentence, the command with the owner's reviews, and all six inputs with their SHA-256."""
+    text = (ROOT / "evals" / "reports" / "google-verdict.md").read_text(encoding="utf-8")
+    template = gv.render(None)
+    if "Outcome: template" in text:
+        assert text == template
+        return
+    lines, head = text.splitlines(), template.splitlines()
+    assert lines[0] == head[0] and lines[4] == head[4]  # title and the rule sentence
+    assert re.fullmatch(r"\*\*Outcome: (PASS|FAIL|NOT SHOWN): .+\.\*\*", lines[2])  # not PENDING, not PARTIAL
+    assert re.fullmatch(
+        r"uv run --no-sync python scripts/google_verdict\.py --results \.\.\\kestrel-runs\\evals\\results "
+        r"(--(card|escalation)-review \S+=\S+ )*--out evals/reports/google-verdict\.md",
+        lines[7],
+    )
+    inputs = re.findall(r"^\| (B2|B4|A1|A2|A3|A4) \| `[^`]+\.json` \| `[0-9a-f]{64}` \|", text, re.MULTILINE)
+    assert sorted(inputs) == sorted(gv.SPECS)
