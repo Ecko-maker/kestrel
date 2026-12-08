@@ -309,6 +309,14 @@ def test_close_errored_is_a_parameter_and_documented() -> None:
     assert "$QuotaTries = 4" in QUEUE and "$QuotaWait = 300" in QUEUE
 
 
+def test_it_checks_the_data_extra_before_any_run() -> None:
+    """runs_folder.ps1 syncs without extras, so a moved runs folder has no duckdb until `--extra data`."""
+    start = QUEUE[QUEUE.index("# --- start ---") :]
+    check = start.index('"import duckdb"')
+    assert check < start.index("if ($DryRun)") < start.index("Set-Content -Path $QueueLock")
+    assert "uv sync --locked --extra data" in start[check:]
+
+
 @pytest.mark.skipif(not SHELLS, reason="no PowerShell")
 @pytest.mark.parametrize("shell", SHELLS)
 def test_only_the_gates_strict_last_stdout_line_counts(shell: str, tmp_path: Path) -> None:

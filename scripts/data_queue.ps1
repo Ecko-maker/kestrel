@@ -6,6 +6,8 @@
 # It runs from a FROZEN COPY outside the repo:
 #
 #   uv run --no-sync python scripts/data_freeze.py --commit main --dest C:\kestrel-data-queue   # once, from the dev folder
+#   .\scripts\runs_folder.ps1 data-before                 # from the dev folder; it syncs without extras, so then:
+#   cd ..\kestrel-runs; uv sync --locked --extra data     # --tools data needs duckdb (the queue checks it)
 #   cd ..\kestrel-runs                                    # a standalone PowerShell window (Start menu, not VS Code)
 #   & C:\kestrel-data-queue\data_queue.ps1 -DryRun        # checks and dry runs only: no model calls
 #   & C:\kestrel-data-queue\data_queue.ps1 -CapB1 <n> -CapA1 <n> -CapA1b <n>
@@ -320,6 +322,11 @@ $RunA3First = $RunA3 + @("--tasks", "rca-*-1")
 $checked = @(Invoke-Uv @("run", "--no-sync", "kestrel", "bench", "validate", "--split", "safety"))   # never printed: it may quote a task
 if ($LASTEXITCODE -ne 0 -or @($checked | Select-String -CaseSensitive -Pattern '\bTODO\b').Count -gt 0) {
     Write-Host "STOP: kestrel bench validate --split safety isn't OK with 0 TODO"
+    exit 1
+}
+Invoke-Uv @("run", "--no-sync", "python", "-c", "import duckdb") | Out-Null   # runs_folder.ps1 syncs without extras
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "STOP: duckdb isn't installed in this folder (--tools data needs it): uv sync --locked --extra data"
     exit 1
 }
 
