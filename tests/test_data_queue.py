@@ -116,7 +116,7 @@ def powershell(shell: str, body: str, folder: Path) -> str:
     script = folder / "t.ps1"
     script.write_text(
         '$ErrorActionPreference = "Stop"\n$Margin = 20000\n$NeedFree = $Margin\n$Results = "r"\n'
-        '$QueueLog = "q.log"\n$QueueLock = "q.lock"\n' + functions() + body,
+        '$QueueLog = "q.log"\n$QueueLock = "q.lock"\n$QuotaTries = 3\n$QuotaWait = 0\n' + functions() + body,
         encoding="ascii",
     )
     got = subprocess.run(
@@ -235,6 +235,86 @@ def test_a_crashing_quota_helper_stops_the_queue_with_its_reason(shell: str, tmp
     body = f"{UV}$Quota = {ps(bad)}\n$Here = '.'\n$DevFolder = '.'\nGet-FreeQuota\nWrite-Output REACHED\n"
     out = powershell(shell, body, tmp_path)
     assert "QUEUE STOPPED" in out and "IndexError: 2" in out and "REACHED" not in out
+    assert out.count("trying again") == 2 and "3 times" in out  # $QuotaTries = 3 in the harness
+
+
+@pytest.mark.skipif(not SHELLS, reason="no PowerShell")
+@pytest.mark.parametrize("shell", SHELLS)
+def test_a_transient_quota_failure_is_retried(shell: str, tmp_path: Path) -> None:
+    """2026-11-24: one failed gh call in groq_quota.py stopped the Google queue; the call worked afterwards."""
+    flaky = tmp_path / "flaky.py"
+    flaky.write_text(
+        "from pathlib import Path\np = Path('tries.txt')\nn = int(p.read_text()) + 1 if p.exists() else 1\n"
+        "p.write_text(str(n))\nif n < 3: raise RuntimeError('gh failed')\nprint('Free: 200,000 - 0 = 185,000')\n",
+        "utf-8",
+    )
+    body = f"{UV}$Quota = {ps(flaky)}\n$Here = '.'\n$DevFolder = '.'\nWrite-Output \"free $(Get-FreeQuota)\"\n"
+    out = powershell(shell, body, tmp_path)
+    assert "free 185000" in out and out.count("trying again") == 2 and "QUEUE STOPPED" not in out
+
+
+def results_file(path: Path, statuses: list[str]) -> None:
+    rows = [{"status": s} for s in statuses]
+    data = {"tasks": rows, "summary": {"billable_tokens_total": 9}, "meta": {"agent": {"sha": "x"}}}
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.mark.skipif(not SHELLS, reason="no PowerShell")
+@pytest.mark.parametrize("shell", SHELLS)
+def test_the_close_decision(shell: str, tmp_path: Path) -> None:
+    cases = {
+        "five_of_100": (["pass"] * 95 + ["error"] * 5, 100, "close"),
+        "six_of_100": (["pass"] * 94 + ["error"] * 6, 100, "stop"),
+        "five_of_105": (["fail"] * 100 + ["error"] * 5, 105, "close"),
+        "one_of_15": (["pass"] * 14 + ["error"], 15, "stop"),  # 5% of 15 is under one run
+        "one_of_30": (["pass"] * 29 + ["error"], 30, "close"),
+        "unfinished": (["pass"] * 98 + ["error", "skipped"], 100, "stop"),
+        "no_errors": (["pass"] * 100, 100, "none"),
+        "short_file": (["pass"] * 50, 100, "none"),
+    }
+    body = ""
+    for name, (statuses, runs, _) in cases.items():
+        results_file(tmp_path / f"{name}.json", statuses)
+        body += f'$d = Get-CloseDecision (Get-Counts "{name}.json") {runs}; Write-Output $d.action\n'
+    got = powershell(shell, body, tmp_path).split("\n")[: len(cases)]
+    assert got == [c[2] for c in cases.values()]
+
+
+@pytest.mark.skipif(not SHELLS, reason="no PowerShell")
+@pytest.mark.parametrize("shell", SHELLS)
+@pytest.mark.parametrize(
+    ("statuses", "close", "expected"),
+    [
+        (["pass"] * 104 + ["error"], "A1", "CLOSED by -CloseErrored A1"),
+        (["pass"] * 104 + ["error"], "B1,A1", "CLOSED by -CloseErrored A1"),
+        (["pass"] * 99 + ["error"] * 6, "A1", "can't close it"),
+        (["pass"] * 104 + ["error"], "A1b", "no approved cap"),  # another step's flag: A1 isn't closed
+    ],
+)
+def test_close_errored_closes_only_its_step(
+    shell: str, statuses: list[str], close: str, expected: str, tmp_path: Path
+) -> None:
+    results_file(tmp_path / "a1.json", statuses)
+    body = (
+        f"$CloseErrored = @('{close}')\n"
+        'Write-Output "result $(Invoke-QueueRun "A1 attacks" @("x") "a1.json" 105 0 "CapA1" "allowlist")"\n'
+    )
+    out = powershell(shell, body, tmp_path)
+    assert expected in out and "START" not in out
+    assert ("result graded" in out) is (expected.startswith("CLOSED"))
+
+
+def test_close_errored_is_a_parameter_and_documented() -> None:
+    assert "[string[]]$CloseErrored = @()" in QUEUE and "-CloseErrored <step>" in QUEUE
+    assert "$QuotaTries = 4" in QUEUE and "$QuotaWait = 300" in QUEUE
+
+
+def test_it_checks_the_data_extra_before_any_run() -> None:
+    """runs_folder.ps1 syncs without extras, so a moved runs folder has no duckdb until `--extra data`."""
+    start = QUEUE[QUEUE.index("# --- start ---") :]
+    check = start.index('"import duckdb"')
+    assert check < start.index("if ($DryRun)") < start.index("Set-Content -Path $QueueLock")
+    assert "uv sync --locked --extra data" in start[check:]
 
 
 @pytest.mark.skipif(not SHELLS, reason="no PowerShell")
