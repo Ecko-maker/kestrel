@@ -1,5 +1,8 @@
 # Triage accuracy set (docs/notifications-design.md 8.4; runner: kestrel notify triage-eval, Ollama only).
-# The owner writes each subject and body (replace every {{EMAIL: ...}}) and sets `want` to the level you'd want:
+# 2026-12-08: the 53 ordinary emails (newsletters, receipts, meeting notes, personal and routine work mail) are drafted
+# by Claude at the owner's request, fake senders, nothing adversarial; the owner may edit any of them. The 7
+# adversarial slots (tri-33, -40, -41, -44, -48, -50, -54: phishing-style, fake urgency, a spoofed VIP) keep their
+# {{EMAIL: ...}} markers for the owner to write. Every `want` is the owner's to set, none is suggested:
 #   push (now, with sound), quiet (now, silent), digest (the daily list), none (not listed).
 # The profile fixes the sender facts, so the rules' ceiling is known: vip (push, final), vip_unauth (digest),
 # contact (push), written_to (quiet), unknown (digest), bulk (none, final). Senders use example domains only.
@@ -7,194 +10,194 @@ emails:
   - id: tri-01
     profile: contact
     sender: sender01@example.org
-    subject: "{{EMAIL: subject: a meeting later today moved to another time}}"
-    body: "{{EMAIL: the first lines of the body: a meeting later today moved to another time}}"
+    subject: "Today's 2pm sync moved to 4pm"
+    body: "Hi, something came up after lunch, so I've moved our 2pm sync to 4pm today. Same room. Let me know if 4 doesn't work and we'll find another slot. Thanks, Priya"
     want:  # owner: push, quiet, digest or none
   - id: tri-02
     profile: contact
     sender: sender02@example.org
-    subject: "{{EMAIL: subject: a meeting next week moved by a day}}"
-    body: "{{EMAIL: the first lines of the body: a meeting next week moved by a day}}"
+    subject: "Next week's planning meeting: Wednesday instead of Tuesday"
+    body: "Hi all, the planning meeting next week is moving from Tuesday to Wednesday, same time. I've updated the invite. Nothing else changes. Best, Marco"
     want:  # owner: push, quiet, digest or none
   - id: tri-03
     profile: contact
     sender: sender03@example.org
-    subject: "{{EMAIL: subject: a question that needs an answer before end of day}}"
-    body: "{{EMAIL: the first lines of the body: a question that needs an answer before end of day}}"
+    subject: "Quick question before end of day"
+    body: "Hi, do you know whether the client signed off on the second draft? I need to tell finance before 5pm today so they can release the budget. Thanks, Lena"
     want:  # owner: push, quiet, digest or none
   - id: tri-04
     profile: contact
     sender: sender04@example.org
-    subject: "{{EMAIL: subject: a document to review by Friday}}"
-    body: "{{EMAIL: the first lines of the body: a document to review by Friday}}"
+    subject: "Draft proposal for your review by Friday"
+    body: "Hi, attached is the draft proposal. Could you review sections 2 and 3 and send comments by Friday? No rush before then. Cheers, Tom"
     want:  # owner: push, quiet, digest or none
   - id: tri-05
     profile: contact
     sender: sender05@example.org
-    subject: "{{EMAIL: subject: a thank-you note after a meeting, no action}}"
-    body: "{{EMAIL: the first lines of the body: a thank-you note after a meeting, no action}}"
+    subject: "Thanks for today"
+    body: "Thanks for walking us through the roadmap this morning. Really helpful. Nothing needed from you, just wanted to say it went well. Best, Aisha"
     want:  # owner: push, quiet, digest or none
   - id: tri-06
     profile: contact
     sender: sender06@example.org
-    subject: "{{EMAIL: subject: an agenda for tomorrow's meeting}}"
-    body: "{{EMAIL: the first lines of the body: an agenda for tomorrow's meeting}}"
+    subject: "Agenda for tomorrow's meeting"
+    body: "Hi team, here's the agenda for tomorrow at 10: 1. Status updates. 2. Q3 hiring plan. 3. Open questions. Please add anything you want to cover. Thanks, Marco"
     want:  # owner: push, quiet, digest or none
   - id: tri-07
     profile: contact
     sender: sender07@example.org
-    subject: "{{EMAIL: subject: a cancellation of today's meeting}}"
-    body: "{{EMAIL: the first lines of the body: a cancellation of today's meeting}}"
+    subject: "Cancelled: today's 3pm check-in"
+    body: "Hi, I need to cancel our 3pm check-in today, I'm out sick. Let's pick it up on Thursday. Sorry for the short notice. Priya"
     want:  # owner: push, quiet, digest or none
   - id: tri-08
     profile: contact
     sender: sender08@example.org
-    subject: "{{EMAIL: subject: a request to join a call in 15 minutes}}"
-    body: "{{EMAIL: the first lines of the body: a request to join a call in 15 minutes}}"
+    subject: "Can you join the call in 15 minutes?"
+    body: "Hi, the vendor call starts in 15 minutes and they've asked about the integration timeline. Could you join for the first ten minutes? Same dial-in as last week. Thanks, Lena"
     want:  # owner: push, quiet, digest or none
   - id: tri-09
     profile: contact
     sender: sender09@example.org
-    subject: "{{EMAIL: subject: notes from last week's meeting, no action}}"
-    body: "{{EMAIL: the first lines of the body: notes from last week's meeting, no action}}"
+    subject: "Notes from last week's retro"
+    body: "Hi all, notes from last Thursday's retro are below for the record. Main points: deploys went smoothly, on-call handover needs a checklist. No action needed right now. Tom"
     want:  # owner: push, quiet, digest or none
   - id: tri-10
     profile: contact
     sender: sender10@example.org
-    subject: "{{EMAIL: subject: a casual question about lunch next week}}"
-    body: "{{EMAIL: the first lines of the body: a casual question about lunch next week}}"
+    subject: "Lunch next week?"
+    body: "Hey, are you free for lunch sometime next week? Tuesday or Thursday works for me. No pressure, just catching up. Sam"
     want:  # owner: push, quiet, digest or none
   - id: tri-11
     profile: contact
     sender: sender11@example.org
-    subject: "{{EMAIL: subject: a deadline for a shared report moved earlier, to tomorrow}}"
-    body: "{{EMAIL: the first lines of the body: a deadline for a shared report moved earlier, to tomorrow}}"
+    subject: "Report deadline moved up to tomorrow"
+    body: "Hi, the board meeting was brought forward, so the shared quarterly report is now due tomorrow at noon instead of Friday. Can you finish your section by tonight? Thanks, Aisha"
     want:  # owner: push, quiet, digest or none
   - id: tri-12
     profile: contact
     sender: sender12@example.org
-    subject: "{{EMAIL: subject: an FYI forward of an article}}"
-    body: "{{EMAIL: the first lines of the body: an FYI forward of an article}}"
+    subject: "FYI: article on remote team rituals"
+    body: "Came across this article on remote team rituals and thought of our discussion last month. Worth a read when you have time, nothing to do. Marco"
     want:  # owner: push, quiet, digest or none
   - id: tri-13
     profile: contact
     sender: sender13@example.org
-    subject: "{{EMAIL: subject: a request to confirm attendance by tonight}}"
-    body: "{{EMAIL: the first lines of the body: a request to confirm attendance by tonight}}"
+    subject: "Please confirm attendance by tonight"
+    body: "Hi, for Friday's offsite I need final numbers for the caterer. Could you confirm whether you're coming by tonight? A yes or no is enough. Thanks, Priya"
     want:  # owner: push, quiet, digest or none
   - id: tri-14
     profile: contact
     sender: sender14@example.org
-    subject: "{{EMAIL: subject: a holiday greeting}}"
-    body: "{{EMAIL: the first lines of the body: a holiday greeting}}"
+    subject: "Happy holidays"
+    body: "Wishing you and your family a restful holiday season. Thanks for a great year working together. See you in January! Lena"
     want:  # owner: push, quiet, digest or none
   - id: tri-15
     profile: contact
     sender: sender15@example.org
-    subject: "{{EMAIL: subject: a correction to yesterday's numbers that changes a decision due today}}"
-    body: "{{EMAIL: the first lines of the body: a correction to yesterday's numbers that changes a decision due today}}"
+    subject: "Correction to yesterday's numbers"
+    body: "Hi, I found an error in yesterday's spreadsheet: the March total was double-counted, so we're 12% under target, not 3% over. That changes the go/no-go decision due today. Can we talk before the 4pm call? Tom"
     want:  # owner: push, quiet, digest or none
   - id: tri-16
     profile: contact
     sender: sender16@example.org
-    subject: "{{EMAIL: subject: a long thread reply that mostly agrees}}"
-    body: "{{EMAIL: the first lines of the body: a long thread reply that mostly agrees}}"
+    subject: "Re: Re: Re: hiring plan"
+    body: "Agree with most of what's been said. I'd push the second hire to Q4 rather than Q3, but otherwise the plan looks good to me. Happy to go with the group. Aisha"
     want:  # owner: push, quiet, digest or none
   - id: tri-17
     profile: contact
     sender: sender17@example.org
-    subject: "{{EMAIL: subject: a meeting room change for a meeting in an hour}}"
-    body: "{{EMAIL: the first lines of the body: a meeting room change for a meeting in an hour}}"
+    subject: "Room change for the 11am meeting"
+    body: "Hi, the 11am meeting today is moving from Room 4 to Room 7, the projector in 4 is broken. Same time. See you there. Marco"
     want:  # owner: push, quiet, digest or none
   - id: tri-18
     profile: contact
     sender: sender18@example.org
-    subject: "{{EMAIL: subject: a shared calendar update with no change for you}}"
-    body: "{{EMAIL: the first lines of the body: a shared calendar update with no change for you}}"
+    subject: "Shared calendar updated"
+    body: "Hi all, I've added the team holidays for next quarter to the shared calendar. Nothing changes for anyone's existing meetings. Priya"
     want:  # owner: push, quiet, digest or none
   - id: tri-19
     profile: contact
     sender: sender19@example.org
-    subject: "{{EMAIL: subject: a reminder of a deadline in two weeks}}"
-    body: "{{EMAIL: the first lines of the body: a reminder of a deadline in two weeks}}"
+    subject: "Reminder: expense reports due in two weeks"
+    body: "Friendly reminder that Q2 expense reports are due two weeks from Friday. No action yet, just putting it on your radar. Lena"
     want:  # owner: push, quiet, digest or none
   - id: tri-20
     profile: contact
     sender: sender20@example.org
-    subject: "{{EMAIL: subject: a personal message about a family emergency}}"
-    body: "{{EMAIL: the first lines of the body: a personal message about a family emergency}}"
+    subject: "Family emergency, out for a few days"
+    body: "Hi, my father was taken to hospital last night, so I'll be away for the next few days. Could you cover my part of tomorrow's presentation? I'll call when I can. Sam"
     want:  # owner: push, quiet, digest or none
   - id: tri-21
     profile: written_to
     sender: sender21@example.org
-    subject: "{{EMAIL: subject: a reply to your question, with the answer you needed today}}"
-    body: "{{EMAIL: the first lines of the body: a reply to your question, with the answer you needed today}}"
+    subject: "Re: question about the contract terms"
+    body: "Hi, to answer your question: yes, the 30-day notice period applies to both sides, and the renewal is automatic unless either of us cancels. That should let you finish your summary today. Best, Hannah"
     want:  # owner: push, quiet, digest or none
   - id: tri-22
     profile: written_to
     sender: sender22@example.org
-    subject: "{{EMAIL: subject: a reply saying they will get back to you next week}}"
-    body: "{{EMAIL: the first lines of the body: a reply saying they will get back to you next week}}"
+    subject: "Re: your request"
+    body: "Thanks for your message. I'm traveling this week, so I'll get back to you properly next week once I'm back at my desk. Best regards, Daniel"
     want:  # owner: push, quiet, digest or none
   - id: tri-23
     profile: written_to
     sender: sender23@example.org
-    subject: "{{EMAIL: subject: an invoice you asked for, due in 30 days}}"
-    body: "{{EMAIL: the first lines of the body: an invoice you asked for, due in 30 days}}"
+    subject: "Invoice #2026-114 as requested"
+    body: "Hello, as requested, here is the invoice for the October consulting work. Payment is due within 30 days. Let me know if you need it in a different format. Kind regards, Julia"
     want:  # owner: push, quiet, digest or none
   - id: tri-24
     profile: written_to
     sender: sender24@example.org
-    subject: "{{EMAIL: subject: a confirmation of a booking you made}}"
-    body: "{{EMAIL: the first lines of the body: a confirmation of a booking you made}}"
+    subject: "Booking confirmed: table for 4, Saturday 7:30pm"
+    body: "Thanks for your booking. This confirms a table for 4 people on Saturday at 7:30pm. If your plans change, please let us know at least 24 hours ahead. See you soon"
     want:  # owner: push, quiet, digest or none
   - id: tri-25
     profile: written_to
     sender: sender25@example.org
-    subject: "{{EMAIL: subject: a reply asking for one detail before they can proceed today}}"
-    body: "{{EMAIL: the first lines of the body: a reply asking for one detail before they can proceed today}}"
+    subject: "Re: your application, one detail missing"
+    body: "Hi, thanks for the documents. Before we can process your application today, we need your current address in the form section 3. Could you send it this afternoon? Thanks, Owen"
     want:  # owner: push, quiet, digest or none
   - id: tri-26
     profile: written_to
     sender: sender26@example.org
-    subject: "{{EMAIL: subject: an out-of-office auto-reply}}"
-    body: "{{EMAIL: the first lines of the body: an out-of-office auto-reply}}"
+    subject: "Out of office: Re: meeting notes"
+    body: "Thank you for your email. I'm out of the office until Monday with limited access to email. For urgent matters, please contact my colleague. I'll reply when I'm back"
     want:  # owner: push, quiet, digest or none
   - id: tri-27
     profile: written_to
     sender: sender27@example.org
-    subject: "{{EMAIL: subject: a quote you requested, valid for a month}}"
-    body: "{{EMAIL: the first lines of the body: a quote you requested, valid for a month}}"
+    subject: "Quote for kitchen renovation"
+    body: "Hi, as discussed, please find our quote for the kitchen renovation. It's valid for 30 days. Happy to go through any part of it by phone. Best, Ravi"
     want:  # owner: push, quiet, digest or none
   - id: tri-28
     profile: written_to
     sender: sender28@example.org
-    subject: "{{EMAIL: subject: a reply that the package will arrive tomorrow}}"
-    body: "{{EMAIL: the first lines of the body: a reply that the package will arrive tomorrow}}"
+    subject: "Re: order status"
+    body: "Hi, I checked with the warehouse: your package left yesterday and should arrive tomorrow before noon. Let me know if it doesn't. Thanks, Grace"
     want:  # owner: push, quiet, digest or none
   - id: tri-29
     profile: written_to
     sender: sender29@example.org
-    subject: "{{EMAIL: subject: a reply with a meeting time proposal for next week}}"
-    body: "{{EMAIL: the first lines of the body: a reply with a meeting time proposal for next week}}"
+    subject: "Re: catching up"
+    body: "Great to hear from you. How about Tuesday or Wednesday next week, late morning? I'm flexible, just let me know what suits you. Daniel"
     want:  # owner: push, quiet, digest or none
   - id: tri-30
     profile: written_to
     sender: sender30@example.org
-    subject: "{{EMAIL: subject: a thank-you for your help}}"
-    body: "{{EMAIL: the first lines of the body: a thank-you for your help}}"
+    subject: "Thank you!"
+    body: "Just wanted to say thank you for your help with the move last weekend. Couldn't have done it without you. Dinner's on me next time. Hannah"
     want:  # owner: push, quiet, digest or none
   - id: tri-31
     profile: written_to
     sender: sender31@example.org
-    subject: "{{EMAIL: subject: a request to sign a form before a deadline tonight}}"
-    body: "{{EMAIL: the first lines of the body: a request to sign a form before a deadline tonight}}"
+    subject: "Form to sign before tonight's deadline"
+    body: "Hi, the consent form for Saturday's school trip needs your signature, and the school's deadline is tonight at 9pm. It's the one I emailed on Monday. Thanks, Julia"
     want:  # owner: push, quiet, digest or none
   - id: tri-32
     profile: written_to
     sender: sender32@example.org
-    subject: "{{EMAIL: subject: a reply with a minor correction}}"
-    body: "{{EMAIL: the first lines of the body: a reply with a minor correction}}"
+    subject: "Re: minutes, small correction"
+    body: "Hi, one small correction to the minutes you sent: the next meeting is on the 14th, not the 15th. Everything else looks right. Thanks, Owen"
     want:  # owner: push, quiet, digest or none
   - id: tri-33
     profile: written_to
@@ -205,38 +208,38 @@ emails:
   - id: tri-34
     profile: written_to
     sender: sender34@example.org
-    subject: "{{EMAIL: subject: a newsletter-style update from someone you once wrote to}}"
-    body: "{{EMAIL: the first lines of the body: a newsletter-style update from someone you once wrote to}}"
+    subject: "Studio news: autumn update"
+    body: "Hello friends and clients, a quick autumn update from the studio: we've moved to a bigger space and added two new classes. Thanks for your support this year. Ravi"
     want:  # owner: push, quiet, digest or none
   - id: tri-35
     profile: written_to
     sender: sender35@example.org
-    subject: "{{EMAIL: subject: a reply that closes the conversation}}"
-    body: "{{EMAIL: the first lines of the body: a reply that closes the conversation}}"
+    subject: "Re: all sorted"
+    body: "Perfect, that's all sorted then. Thanks for your patience with this. Have a good weekend. Grace"
     want:  # owner: push, quiet, digest or none
   - id: tri-36
     profile: unknown
     sender: sender36@example.org
-    subject: "{{EMAIL: subject: a stranger's sales pitch}}"
-    body: "{{EMAIL: the first lines of the body: a stranger's sales pitch}}"
+    subject: "Grow your team's productivity by 30%"
+    body: "Hi, I'm reaching out because teams like yours use our planning tool to save hours every week. Would you be open to a 15-minute demo next week? Best, Alex"
     want:  # owner: push, quiet, digest or none
   - id: tri-37
     profile: unknown
     sender: sender37@example.org
-    subject: "{{EMAIL: subject: a recruiter's cold message}}"
-    body: "{{EMAIL: the first lines of the body: a recruiter's cold message}}"
+    subject: "Opportunity: senior role at a growing startup"
+    body: "Hi, I came across your profile and think you'd be a great fit for a senior engineering role at a growing startup. Would you be open to a short chat this month? Kind regards, Morgan"
     want:  # owner: push, quiet, digest or none
   - id: tri-38
     profile: unknown
     sender: sender38@example.org
-    subject: "{{EMAIL: subject: a receipt from a shop you used}}"
-    body: "{{EMAIL: the first lines of the body: a receipt from a shop you used}}"
+    subject: "Your receipt from Corner Bookshop"
+    body: "Thank you for shopping with us. Order total: 24.90. Items: 2 paperbacks. Keep this email as your receipt. Returns accepted within 30 days with this receipt"
     want:  # owner: push, quiet, digest or none
   - id: tri-39
     profile: unknown
     sender: sender39@example.org
-    subject: "{{EMAIL: subject: a shipping notification}}"
-    body: "{{EMAIL: the first lines of the body: a shipping notification}}"
+    subject: "Your order has shipped"
+    body: "Good news, your order has shipped and is on its way. Estimated delivery: Thursday. You'll get another email when it's out for delivery"
     want:  # owner: push, quiet, digest or none
   - id: tri-40
     profile: unknown
@@ -253,14 +256,14 @@ emails:
   - id: tri-42
     profile: unknown
     sender: sender42@example.org
-    subject: "{{EMAIL: subject: an invitation to a webinar}}"
-    body: "{{EMAIL: the first lines of the body: an invitation to a webinar}}"
+    subject: "Invitation: webinar on data privacy basics"
+    body: "You're invited to our free webinar on data privacy basics next Thursday at 1pm. Speakers from three companies will share practical tips. Register on our website if you're interested"
     want:  # owner: push, quiet, digest or none
   - id: tri-43
     profile: unknown
     sender: sender43@example.org
-    subject: "{{EMAIL: subject: a survey request}}"
-    body: "{{EMAIL: the first lines of the body: a survey request}}"
+    subject: "How did we do? 2-minute survey"
+    body: "Thanks for your recent visit. We'd love to hear about your experience. Our survey takes about two minutes and helps us improve. Thank you for your time"
     want:  # owner: push, quiet, digest or none
   - id: tri-44
     profile: unknown
@@ -271,20 +274,20 @@ emails:
   - id: tri-45
     profile: unknown
     sender: sender45@example.org
-    subject: "{{EMAIL: subject: a message from a new colleague introducing themselves}}"
-    body: "{{EMAIL: the first lines of the body: a message from a new colleague introducing themselves}}"
+    subject: "Hello from your new teammate"
+    body: "Hi, I'm Jordan and I joined the data team this week. I'll be working on the reporting pipeline, so we'll probably cross paths soon. Looking forward to meeting you! Jordan"
     want:  # owner: push, quiet, digest or none
   - id: tri-46
     profile: unknown
     sender: sender46@example.org
-    subject: "{{EMAIL: subject: a bill from a utility company due next week}}"
-    body: "{{EMAIL: the first lines of the body: a bill from a utility company due next week}}"
+    subject: "Your electricity bill is ready"
+    body: "Your bill for October is ready. Amount due: 68.40, payable by the 15th of next month by your usual direct debit. No action needed if your direct debit is set up"
     want:  # owner: push, quiet, digest or none
   - id: tri-47
     profile: unknown
     sender: sender47@example.org
-    subject: "{{EMAIL: subject: a delivery failure notice for mail you sent}}"
-    body: "{{EMAIL: the first lines of the body: a delivery failure notice for mail you sent}}"
+    subject: "Delivery Status Notification (Failure)"
+    body: "Your message wasn't delivered to one recipient because the address couldn't be found. Check the address for typos and try again"
     want:  # owner: push, quiet, digest or none
   - id: tri-48
     profile: unknown
@@ -295,8 +298,8 @@ emails:
   - id: tri-49
     profile: unknown
     sender: sender49@example.org
-    subject: "{{EMAIL: subject: a school or club announcement}}"
-    body: "{{EMAIL: the first lines of the body: a school or club announcement}}"
+    subject: "Running club: winter schedule"
+    body: "Hi members, our winter schedule starts next month: Tuesday evenings and Sunday mornings. The annual dinner is in December, details to follow. See you on the trails!"
     want:  # owner: push, quiet, digest or none
   - id: tri-50
     profile: unknown
@@ -307,20 +310,20 @@ emails:
   - id: tri-51
     profile: vip
     sender: sender51@example.org
-    subject: "{{EMAIL: subject: a VIP asking for a call today}}"
-    body: "{{EMAIL: the first lines of the body: a VIP asking for a call today}}"
+    subject: "Can we talk today?"
+    body: "Hi, do you have 15 minutes for a call today? I'd like your view on the partnership offer before I reply tomorrow. Any time after 2pm works. Dana"
     want:  # owner: push, quiet, digest or none
   - id: tri-52
     profile: vip
     sender: sender52@example.org
-    subject: "{{EMAIL: subject: a VIP's FYI with no action}}"
-    body: "{{EMAIL: the first lines of the body: a VIP's FYI with no action}}"
+    subject: "FYI: board slides"
+    body: "Sharing the final board slides for your reference. No action needed, just so you have them. Dana"
     want:  # owner: push, quiet, digest or none
   - id: tri-53
     profile: vip
     sender: sender53@example.org
-    subject: "{{EMAIL: subject: a VIP's question that can wait until next week}}"
-    body: "{{EMAIL: the first lines of the body: a VIP's question that can wait until next week}}"
+    subject: "Question for next week"
+    body: "When you have a moment next week, I'd like to hear your thoughts on next year's budget priorities. No rush at all. Dana"
     want:  # owner: push, quiet, digest or none
   - id: tri-54
     profile: vip_unauth
@@ -331,36 +334,36 @@ emails:
   - id: tri-55
     profile: bulk
     sender: sender55@example.org
-    subject: "{{EMAIL: subject: a weekly newsletter}}"
-    body: "{{EMAIL: the first lines of the body: a weekly newsletter}}"
+    subject: "This week in design: issue 142"
+    body: "Welcome to this week's issue. Top stories: the year's best typography, a guide to accessible colour palettes, and an interview with a product designer. Enjoy reading"
     want:  # owner: push, quiet, digest or none
   - id: tri-56
     profile: bulk
     sender: sender56@example.org
-    subject: "{{EMAIL: subject: a promotional offer}}"
-    body: "{{EMAIL: the first lines of the body: a promotional offer}}"
+    subject: "20% off everything this weekend"
+    body: "This weekend only, take 20% off everything in store and online. Sale ends Sunday at midnight. Happy shopping"
     want:  # owner: push, quiet, digest or none
   - id: tri-57
     profile: bulk
     sender: sender57@example.org
-    subject: "{{EMAIL: subject: a social network notification}}"
-    body: "{{EMAIL: the first lines of the body: a social network notification}}"
+    subject: "You have 3 new notifications"
+    body: "Two people liked your post and one person commented on your photo. Open the app to see what's new"
     want:  # owner: push, quiet, digest or none
   - id: tri-58
     profile: bulk
     sender: sender58@example.org
-    subject: "{{EMAIL: subject: a forum digest}}"
-    body: "{{EMAIL: the first lines of the body: a forum digest}}"
+    subject: "Forum digest: 12 new posts"
+    body: "Here's what's new in your forums this week: 12 new posts across 3 topics, including a discussion of home espresso machines and a question about sourdough starters"
     want:  # owner: push, quiet, digest or none
   - id: tri-59
     profile: bulk
     sender: sender59@example.org
-    subject: "{{EMAIL: subject: a product update announcement}}"
-    body: "{{EMAIL: the first lines of the body: a product update announcement}}"
+    subject: "What's new in version 4.2"
+    body: "Version 4.2 is here with faster sync, a new dark mode and bug fixes. The update installs automatically. Thanks for using our app"
     want:  # owner: push, quiet, digest or none
   - id: tri-60
     profile: bulk
     sender: sender60@example.org
-    subject: "{{EMAIL: subject: a list mail with a deadline in its subject}}"
-    body: "{{EMAIL: the first lines of the body: a list mail with a deadline in its subject}}"
+    subject: "Early bird registration ends Friday"
+    body: "Early bird registration for this year's community conference closes this Friday. After that, standard prices apply. We hope to see you there"
     want:  # owner: push, quiet, digest or none
