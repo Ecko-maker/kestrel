@@ -11,6 +11,11 @@ A second workspace-mcp process, separate from the agent's (`--tools google`):
 - called by code, never by a model: the tool name is a constant (any other raises) and the arguments are fixed
   (primary calendar, now to now + 24 h, expanded instances, detailed, 50 a page).
 
+With the email stage (stage 3), the same process is started with `--tools gmail calendar --read-only` and exactly the
+agent's three read tools left on (`get_events`, `search_gmail_messages`, `get_gmail_message_content`; the flags are
+google_tools.SERVER_ARGS), and the token may hold gmail.readonly too (a second consent at the laptop). A token without
+it reads as `missing` there, so the watcher asks for `kestrel notify signin`.
+
 Nothing here is a tool and nothing reaches an Agent. The reply holds your address; it is masked
 (`google_tools.mask`) before the parser sees it, and nothing here prints or logs a reply.
 """
@@ -19,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -26,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from kestrel.google_tools import ADDRESS, HIDDEN, PIN, SIGN_IN_LINK, SIGN_IN_SCOPES, mask, model_schema, pinned
+from kestrel.google_tools import SERVER_ARGS as EMAIL_SERVER_ARGS
 from kestrel.notify.settings import NotifyConfigError
 from kestrel.notify.store import iso
 from kestrel.tools import ExternalToolError
@@ -35,7 +42,12 @@ TOOL = "get_events"
 DISABLED = ("list_calendars", "query_freebusy", "start_google_auth")
 SERVER_ARGS = ("--single-user", "--tools", "calendar", "--read-only", "--disabled-tools", *DISABLED)
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
+GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 ALLOWED_SCOPES = frozenset({CALENDAR_SCOPE, *SIGN_IN_SCOPES})
+EMAIL_SCOPES = ALLOWED_SCOPES | {GMAIL_SCOPE}
+SEARCH = "search_gmail_messages"
+READ = "get_gmail_message_content"
+EMAIL_TOOLS = (TOOL, SEARCH, READ)
 WINDOW = timedelta(hours=24)
 PAGE_SIZE = 50
 MAX_PAGES = 10
@@ -48,7 +60,7 @@ SERVER_OPENED = "automatically opened in your browser"  # its words when it open
 HINTS = (  # words in the server's error -> what is shown instead of it
     (
         ("accessNotConfigured", "SERVICE_DISABLED", "has not been used in project", "is not enabled"),
-        "the Google Calendar API isn't enabled for the project, docs/google.md",
+        "the Google Calendar or Gmail API isn't enabled for the project, docs/google.md",
     ),
     (
         ("callback server unavailable", "already in use"),
@@ -92,13 +104,21 @@ class SourceSettings:
     args: list[str]
     env: dict[str, str] = field(repr=False)  # holds the client secret: never printed
     credentials_dir: Path
+    email: bool = False  # stage 3: Gmail read too
+
+    @property
+    def tools(self) -> tuple[str, ...]:
+        return EMAIL_TOOLS if self.email else (TOOL,)
 
 
-def load_source_settings(env: Mapping[str, str], *, project: Path, workspace: Path) -> SourceSettings:
+def load_source_settings(
+    env: Mapping[str, str], *, project: Path, workspace: Path, email: bool = False
+) -> SourceSettings:
     missing = [n for n in GOOGLE_LINES if not env.get(n, "").strip()]
     if missing:
         raise NotifyConfigError(
-            f"KESTREL_NOTIFY_STAGES=calendar needs Google set up: {', '.join(missing)} missing from .env "
+            f"KESTREL_NOTIFY_STAGES={'email' if email else 'calendar'} needs Google set up: {', '.join(missing)} "
+            "missing from .env "
             "(names in .env.example; setup in docs/google.md)."
         )
     address = env["USER_GOOGLE_EMAIL"].strip()
@@ -118,13 +138,14 @@ def load_source_settings(env: Mapping[str, str], *, project: Path, workspace: Pa
                 f"(default {default_credentials_dir()})."
             )
     command = env.get("KESTREL_GOOGLE_COMMAND", "").strip()
-    args = list(SERVER_ARGS) if command else ["--python", "3.13", PIN, *SERVER_ARGS]
+    flags = EMAIL_SERVER_ARGS if email else SERVER_ARGS
+    args = list(flags) if command else ["--python", "3.13", PIN, *flags]
     server_env = {
         "GOOGLE_OAUTH_CLIENT_ID": env["GOOGLE_OAUTH_CLIENT_ID"].strip(),
         "GOOGLE_OAUTH_CLIENT_SECRET": env["GOOGLE_OAUTH_CLIENT_SECRET"].strip(),
         "WORKSPACE_MCP_CREDENTIALS_DIR": str(creds),
     }
-    return SourceSettings(address, command or "uvx", args, server_env, creds)
+    return SourceSettings(address, command or "uvx", args, server_env, creds, email)
 
 
 def token_scopes(folder: Path) -> list[str] | None:
@@ -144,29 +165,71 @@ def token_scopes(folder: Path) -> list[str] | None:
     return sorted(found) if files else None
 
 
-def check_token(folder: Path) -> str:
-    """'ok', 'missing', or raises SourceError for a token wider than calendar.readonly."""
+def check_token(folder: Path, email: bool = False) -> str:
+    """'ok', 'missing', or raises SourceError for a token wider than the stages need. With the email stage, a token
+    without gmail.readonly is 'missing' (the second consent hasn't happened yet)."""
     scopes = token_scopes(folder)
     if scopes is None:
         return "missing"
-    extra = sorted(set(scopes) - ALLOWED_SCOPES)
+    allowed = EMAIL_SCOPES if email else ALLOWED_SCOPES
+    extra = sorted(set(scopes) - allowed)
     if extra:
         names = ", ".join(s.rsplit("/", 1)[-1] for s in extra)
+        what = "calendar.readonly and gmail.readonly" if email else "calendar.readonly"
         raise SourceError(
-            f"the notifier's token has scopes beyond calendar.readonly ({names}); delete the folder "
+            f"the notifier's token has scopes beyond {what} ({names}); delete the folder "
             f"{folder} and sign in again with: kestrel notify signin"
         )
     if CALENDAR_SCOPE not in scopes:
         raise SourceError("the notifier's token can't read the calendar; sign in again with: kestrel notify signin")
+    if email and GMAIL_SCOPE not in scopes:
+        return "missing"
     return "ok"
 
 
-def page_args(now: datetime, page_token: str | None = None, time_min: str | None = None) -> dict[str, Any]:
-    """The only arguments the notifier ever sends: fixed but for the clock and the page."""
+SEARCH_PAGE = 25
+
+
+def search_args(query: str, page_token: str | None = None, page_size: int = SEARCH_PAGE) -> dict[str, Any]:
+    """The search arguments the notifier sends: a query built by code (email_watch.py), never by a model."""
+    args: dict[str, Any] = {"query": query, "page_size": page_size, "include_headers": True}
+    if page_token:
+        args["page_token"] = page_token
+    return args
+
+
+def read_args(message_id: str, *, raw: bool) -> dict[str, Any]:
+    """One message: the raw original (its sender check) or the header summary only (a digest line)."""
+    if raw:
+        return {"message_id": message_id, "body_format": "raw", "format": "full", "include_headers": True}
+    return {"message_id": message_id, "format": "metadata"}
+
+
+def needs_sign_in(text: str) -> bool:
+    """The server answered a call with a sign-in request (it starts the reply; or the link mask is in it)."""
+    from kestrel.google_tools import LINK_MASK
+
+    return text.startswith(SIGN_IN) or LINK_MASK in text
+
+
+CONTACTS_BEFORE = timedelta(days=90)
+CONTACTS_AFTER = timedelta(days=30)
+
+
+def page_args(
+    now: datetime,
+    page_token: str | None = None,
+    time_min: str | None = None,
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+) -> dict[str, Any]:
+    """The only get_events arguments the notifier ever sends: fixed but for the clock and the page. `start`/`end`
+    widen the window for the contacts read (stage 3: the last 90 and next 30 days)."""
     args: dict[str, Any] = {
         "calendar_id": "primary",
-        "time_min": time_min or iso(now).replace("+00:00", "Z"),
-        "time_max": iso(now + WINDOW).replace("+00:00", "Z"),
+        "time_min": time_min or iso(start or now).replace("+00:00", "Z"),
+        "time_max": iso(end or now + WINDOW).replace("+00:00", "Z"),
         "max_results": PAGE_SIZE,
         "detailed": True,
         "single_events": True,
@@ -177,8 +240,9 @@ def page_args(now: datetime, page_token: str | None = None, time_min: str | None
 
 
 class CalendarSource:
-    """Start the notifier's server, check it offers exactly `get_events` with the pinned schema, and read pages.
-    `target` replaces the stdio process in tests (an in-process MCP server)."""
+    """Start the notifier's server, check it offers exactly its tools (`get_events`, and with the email stage the two
+    Gmail reads) with the pinned schemas, and call them. `target` replaces the stdio process in tests (an in-process
+    MCP server)."""
 
     def __init__(self, settings: SourceSettings, *, target: Any = None, log_dir: Path = Path("logs")):
         self.settings = settings
@@ -186,8 +250,12 @@ class CalendarSource:
         self.log_dir = log_dir
         self.manager: Any = None
         self.sign_in_link: SignInLink | None = None  # from the last sign-in request
+        self.lock = threading.Lock()  # the calendar and email watchers share one server process
 
     def start(self) -> None:
+        """Start the server once; a second watcher sharing this source finds it running."""
+        if self.manager is not None:
+            return
         from mcp import StdioServerParameters
 
         from kestrel.mcp_client import MCPManager
@@ -203,16 +271,20 @@ class CalendarSource:
             self.close()
             raise SourceError(f"the notifier's Google server didn't start ({mask(conn.error or '', self.address)})")
         listed = sorted(t.name for t in conn.tools)
-        if listed != [TOOL]:
+        wanted = sorted(self.settings.tools)
+        if listed != wanted:
             self.close()
-            raise SourceError(f"the notifier's Google server offers {len(listed)} tools, not just {TOOL}; refused")
-        if model_schema(conn.tools[0].input_schema or {}) != model_schema(pinned()[TOOL]["input_schema"]):
-            self.close()
-            raise SourceError(f"{TOOL} differs from the pinned {PIN} schema; refused (re-check the pin)")
+            raise SourceError(
+                f"the notifier's Google server offers {len(listed)} tools, not just {', '.join(wanted)}; refused"
+            )
+        for tool in conn.tools:
+            if model_schema(tool.input_schema or {}) != model_schema(pinned()[tool.name]["input_schema"]):
+                self.close()
+                raise SourceError(f"{tool.name} differs from the pinned {PIN} schema; refused (re-check the pin)")
 
     def check(self) -> str:
-        """'ok' or 'missing' (no sign-in yet); raises SourceError for a token wider than calendar.readonly."""
-        return check_token(self.settings.credentials_dir)
+        """'ok' or 'missing' (no sign-in yet); raises SourceError for a token wider than the stages need."""
+        return check_token(self.settings.credentials_dir, self.settings.email)
 
     @property
     def address(self) -> str:
@@ -220,13 +292,14 @@ class CalendarSource:
 
     def call(self, tool: str, args: dict[str, Any]) -> str:
         """Blocking; run it on a worker thread. The reply comes back with the address masked."""
-        if tool != TOOL:
-            raise SourceError(f"the notifier may only call {TOOL}")
+        if tool not in self.settings.tools:
+            raise SourceError(f"the notifier may only call {', '.join(self.settings.tools)}")
         if self.manager is None:
             raise SourceError("the notifier's Google server isn't started")
         full = {k: v for k, v in args.items() if k != HIDDEN} | {HIDDEN: self.address}
         try:
-            text = self.manager.call(SERVER, TOOL, full)
+            with self.lock:
+                text = self.manager.call(SERVER, tool, full)
         except ExternalToolError as e:  # where the sign-in request arrives; event text never does
             text = str(e)
             if SIGN_IN not in text:

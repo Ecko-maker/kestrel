@@ -128,6 +128,7 @@ class Event:
     reminders_off: bool = False  # custom reminders set to none
     location: str = ""
     video: bool = False
+    attendees: tuple[str, ...] = ()  # addresses from the server's Attendees line, lowercased; MASK for you
 
 
 @dataclass
@@ -198,6 +199,10 @@ def parse_block(lines: list[str]) -> Event:
         popup = max(minutes) if minutes else None
 
     location = fields.get("Location", "No Location")
+    listed = lines[details - 1][len("  Attendees: ") :]
+    attendees = tuple(
+        a.strip() if a.strip() == MASK else a.strip().lower() for a in listed.split(", ") if listed != "None"
+    )
     return Event(
         id=last.group("id"),
         title=head.group("title"),
@@ -213,6 +218,7 @@ def parse_block(lines: list[str]) -> Event:
         reminders_off=off,
         location="" if location == "No Location" else location,
         video="Meeting Link" in fields,
+        attendees=attendees,
     )
 
 

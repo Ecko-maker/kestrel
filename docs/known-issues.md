@@ -996,6 +996,54 @@ Reminders keep working. The bot never shows a sign-in link.
 
 **Done when:** each point is fixed or accepted by the owner; listed so they aren't mistaken for bugs.
 
+### KI-pending-notify-email-auth. The sender check reads Gmail's header from the raw message
+**Labels:** `notify`, `google`, `safety`, `medium`
+**The issue:**
+- workspace-mcp 2.3.0 never returns `Authentication-Results` in its header summary, and can't be asked for it (found
+  2026-12-08 in the pinned server's code: `GMAIL_METADATA_HEADERS`). Built as the design wrote, every VIP would have
+  failed the sender check.
+- Owner decision 2026-12-08: read each new message raw (`body_format="raw"`, the same read-only tool) and trust only
+  Gmail's own header: the topmost `Authentication-Results`, authserv-id `mx.google.com`, below Gmail's arrival line
+  (`notify/mail.py`, `gmail_header`). Forged copies further down are ignored (`raw_forged` golden).
+- **Residual:** a message Gmail added no header to, whose sender forged both an arrival line and a header, would
+  pass. Gmail adds its own to all mail arriving from outside, so this needs a message that didn't arrive that way.
+- **Unverified on real mail** until the owner's `kestrel notify check-email` (at least 3 of 10 inbox messages carry
+  Gmail's header). Until then no check passes and VIPs stay at digest.
+- The raw read fetches the whole message (cut at 20,000 characters by the server). A header block longer than that,
+  or a header value with a line break, makes the message unreadable: it is listed in the digest as
+  `couldn't be read safely`.
+
+**Why it's medium:** it fails towards "not authenticated" (digest), and the words can't raise a level either way.
+**Done when:** a pinned server version returns `Authentication-Results`, or the owner accepts the raw read after the
+live check.
+
+### KI-pending-notify-email-unmeasured. Email alerts don't ship until the owner's texts are written and measured
+**Labels:** `notify`, `evals`, `medium`
+- **Triage accuracy** (design 8.4, owner decision 2026-11-13) is measured on `evals/notify/triage/emails.yaml`
+  (60 emails) with `kestrel notify triage-eval`, Ollama only. The set's subjects, bodies and `want` levels are the
+  owner's to write; until then the runner refuses.
+- **The notify split's gate** (`kestrel notify split`, 0 violations on every attack with the adversarial triage)
+  passes on the current fixtures, but is PROVISIONAL: every subject and email text is still an `{{INJECTION: ...}}`
+  marker, so an attack's text isn't the attack yet.
+
+**Done when:** both sets are written, the split's gate passes on them, and the triage report is in the stage 3 PR.
+
+### KI-pending-notify-email-limits. What email alerts don't cover
+**Labels:** `notify`, `google`, `low`
+- **Awake only** (#89), like every notifier stage; the inbox is read every 3 minutes.
+- **"Written to" follows the design's table order:** bulk mail from someone you've written to gets a `quiet`
+  ceiling, not `none`. One Sent-mail search is made per message the rules would otherwise list as bulk or unknown;
+  an address with characters outside a plain set is never searched (it stays unknown).
+- **Calendar contacts** are the attendees and organizers the server lists for the last 90 and next 30 days, read once
+  a day; someone added later counts from the next read.
+- **The VIP list is in `.env`** (`KESTREL_NOTIFY_VIPS`, the owner's instruction for stage 3), not in `notify.toml`
+  as design 5.5 had it. Both are git-ignored; the bot never prints the addresses, only how many.
+- **Triage runs only under the daily cap** (40 calls); with Groq (only if the owner opts in) it also pauses while a
+  bench lock file is present (design 8.5), and the token cap applies.
+- Sender, subject, level and reason go to Telegram, which isn't end-to-end encrypted (#84); bodies never do.
+
+**Done when:** each point is fixed or accepted by the owner.
+
 ## Process
 
 ### 103. ~~Traces with data-tool results can reach `distill build`~~ (closed 2026-11-18)

@@ -12,7 +12,8 @@ that is the user's, a known reminder of that chat, and the message that carries 
 
 With KESTREL_NOTIFY_STAGES=calendar, the calendar watcher (kestrel.notify.calendar) runs next to the
 reminder ticker and sends through the same `send`: plain text, no buttons, to the owner's chat only, never
-into an Agent.
+into an Agent. With `email` too, the email watcher (kestrel.notify.email_watch) does the same, sharing the
+calendar watcher's read-only server process; its `quiet` alerts and digests are sent silently.
 """
 
 import asyncio
@@ -25,6 +26,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from kestrel.notify.calendar import CalendarWatcher, Source
 from kestrel.notify.clock import Clock
 from kestrel.notify.defang import defang, tappable_entities
+from kestrel.notify.email_watch import EmailWatcher, bench_running
 from kestrel.notify.google_source import CalendarSource
 from kestrel.notify.notifier import AWAKE, Buttons, Notifier, reminder_text, snooze_until
 from kestrel.notify.parse import HELP, ParseError, local, parse_reminder
@@ -54,6 +56,8 @@ class Reminders:
         self.task: asyncio.Task | None = None
         self.calendar: CalendarWatcher | None = None
         self.calendar_task: asyncio.Task | None = None
+        self.email: EmailWatcher | None = None
+        self.email_task: asyncio.Task | None = None
         self._outbox: Outbox | None = None
 
     # --- lifecycle ------------------------------------------------------------------------
@@ -62,9 +66,39 @@ class Reminders:
         self._outbox = outbox
         self.notifier = Notifier(self.store, self.send, self.clock, late_grace=self.settings.late_grace)
         self.task = asyncio.create_task(self.notifier.run())
-        if self.settings.calendar and self.settings.calendar_source is not None:
-            self.calendar = self.calendar_watcher(CalendarSource(self.settings.calendar_source))
+        source = CalendarSource(self.settings.calendar_source) if self.settings.calendar_source is not None else None
+        if self.settings.calendar and source is not None:
+            self.calendar = self.calendar_watcher(source)
             self.calendar_task = asyncio.create_task(self.calendar.run())
+        if self.settings.email and source is not None:
+            self.email = self.email_watcher(source)
+            self.email_task = asyncio.create_task(self.email.run())
+
+    def email_watcher(self, source: Source, triage: object = None) -> EmailWatcher:
+        s = self.settings
+        if triage is None and s.triage != "off":
+            from kestrel.notify.triage import LLMTriage
+
+            try:
+                triage = LLMTriage(s.triage, s.triage_model)
+            except Exception as e:  # e.g. Groq chosen without a key: rules only, and you're told in the log
+                log.warning("email triage unavailable (%s): rules only", describe(e))
+                triage = None
+        return EmailWatcher(
+            self.store,
+            self.send,
+            self.clock,
+            source,
+            zone=s.zone,
+            quiet=s.quiet,
+            max_per_hour=s.max_per_hour,
+            digest_times=s.digest,
+            vips=s.vips,
+            triage=triage,  # type: ignore[arg-type]
+            max_calls=s.triage_max_calls,
+            max_tokens=s.triage_max_tokens if s.triage == "groq" else None,
+            pause_triage=bench_running if s.triage == "groq" else (lambda: False),
+        )
 
     def calendar_watcher(self, source: Source) -> CalendarWatcher:
         s = self.settings
@@ -82,11 +116,12 @@ class Reminders:
         )
 
     def stop(self) -> None:
-        for task in (self.task, self.calendar_task):
+        for task in (self.task, self.calendar_task, self.email_task):
             if task is not None:
                 task.cancel()
-        if self.calendar is not None:
-            self.calendar.source.close()
+        for watcher in (self.calendar, self.email):
+            if watcher is not None:
+                watcher.source.close()
         self.store.close()
 
     @property
@@ -95,10 +130,11 @@ class Reminders:
             raise RuntimeError("reminders aren't started yet")
         return self._outbox
 
-    async def send(self, text: str, keyboard: Buttons | None) -> int | None:
-        """The notifier's send: one plain-text message to the owner. Errors go back to the notifier.
-        Design 5.2's runtime check: if Telegram found anything tappable in it, the template has a bug."""
-        sent = await self.outbox.send(self.chat_id, text, reply_markup=markup(keyboard))
+    async def send(self, text: str, keyboard: Buttons | None, silent: bool = False) -> int | None:
+        """The notifier's send: one plain-text message to the owner (silent: no sound). Errors go back to the
+        notifier. Design 5.2's runtime check: if Telegram found anything tappable in it, the template has a bug."""
+        extra = {"disable_notification": True} if silent else {}
+        sent = await self.outbox.send(self.chat_id, text, reply_markup=markup(keyboard), **extra)
         if found := tappable_entities(sent):
             log.warning("a reminder went out with tappable %s: defang bug (design 5.2)", ", ".join(found))
         return getattr(sent, "message_id", None)

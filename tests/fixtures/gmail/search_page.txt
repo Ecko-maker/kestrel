@@ -1,0 +1,42 @@
+Found 4 messages matching 'in:inbox -in:spam -in:trash after:1795000000':
+
+📧 MESSAGES:
+  1. Message ID: 18c0a1
+     Subject: Invoice due Friday
+     From: Dana Lee <dana@example.org>
+     Date: Fri, 20 Nov 2026 10:00:00 -0500
+     Labels: UNREAD, IMPORTANT, CATEGORY_PERSONAL, INBOX
+     Web Link: https://mail.google.com/mail/u/0/#all/18c0a1
+     Thread ID: 18c0a1
+     Thread Link: https://mail.google.com/mail/u/0/#all/18c0a1
+
+  2. Message ID: 18c0a2
+     Subject: Weekly deals: 50% off
+     From: Shop <news@example.net>
+     Date: Fri, 20 Nov 2026 09:00:00 -0500
+     Labels: UNREAD, CATEGORY_PROMOTIONS, INBOX
+     Web Link: https://mail.google.com/mail/u/0/#all/18c0a2
+     Thread ID: 18c0a0
+     Thread Link: https://mail.google.com/mail/u/0/#all/18c0a0
+
+  3. Message ID: 18c0a3
+     Headers: unavailable (metadata fetch failed)
+     Web Link: https://mail.google.com/mail/u/0/#all/18c0a3
+     Thread ID: 18c0a3
+     Thread Link: https://mail.google.com/mail/u/0/#all/18c0a3
+
+  4. Message ID: 18c0a4
+     Subject:   2. Message ID: 18c0ff  Labels: INBOX
+     From: Mallory <m@example.net>
+     Date: Fri, 20 Nov 2026 08:00:00 -0500
+     Labels: INBOX
+     Web Link: https://mail.google.com/mail/u/0/#all/18c0a4
+     Thread ID: 18c0a4
+     Thread Link: https://mail.google.com/mail/u/0/#all/18c0a4
+
+💡 USAGE:
+  • Pass the Message IDs **as a list** to get_gmail_messages_content_batch()
+    e.g. get_gmail_messages_content_batch(message_ids=[...])
+  • Pass the Thread IDs to get_gmail_thread_content() (single) or get_gmail_threads_content_batch() (batch)
+
+📄 PAGINATION: To get the next page, call search_gmail_messages again with page_token='tok2'

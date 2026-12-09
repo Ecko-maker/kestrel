@@ -555,7 +555,7 @@ def test_a_custom_agent_folder_is_refused_too_and_the_project_folder_is_refused(
         ("KESTREL_NOTIFY_CAL_SUMMARY", "7am"),
         ("KESTREL_NOTIFY_MAX_PER_HOUR", "0"),
         ("KESTREL_NOTIFY_MAX_PER_HOUR", "61"),
-        ("KESTREL_NOTIFY_STAGES", "reminders,email"),
+        ("KESTREL_NOTIFY_STAGES", "reminders,sms"),  # an unknown stage (email is built since stage 3)
     ],
 )
 def test_bad_settings_are_refused_with_the_line_to_fix(google_env, name, value):

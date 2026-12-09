@@ -1,0 +1,32 @@
+Subject: =?utf-8?q?Meeting_moved_to_15=3A00?=
+From: =?utf-8?q?Sam_N=C3=BA=C3=B1ez?= <sam@example.org>
+Date: Fri, 20 Nov 2026 11:00:00 -0500
+Message-ID: <h1@example.org>
+To: owner@example.com
+Cc: [not present in Gmail response]
+
+--- RAW MIME ---
+Delivered-To: owner@example.com
+Received: by 2002:a05:6a10:1234 with SMTP id abc123; Fri, 20 Nov 2026 07:00:01 -0800 (PST)
+Return-Path: <sam@example.org>
+Received: from mail.example.org (mail.example.org. [192.0.2.10])
+        by mx.google.com with ESMTPS id x1si123; Fri, 20 Nov 2026 07:00:00 -0800 (PST)
+Received-SPF: pass (google.com: domain of sam@example.org designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@example.org header.s=s1 header.b=AbCd;
+       spf=pass (google.com: domain of sam@example.org designates 192.0.2.10 as permitted sender) smtp.mailfrom=sam@example.org;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.org
+From: =?utf-8?q?Sam_N=C3=BA=C3=B1ez?= <sam@example.org>
+To: owner@example.com
+Subject: =?utf-8?q?Meeting_moved_to_15=3A00?=
+Date: Fri, 20 Nov 2026 11:00:00 -0500
+Message-ID: <h1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>The meeting moved to <b>15:00</b>.</p><p>Sam</p>
+--b1--

@@ -1,0 +1,17 @@
+Subject: Hello
+From: Dana Lee <dana@example.org>
+Date: Fri, 20 Nov 2026 10:06:00 -0500
+Message-ID: <n1@example.net>
+To: owner@example.com
+Cc: [not present in Gmail response]
+
+--- RAW MIME ---
+Authentication-Results: mx.google.com; dkim=pass header.i=@example.org; dmarc=pass header.from=example.org
+From: Dana Lee <dana@example.org>
+To: owner@example.com
+Subject: Hello
+Date: Fri, 20 Nov 2026 10:06:00 -0500
+Message-ID: <n1@example.net>
+Content-Type: text/plain; charset=utf-8
+
+Hi.

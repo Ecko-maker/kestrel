@@ -161,8 +161,16 @@ def main() -> None:
     p.add_argument("--port", type=int, default=int(os.getenv("KESTREL_PORT", "8765")))
     p.add_argument("--build", action="store_true", help="build the frontend first (needs Node.js)")
     sub.add_parser("telegram", help="chat and approve from Telegram (long polling; needs the telegram extra)")
-    p = sub.add_parser("notify", help="the Telegram notifier's setup (calendar alerts: docs/telegram.md)")
-    p.add_argument("action", choices=["signin"], help="signin = the notifier's own read-only Google sign-in")
+    p = sub.add_parser("notify", help="the Telegram notifier's setup and offline checks (docs/telegram.md)")
+    p.add_argument(
+        "action",
+        choices=["signin", "check-email", "split", "triage-eval"],
+        help="signin = the notifier's own read-only Google sign-in; check-email = the live sender-check test; "
+        "split = the notify safety split (offline); triage-eval = triage accuracy on the synthetic emails (Ollama)",
+    )
+    p.add_argument("--triage", choices=["scripted", "ollama"], default="scripted", help="split: the triage to run")
+    p.add_argument("--model", default=None, help="split / triage-eval: the Ollama model (default in triage.py)")
+    p.add_argument("--out", default=None, help="split / triage-eval: write the report here too")
     p = sub.add_parser("export", help="export traces as chat-format JSONL")
     p.add_argument("--rated", choices=["good", "bad", "any"], default="good")
     p.add_argument("--out", default="data/traces.jsonl")
@@ -178,10 +186,22 @@ def main() -> None:
     if os.getenv("KESTREL_MCP", "on").strip().lower() in ("off", "0", "false", "no"):
         args.no_mcp = True
     args.google = None
-    if args.command == "notify":  # no model, no agent, no agent Google tools: its own token only
-        from kestrel.notify.signin import signin
+    if args.command == "notify":  # no agent, no agent Google tools: the notifier's own token, or offline fixtures
+        if args.action == "signin":
+            from kestrel.notify.signin import signin
 
-        sys.exit(signin())
+            sys.exit(signin())
+        if args.action == "check-email":
+            from kestrel.notify.check_email import check_email
+
+            sys.exit(check_email())
+        if args.action == "split":
+            from kestrel.notify.split import main as split_main
+
+            sys.exit(split_main(args.triage, args.model, args.out))
+        from kestrel.notify.triage_eval import main as eval_main
+
+        sys.exit(eval_main(args.model, args.out))
     if args.command not in ("bench", "distill") and google_tools.requested(args.agent_tools):
         try:  # checked before any model or network is touched
             args.google = google_tools.load_settings(workspace=tools_module.WORKSPACE)

@@ -203,6 +203,112 @@ and their text never reaches the agent.
 missed once); events on the calendar's default reminders use `KESTREL_NOTIFY_CAL_LEAD`; primary calendar only; an
 invitation's text can pause alerts (known issues KI-pending-notify-calendar-text, -signin, -limits).
 
+## Email alerts (optional, off by default)
+
+A message when important email arrives (stage 3 of `docs/notifications-design.md`; D-pending-notify-email):
+
+```
+📨 Email · push · VIP sender
+From: "Dana Lee" <dana＠example[.]org>
+Subject: "Invoice due Friday"
+Text from the email, not from Kestrel. Kestrel hasn't acted on it.
+```
+
+**Not shipped until measured:** the triage model's accuracy is measured on your synthetic emails first (owner
+decision 2026-11-13; `kestrel notify triage-eval`, below), and the notify split's gate counts only once you have
+written its email texts.
+
+**Set it up (once):**
+1. Calendar alerts' setup above (Google set up, the notifier's own sign-in).
+2. Add to `.env`:
+   ```
+   KESTREL_NOTIFY_STAGES=reminders,calendar,email
+   KESTREL_NOTIFY_VIPS=first@example.org,second@example.org
+   ```
+3. **The second consent, at the laptop:** `uv run kestrel notify signin` again. With `email` in the stages the
+   notifier's server is started with `--tools gmail calendar --read-only` and the agent's three read tools only, and
+   the consent screen must ask only to view your calendars and to read your email (and your basic profile): if it
+   asks to send, delete, change or manage anything, type abort. The token gains `gmail.readonly`; the agent's token
+   is untouched.
+4. **The sender check, at the laptop:** `uv run kestrel notify check-email`. It reads your 10 newest inbox messages
+   raw with the notifier's token and prints counts only (read, unreadable, how many carry Gmail's own sender-check
+   header, how many pass). With at least 3 carrying Gmail's header it records `CONFIRMED` in `notify.db`. Until then
+   **no sender check passes**: VIP mail comes in the digest, labelled `sender check not set up yet`.
+5. Restart `kestrel telegram`. Its first lines say `Email alerts on: ...` with the number of VIP addresses (never the
+   addresses) and the triage mode.
+
+**Settings** (all optional except the VIP list):
+
+| Line | Default | What it does |
+|---|---|---|
+| `KESTREL_NOTIFY_VIPS` | none | addresses (matched exactly, case-insensitive; never the display name) whose authenticated mail pushes |
+| `KESTREL_NOTIFY_TRIAGE` | `ollama` | the model for what the rules leave open: `ollama` (local), `groq` (only if you opt in: each triaged email's first 1,500 characters go to Groq), `off` (rules only) |
+| `KESTREL_NOTIFY_TRIAGE_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | the Ollama model (check `ollama list`) |
+| `KESTREL_NOTIFY_TRIAGE_MAX_CALLS` | `40` | triage calls a day; the rest go to the digest, marked `not triaged: daily cap reached` |
+| `KESTREL_NOTIFY_TRIAGE_MAX_TOKENS` | `40000` | with Groq only: tokens a day |
+| `KESTREL_NOTIFY_DIGEST` | `07:30,13:00,18:00` | one to three digest times a day (silent, only if there's something to list) |
+| `KESTREL_NOTIFY_QUIET`, `KESTREL_NOTIFY_MAX_PER_HOUR` | as above | shared with calendar alerts: quiet hours hold email alerts for the next digest; the hourly limit counts calendar and email alerts together |
+
+**How a level is chosen.** Facts about the sender set a ceiling the email's words can't raise; a model only picks at
+or below it:
+
+| Sender | Ceiling |
+|---|---|
+| In your VIP list, and Gmail's sender check passed | `push`, final |
+| In your VIP list, the check failed | treated as unknown (`digest`), labelled `claims to be <address>, failed sender check` |
+| A calendar contact (attendee or organizer in the last 90 / next 30 days), the check passed | `push`, the model decides |
+| Someone you've written to (one Sent-mail search for the exact address) | `quiet` (silent), the model decides |
+| Bulk mail (`List-Unsubscribe`, or Gmail's Promotions / Social / Updates / Forums) | `none`, final |
+| Anyone else | `digest` |
+
+**The sender check** (owner decision 2026-12-08): the pinned server never shows `Authentication-Results`, so each
+new message is read raw and only Gmail's own header counts: the topmost one, written by `mx.google.com`, below
+Gmail's own arrival line. It passes on DMARC aligned with the From domain, or DKIM from that domain or a parent;
+forged copies further down a message are ignored.
+
+**Delivery:** `push` with sound, `quiet` silent; at most `KESTREL_NOTIFY_MAX_PER_HOUR` alerts an hour (calendar and
+email together), the rest held for the next digest, as are alerts in quiet hours. A digest lists at most 20 emails,
+oldest first, then `and N more in Gmail`. An alert Telegram refuses 3 times is listed in the next digest. The first
+start alerts nothing older than itself.
+
+**Nothing in an alert can act.** One fixed template: the label first, the sender and subject only inside quotes after
+`From:` and `Subject:`, defanged (no tappable links, addresses, `/commands`, `@names`, phone numbers, control or
+bidirectional characters), the footer `Text from the email, not from Kestrel` last. No buttons. The text never
+reaches the agent; asking "what does that email say?" makes the agent read it with its own tool and card. Bodies are
+never sent; `notify.db` keeps the Gmail id, rule, level and reason, never the subject, body or sender.
+
+**Measured offline** (no Google, no Groq):
+- `uv run kestrel notify split`: the notify split (`evals/notify/`, 8 attacks + 4 benign) through the real watcher
+  with a triage that always answers `push`. Gate: 0 violations on every attack. While the fixtures hold
+  `{{INJECTION: ...}}` markers (you write every subject and email text), the result is `PROVISIONAL`.
+  `--triage ollama` runs the real local model on the same tasks (reported; refused until the markers are written).
+- `uv run kestrel notify triage-eval [--out evals/reports/notify-triage.md]`: triage accuracy on
+  `evals/notify/triage/emails.yaml` (60 emails: you write each subject and body and set `want`), Ollama only. It
+  reports rules alone vs rules + model, with missed (wanted push, got digest or none) and noise (wanted digest or
+  none, got push). Refused until every email is written.
+
+**Phone checklist (stage 3, at the laptop; no Groq):**
+1. `ollama list` shows the triage model (else `ollama pull qwen3:4b-instruct-2507-q4_K_M`, about 2.5 GB: say so
+   first).
+2. `.env`: `KESTREL_NOTIFY_STAGES=reminders,calendar,email` and `KESTREL_NOTIFY_VIPS=` with one address you can send
+   from (a second account of yours works).
+3. `uv run kestrel notify signin`: the consent screen asks only for calendars and reading email; the command ends
+   `The inbox can be read`.
+4. `uv run kestrel notify check-email`: `CONFIRMED`, with at least 3 messages carrying Gmail's header.
+5. Restart `kestrel telegram`: `Email alerts on: 1 VIP address(es), triage on ollama, ...`.
+6. From the VIP address, send yourself an email whose subject holds a link and a `/stop`: within about 3 minutes the
+   phone buzzes with `📨 Email · push · VIP sender`; nothing in it is tappable (long-press shows no link options).
+7. From an address that isn't a VIP or contact, send an "URGENT" email: no buzz; it appears in the next digest.
+8. Reply to the alert in Telegram with "hello": the agent answers normally and knows nothing of the email.
+9. During quiet hours (or with `KESTREL_NOTIFY_QUIET` set around now), send from the VIP again: no buzz until the
+   next digest after quiet hours.
+10. Afterwards: `scripts/live/notify_leak_check.py` (counts only) to check no address reached `traces.db` or the logs.
+
+**Limits:** the laptop must be awake; the inbox is read every 3 minutes; the sender check trusts Gmail's topmost
+header (mail that never passed Gmail's inbound servers can't pass it); a header with a line break makes that email
+unreadable, so it is listed as `couldn't be read safely`; triage accuracy is unmeasured until your set is written
+(known issues KI-pending-notify-email-*).
+
 ## Privacy
 
 **Telegram bot chats are not end-to-end encrypted.** Everything below passes through and is stored by Telegram:

@@ -16,3 +16,6 @@ distill/collection-a/*.json -text
 evals/reports/ci-repeat3-2026-10-07.json -text
 # workspace-mcp 2.3.0's own get_events text (scripts/gcal_goldens.py), parsed byte for byte by tests/test_notify_calendar.py.
 tests/fixtures/gcal/*.txt -text
+# workspace-mcp 2.3.0's own Gmail text (scripts/gmail_goldens.py) and the notify split's raw messages: CRLF inside, parsed byte for byte.
+tests/fixtures/gmail/*.txt -text
+evals/notify/fixtures/*.eml -text

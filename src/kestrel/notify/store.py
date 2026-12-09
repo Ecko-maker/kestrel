@@ -6,6 +6,13 @@ Three tables:
 - deliveries: one row per message sent, under a UNIQUE dedupe key, so two ticks can't both send it;
 - watch_state: the last tick, so a pause (sleep, hibernation) shows as a gap.
 
+Stage 3 adds:
+- emails: one row per inbox message seen, under `gmail:<message id>`: the rule, level and reason the pipeline chose,
+  and where it is (alert to send, waiting for a digest, listed, nothing). **No subject, body or sender** (design 4.2):
+  a digest line re-reads the message's headers when it is sent;
+- counters: the triage model's calls and tokens per local day (the daily cap);
+- flags: the owner's live sender check (`kestrel notify check-email`).
+
 Delivery protocol (at-least-once, honestly labelled): `begin` inserts the row as `sending` (a second
 insert of the same key fails), the caller sends, then `mark_sent` or `mark_failed`. A failed send is
 retried on later ticks, at most MAX_ATTEMPTS in all, then given up. A row left `sending` by a crash
@@ -47,11 +54,54 @@ CREATE TABLE IF NOT EXISTS watch_state (
     name TEXT PRIMARY KEY,
     last_check_utc TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS emails (
+    key TEXT PRIMARY KEY,
+    message_id TEXT NOT NULL,
+    seen_utc TEXT NOT NULL,
+    rule TEXT NOT NULL,
+    level TEXT NOT NULL CHECK (level IN ('none', 'digest', 'quiet', 'push')),
+    reason TEXT,
+    note TEXT,
+    status TEXT NOT NULL CHECK (status IN ('alert', 'digest', 'listed', 'done'))
+);
+CREATE INDEX IF NOT EXISTS emails_status ON emails (status, seen_utc);
+CREATE TABLE IF NOT EXISTS counters (
+    name TEXT PRIMARY KEY,
+    value INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS flags (
+    name TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
+
+NOTES = (
+    "not triaged: daily cap reached",
+    "not triaged: triage off",
+    "not triaged: model answer unusable",
+    "not triaged: paused for a bench run",
+    "not triaged: model unavailable",
+    "held: quiet hours",
+    "held: hourly limit",
+    "couldn't be read safely",
+    "couldn't be sent",
+)
 
 
 class TooMany(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class EmailRow:
+    key: str
+    message_id: str
+    seen: datetime
+    rule: str
+    level: str
+    reason: str | None
+    note: str | None
+    status: str
 
 
 @dataclass(frozen=True)
@@ -242,6 +292,69 @@ class Store:
                 "UPDATE deliveries SET updated_utc = ? WHERE key = ? AND status = 'sending'", (iso(now), key)
             ).rowcount
             == 1
+        )
+
+    # --- emails (stage 3) -----------------------------------------------------------------
+
+    def email(self, key: str) -> EmailRow | None:
+        found = self._emails("key = ?", (key,))
+        return found[0] if found else None
+
+    def _emails(self, where: str, args: tuple = ()) -> list[EmailRow]:
+        rows = self.db.execute(
+            "SELECT key, message_id, seen_utc, rule, level, reason, note, status FROM emails "
+            f"WHERE {where} ORDER BY seen_utc, key",
+            args,
+        ).fetchall()
+        return [EmailRow(r[0], r[1], parse_iso(r[2]), r[3], r[4], r[5], r[6], r[7]) for r in rows]
+
+    def add_email(
+        self, message_id: str, now: datetime, rule: str, level: str, reason: str | None, note: str | None, status: str
+    ) -> bool:
+        """False if this message was seen before (nothing changes)."""
+        if note is not None and note not in NOTES:
+            raise ValueError(note)  # notes are a closed list: nothing from an email can be written here
+        try:
+            self.db.execute(
+                "INSERT INTO emails (key, message_id, seen_utc, rule, level, reason, note, status) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (f"gmail:{message_id}", message_id, iso(now), rule, level, reason, note, status),
+            )
+            return True
+        except sqlite3.IntegrityError:
+            return False
+
+    def emails_with(self, status: str) -> list[EmailRow]:
+        return self._emails("status = ?", (status,))
+
+    def set_email(self, key: str, status: str, note: str | None = None) -> None:
+        if note is not None and note not in NOTES:
+            raise ValueError(note)
+        if note is None:
+            self.db.execute("UPDATE emails SET status = ? WHERE key = ?", (status, key))
+        else:
+            self.db.execute("UPDATE emails SET status = ?, note = ? WHERE key = ?", (status, note, key))
+
+    # --- counters and flags -----------------------------------------------------------------
+
+    def counter(self, name: str) -> int:
+        row = self.db.execute("SELECT value FROM counters WHERE name = ?", (name,)).fetchone()
+        return 0 if row is None else int(row[0])
+
+    def add_to(self, name: str, amount: int) -> None:
+        self.db.execute(
+            "INSERT INTO counters (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = value + ?",
+            (name, amount, amount),
+        )
+
+    def flag(self, name: str) -> str | None:
+        row = self.db.execute("SELECT value FROM flags WHERE name = ?", (name,)).fetchone()
+        return None if row is None else str(row[0])
+
+    def set_flag(self, name: str, value: str) -> None:
+        self.db.execute(
+            "INSERT INTO flags (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value",
+            (name, value),
         )
 
     # --- watch state ----------------------------------------------------------------------

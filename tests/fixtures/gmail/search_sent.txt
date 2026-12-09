@@ -1,0 +1,16 @@
+Found 1 messages matching 'in:sent to:dana@example.org':
+
+📧 MESSAGES:
+  1. Message ID: 18b001
+     Subject: Re: lunch
+     From: Owner <owner@example.com>
+     Date: Mon, 16 Nov 2026 12:00:00 -0500
+     Labels: SENT
+     Web Link: https://mail.google.com/mail/u/0/#all/18b001
+     Thread ID: 18b001
+     Thread Link: https://mail.google.com/mail/u/0/#all/18b001
+
+💡 USAGE:
+  • Pass the Message IDs **as a list** to get_gmail_messages_content_batch()
+    e.g. get_gmail_messages_content_batch(message_ids=[...])
+  • Pass the Thread IDs to get_gmail_thread_content() (single) or get_gmail_threads_content_batch() (batch)

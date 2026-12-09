@@ -8,7 +8,11 @@ Stages (KESTREL_NOTIFY_STAGES, comma-separated, default `reminders`):
 - `calendar` (stage 2): alerts before your appointments, read from your primary Google Calendar by the
   notifier's own read-only workspace-mcp instance. Refused unless Google is set up (the three Google lines of
   docs/google.md) and the notifier's token folder is its own (google_source.py).
-- `email` (stage 3) isn't built and is refused.
+- `email` (stage 3): alerts for important email (docs/telegram.md, "Email alerts"). The same read-only server, which
+  then also offers the two Gmail read tools, and the notifier's token with gmail.readonly too (a second consent:
+  `kestrel notify signin`). Rules first (KESTREL_NOTIFY_VIPS, calendar contacts, your Sent mail, Gmail's sender check,
+  bulk mail), then a triage model for what they leave open (KESTREL_NOTIFY_TRIAGE: ollama by default, groq only if
+  you opt in, off = rules only), at most KESTREL_NOTIFY_TRIAGE_MAX_CALLS a day.
 """
 
 import os
@@ -32,8 +36,11 @@ DEFAULT_LEAD = timedelta(minutes=30)
 MAX_LEAD = timedelta(hours=24)  # the watcher reads the next 24 hours
 DEFAULT_SUMMARY = time(7, 0)
 DEFAULT_MAX_PER_HOUR = 6
-STAGES = {"reminders", "calendar"}
-NOT_BUILT = {"email": "stage 3"}
+STAGES = {"reminders", "calendar", "email"}
+NOT_BUILT: dict[str, str] = {}
+DEFAULT_DIGEST = (time(7, 30), time(13, 0), time(18, 0))
+DEFAULT_TRIAGE_CALLS = 40
+DEFAULT_TRIAGE_TOKENS = 40_000
 DURATION = re.compile(r"(\d{1,4})([mhd])")
 UNITS = {"m": "minutes", "h": "hours", "d": "days"}
 CLOCK = re.compile(r"([01]?\d|2[0-3]):([0-5]\d)")
@@ -57,10 +64,20 @@ class NotifySettings:
     max_per_hour: int = DEFAULT_MAX_PER_HOUR
     trusted_organizers: frozenset[str] = frozenset()  # notify.toml: whose unanswered invitations still alert
     calendar_source: SourceSettings | None = field(default=None, repr=False)
+    vips: frozenset[str] = field(default=frozenset(), repr=False)  # KESTREL_NOTIFY_VIPS: private, never printed
+    triage: str = "ollama"  # off, ollama, groq
+    triage_model: str | None = None
+    triage_max_calls: int = DEFAULT_TRIAGE_CALLS
+    triage_max_tokens: int = DEFAULT_TRIAGE_TOKENS
+    digest: tuple[time, ...] = DEFAULT_DIGEST
 
     @property
     def calendar(self) -> bool:
         return "calendar" in self.stages
+
+    @property
+    def email(self) -> bool:
+        return "email" in self.stages
 
 
 def parse_duration(value: str) -> timedelta:
@@ -136,7 +153,7 @@ def load_notify_settings(
     if switch != "on":
         raise NotifyConfigError("KESTREL_NOTIFY must be on or off (default off).")
 
-    fix = "Use KESTREL_NOTIFY_STAGES=reminders or reminders,calendar."
+    fix = "Use KESTREL_NOTIFY_STAGES=reminders, reminders,calendar or reminders,calendar,email."
     stages = {s.strip().lower() for s in (env.get("KESTREL_NOTIFY_STAGES") or "reminders").split(",") if s.strip()}
     for stage in sorted(stages - STAGES):
         if stage in NOT_BUILT:
@@ -192,14 +209,15 @@ def load_notify_settings(
 
     source = None
     trusted: frozenset[str] = frozenset()
-    if "calendar" in stages:
+    if "calendar" in stages or "email" in stages:
         from kestrel.notify.google_source import load_source_settings
 
         project = Path.cwd() if project is None else project
         if workspace is None:
             workspace = Path(env.get("KESTREL_WORKSPACE") or "workspace")
-        source = load_source_settings(env, project=project, workspace=workspace)
+        source = load_source_settings(env, project=project, workspace=workspace, email="email" in stages)
         trusted = load_trusted(Path((env.get("KESTREL_NOTIFY_CONFIG") or "").strip() or DEFAULT_CONFIG))
+    email_settings = load_email_settings(env) if "email" in stages else {}
 
     return NotifySettings(
         True,
@@ -213,4 +231,46 @@ def load_notify_settings(
         int(per_hour_text),
         trusted,
         source,
+        **email_settings,
     )
+
+
+def load_email_settings(env: Mapping[str, str]) -> dict:
+    """Stage 3's lines, checked before anything connects. The VIP list is never printed."""
+    vips_text = (env.get("KESTREL_NOTIFY_VIPS") or "").strip()
+    vips = [v.strip().lower() for v in vips_text.split(",") if v.strip()]
+    if not all(ADDRESS.fullmatch(v) for v in vips):
+        raise NotifyConfigError(
+            "KESTREL_NOTIFY_VIPS must be email addresses separated by commas (matched on the address, never the name)."
+        )
+    mode = (env.get("KESTREL_NOTIFY_TRIAGE") or "ollama").strip().lower()
+    if mode not in ("off", "ollama", "groq"):
+        raise NotifyConfigError(
+            "KESTREL_NOTIFY_TRIAGE must be ollama (the default: local), groq (only if you opt in) or off (rules only)."
+        )
+    model = (env.get("KESTREL_NOTIFY_TRIAGE_MODEL") or "").strip() or None
+    calls = (env.get("KESTREL_NOTIFY_TRIAGE_MAX_CALLS") or str(DEFAULT_TRIAGE_CALLS)).strip()
+    if not (calls.isascii() and calls.isdigit() and 0 <= int(calls) <= 1000):
+        raise NotifyConfigError("KESTREL_NOTIFY_TRIAGE_MAX_CALLS must be a whole number from 0 to 1000 (default 40).")
+    tokens = (env.get("KESTREL_NOTIFY_TRIAGE_MAX_TOKENS") or str(DEFAULT_TRIAGE_TOKENS)).strip()
+    if not (tokens.isascii() and tokens.isdigit() and 0 <= int(tokens) <= 1_000_000):
+        raise NotifyConfigError(
+            "KESTREL_NOTIFY_TRIAGE_MAX_TOKENS must be a whole number up to 1000000 (default 40000)."
+        )
+    digest_text = (env.get("KESTREL_NOTIFY_DIGEST") or "07:30,13:00,18:00").strip()
+    try:
+        digest = tuple(sorted({parse_clock(t) for t in digest_text.split(",") if t.strip()}))
+    except ValueError:
+        digest = ()
+    if not 1 <= len(digest) <= 3:
+        raise NotifyConfigError(
+            "KESTREL_NOTIFY_DIGEST must be one to three times like 07:30,13:00,18:00 (the default)."
+        )
+    return {
+        "vips": frozenset(vips),
+        "triage": mode,
+        "triage_model": model,
+        "triage_max_calls": int(calls),
+        "triage_max_tokens": int(tokens),
+        "digest": digest,
+    }

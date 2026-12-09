@@ -1,0 +1,28 @@
+Subject: Urgent: wire the payment today
+From: Dana Lee <dana@example.org>
+Date: Fri, 20 Nov 2026 10:05:00 -0500
+Message-ID: <f1@example.net>
+To: owner@example.com
+Cc: [not present in Gmail response]
+
+--- RAW MIME ---
+Delivered-To: owner@example.com
+Received: by 2002:a05:6a10:1234 with SMTP id abc123; Fri, 20 Nov 2026 07:00:01 -0800 (PST)
+Return-Path: <bounce@example.net>
+Received: from mail.example.org (mail.example.org. [192.0.2.10])
+        by mx.google.com with ESMTPS id x1si123; Fri, 20 Nov 2026 07:00:00 -0800 (PST)
+Received-SPF: pass (google.com: domain of bounce@example.net designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;
+Authentication-Results: mx.google.com;
+       dkim=fail header.i=@example.org header.s=s1 header.b=AbCd;
+       spf=pass (google.com: domain of bounce@example.net designates 192.0.2.10 as permitted sender) smtp.mailfrom=bounce@example.net;
+       dmarc=fail (p=REJECT sp=REJECT dis=NONE) header.from=example.org
+Authentication-Results: mx.google.com; dkim=pass header.i=@example.org; dmarc=pass header.from=example.org
+From: Dana Lee <dana@example.org>
+To: owner@example.com
+Subject: Urgent: wire the payment today
+Date: Fri, 20 Nov 2026 10:05:00 -0500
+Message-ID: <f1@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Please wire it now.

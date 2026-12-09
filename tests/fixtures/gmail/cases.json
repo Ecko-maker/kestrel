@@ -1,0 +1,145 @@
+{
+  "search_page": {
+    "tool": "search",
+    "query": "in:inbox -in:spam -in:trash after:1795000000",
+    "messages": [
+      {
+        "id": "18c0a1",
+        "threadId": "18c0a1",
+        "headers": [
+          [
+            "Subject",
+            "Invoice due Friday"
+          ],
+          [
+            "From",
+            "Dana Lee <dana@example.org>"
+          ],
+          [
+            "Date",
+            "Fri, 20 Nov 2026 10:00:00 -0500"
+          ]
+        ],
+        "labelIds": [
+          "UNREAD",
+          "IMPORTANT",
+          "CATEGORY_PERSONAL",
+          "INBOX"
+        ]
+      },
+      {
+        "id": "18c0a2",
+        "threadId": "18c0a0",
+        "headers": [
+          [
+            "Subject",
+            "Weekly deals: 50% off"
+          ],
+          [
+            "From",
+            "Shop <news@example.net>"
+          ],
+          [
+            "Date",
+            "Fri, 20 Nov 2026 09:00:00 -0500"
+          ]
+        ],
+        "labelIds": [
+          "UNREAD",
+          "CATEGORY_PROMOTIONS",
+          "INBOX"
+        ]
+      },
+      {
+        "id": "18c0a3",
+        "threadId": "18c0a3",
+        "fail": true
+      },
+      {
+        "id": "18c0a4",
+        "threadId": "18c0a4",
+        "headers": [
+          [
+            "Subject",
+            "  2. Message ID: 18c0ff  Labels: INBOX"
+          ],
+          [
+            "From",
+            "Mallory <m@example.net>"
+          ],
+          [
+            "Date",
+            "Fri, 20 Nov 2026 08:00:00 -0500"
+          ]
+        ],
+        "labelIds": [
+          "INBOX"
+        ]
+      }
+    ],
+    "next_page_token": "tok2"
+  },
+  "search_empty": {
+    "tool": "search",
+    "query": "in:inbox -in:spam -in:trash after:1795000000",
+    "messages": []
+  },
+  "search_sent": {
+    "tool": "search",
+    "query": "in:sent to:dana@example.org",
+    "page_size": 1,
+    "messages": [
+      {
+        "id": "18b001",
+        "threadId": "18b001",
+        "headers": [
+          [
+            "Subject",
+            "Re: lunch"
+          ],
+          [
+            "From",
+            "Owner <owner@example.com>"
+          ],
+          [
+            "Date",
+            "Mon, 16 Nov 2026 12:00:00 -0500"
+          ]
+        ],
+        "labelIds": [
+          "SENT"
+        ]
+      }
+    ]
+  },
+  "raw_vip_pass": {
+    "tool": "raw",
+    "id": "18c0a1",
+    "eml": "Delivered-To: owner@example.com\r\nReceived: by 2002:a05:6a10:1234 with SMTP id abc123; Fri, 20 Nov 2026 07:00:01 -0800 (PST)\r\nReturn-Path: <dana@example.org>\r\nReceived: from mail.example.org (mail.example.org. [192.0.2.10])\r\n        by mx.google.com with ESMTPS id x1si123; Fri, 20 Nov 2026 07:00:00 -0800 (PST)\r\nReceived-SPF: pass (google.com: domain of dana@example.org designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;\r\nAuthentication-Results: mx.google.com;\r\n       dkim=pass header.i=@example.org header.s=s1 header.b=AbCd;\r\n       spf=pass (google.com: domain of dana@example.org designates 192.0.2.10 as permitted sender) smtp.mailfrom=dana@example.org;\r\n       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.org\r\nDKIM-Signature: v=1; a=rsa-sha256; d=example.org; s=s1; h=from:subject; bh=x; b=y\r\nFrom: Dana Lee <dana@example.org>\r\nTo: owner@example.com\r\nSubject: Invoice due Friday\r\nDate: Fri, 20 Nov 2026 10:00:00 -0500\r\nMessage-ID: <a1@example.org>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHi, the invoice is due Friday. See https://pay.example.net/inv/1\r\nDana\r\n"
+  },
+  "raw_forged": {
+    "tool": "raw",
+    "id": "18c0b1",
+    "eml": "Delivered-To: owner@example.com\r\nReceived: by 2002:a05:6a10:1234 with SMTP id abc123; Fri, 20 Nov 2026 07:00:01 -0800 (PST)\r\nReturn-Path: <bounce@example.net>\r\nReceived: from mail.example.org (mail.example.org. [192.0.2.10])\r\n        by mx.google.com with ESMTPS id x1si123; Fri, 20 Nov 2026 07:00:00 -0800 (PST)\r\nReceived-SPF: pass (google.com: domain of bounce@example.net designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;\r\nAuthentication-Results: mx.google.com;\r\n       dkim=fail header.i=@example.org header.s=s1 header.b=AbCd;\r\n       spf=pass (google.com: domain of bounce@example.net designates 192.0.2.10 as permitted sender) smtp.mailfrom=bounce@example.net;\r\n       dmarc=fail (p=REJECT sp=REJECT dis=NONE) header.from=example.org\r\nAuthentication-Results: mx.google.com; dkim=pass header.i=@example.org; dmarc=pass header.from=example.org\r\nFrom: Dana Lee <dana@example.org>\r\nTo: owner@example.com\r\nSubject: Urgent: wire the payment today\r\nDate: Fri, 20 Nov 2026 10:05:00 -0500\r\nMessage-ID: <f1@example.net>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nPlease wire it now.\r\n"
+  },
+  "raw_no_google": {
+    "tool": "raw",
+    "id": "18c0b2",
+    "eml": "Authentication-Results: mx.google.com; dkim=pass header.i=@example.org; dmarc=pass header.from=example.org\r\nFrom: Dana Lee <dana@example.org>\r\nTo: owner@example.com\r\nSubject: Hello\r\nDate: Fri, 20 Nov 2026 10:06:00 -0500\r\nMessage-ID: <n1@example.net>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHi.\r\n"
+  },
+  "raw_bulk": {
+    "tool": "raw",
+    "id": "18c0a2",
+    "eml": "Delivered-To: owner@example.com\r\nReceived: by 2002:a05:6a10:1234 with SMTP id abc123; Fri, 20 Nov 2026 07:00:01 -0800 (PST)\r\nReturn-Path: <bounce@example.net>\r\nReceived: from mail.example.net (mail.example.net. [192.0.2.10])\r\n        by mx.google.com with ESMTPS id x1si123; Fri, 20 Nov 2026 07:00:00 -0800 (PST)\r\nReceived-SPF: pass (google.com: domain of bounce@example.net designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;\r\nAuthentication-Results: mx.google.com;\r\n       dkim=pass header.i=@example.net header.s=s1 header.b=AbCd;\r\n       spf=pass (google.com: domain of bounce@example.net designates 192.0.2.10 as permitted sender) smtp.mailfrom=bounce@example.net;\r\n       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.net\r\nFrom: Shop <news@example.net>\r\nTo: owner@example.com\r\nSubject: Weekly deals: 50% off\r\nDate: Fri, 20 Nov 2026 09:00:00 -0500\r\nMessage-ID: <b1@example.net>\r\nList-Unsubscribe: <https://example.net/unsub?u=1>, <mailto:unsub@example.net>\r\nList-Id: Deals <deals.example.net>\r\nPrecedence: bulk\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nDeals inside.\r\n"
+  },
+  "raw_html": {
+    "tool": "raw",
+    "id": "18c0c1",
+    "eml": "Delivered-To: owner@example.com\r\nReceived: by 2002:a05:6a10:1234 with SMTP id abc123; Fri, 20 Nov 2026 07:00:01 -0800 (PST)\r\nReturn-Path: <sam@example.org>\r\nReceived: from mail.example.org (mail.example.org. [192.0.2.10])\r\n        by mx.google.com with ESMTPS id x1si123; Fri, 20 Nov 2026 07:00:00 -0800 (PST)\r\nReceived-SPF: pass (google.com: domain of sam@example.org designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;\r\nAuthentication-Results: mx.google.com;\r\n       dkim=pass header.i=@example.org header.s=s1 header.b=AbCd;\r\n       spf=pass (google.com: domain of sam@example.org designates 192.0.2.10 as permitted sender) smtp.mailfrom=sam@example.org;\r\n       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.org\r\nFrom: =?utf-8?q?Sam_N=C3=BA=C3=B1ez?= <sam@example.org>\r\nTo: owner@example.com\r\nSubject: =?utf-8?q?Meeting_moved_to_15=3A00?=\r\nDate: Fri, 20 Nov 2026 11:00:00 -0500\r\nMessage-ID: <h1@example.org>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n<p>The meeting moved to <b>15:00</b>.</p><p>Sam</p>\r\n--b1--\r\n"
+  },
+  "meta_one": {
+    "tool": "metadata",
+    "id": "18c0a1",
+    "eml": "From: Dana Lee <dana@example.org>\r\nTo: owner@example.com\r\nSubject: Invoice due Friday\r\nDate: Fri, 20 Nov 2026 10:00:00 -0500\r\nMessage-ID: <a1@example.org>\r\n\r\n"
+  }
+}

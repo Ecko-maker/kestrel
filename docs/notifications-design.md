@@ -225,6 +225,14 @@ doesn't, every VIP match takes the "failed sender check" row, which is the safe 
 would ever push: the build step checks this first, and if the header isn't available, that's a finding for the
 owner before stage 3 is built, not a silent downgrade.
 
+**Amendment 2026-12-08 (owner decision; D-pending-notify-email).** The check found it: workspace-mcp 2.3.0 never
+returns `Authentication-Results` (its summary headers are fixed in `GMAIL_METADATA_HEADERS`). The labels and
+`List-Unsubscribe` are available. Decided: each new message is read raw (`get_gmail_message_content`,
+`body_format="raw"`, same read-only instance) and only Gmail's own header counts, the topmost one from
+`mx.google.com` below Gmail's arrival line; until the owner's live `kestrel notify check-email` confirms it on real
+mail, no check passes. Also from the owner's stage 3 instruction: the VIP list is `KESTREL_NOTIFY_VIPS` in `.env`
+(5.5 had `notify.toml`).
+
 **2. Triage model, only for what's left.** Input: sender address, subject, the first 1,500 characters of the plain
 text, all inside `<untrusted_data>`, with a short fixed instruction. Output: **one JSON value from a closed set**,
 `{"level": "push|quiet|digest|none", "reason": "deadline|meeting|payment|personal|reply_needed|other"}`, parsed

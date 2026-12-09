@@ -195,7 +195,7 @@ def test_the_laptop_zone_is_an_iana_name(monkeypatch):
     [
         ({"KESTREL_NOTIFY": "yes"}, "on or off"),
         ({"KESTREL_NOTIFY_STAGES": "reminders,calendar"}, "needs Google set up"),  # built in stage 2
-        ({"KESTREL_NOTIFY_STAGES": "email"}, "isn't built yet"),
+        ({"KESTREL_NOTIFY_STAGES": "email"}, "STAGES=email needs Google set up"),  # built in stage 3
         ({"KESTREL_NOTIFY_STAGES": "pager"}, "unknown stage"),
         ({"KESTREL_NOTIFY_STAGES": " , "}, "empty"),
         ({"KESTREL_NOTIFY_LATE_GRACE": "12 hours"}, "30m, 12h or 2d"),

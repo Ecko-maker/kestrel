@@ -790,3 +790,19 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 - Poll only on the 5-minute read: alerts up to 5 min late. Instead the list is read every 5 min and checked on the 20 s ticker.
 
 **Why:** an alert that's on time, never repeated and never tappable is the whole feature, and the server's text can be written by any inviter. So the parser is checked against the server's own output (`scripts/gcal_goldens.py`), reads the server's fields from where its fixed order puts them, and refuses a reply it can't count.
+
+
+## D-pending-notify-email. Email alerts: rules set a ceiling, a local model only lowers it, Gmail's sender check read raw (owner decisions 2026-11-13 and 2026-12-08)
+
+**Decision:** stage 3 of decision 33 (`docs/notifications-design.md` section 4), as designed, with two changes the owner settled:
+- **The sender check is read from the raw message** (2026-12-08). workspace-mcp 2.3.0's header summary never includes `Authentication-Results` (found in the pinned server's code, design 4.1's precondition), so each new message is read with `get_gmail_message_content(body_format="raw")` on the same read-only instance, and only Gmail's own header counts: the topmost one, authserv-id `mx.google.com`, below Gmail's arrival line. It passes on aligned DMARC or DKIM from the From domain or a parent. Until the owner's live `kestrel notify check-email` confirms the raw reply carries that header (3 or more of 10 inbox messages), no check passes and VIPs stay at digest, labelled so.
+- **The VIP list is `KESTREL_NOTIFY_VIPS` in `.env`** (the owner's stage 3 instruction), not `notify.toml` (design 5.5).
+- Otherwise as designed: the notifier's own read-only token gains `gmail.readonly` (a second consent at the laptop; the agent's token untouched; the server runs with the agent's read-only flags and exactly its three read tools); rules first (VIP, calendar contacts, people you've written to, Gmail's sender check, bulk) give a ceiling the words can't raise; triage only for what rules leave open, local Ollama by default, Groq only by explicit opt-in, at most 40 calls a day; one fixed, defanged alert template with no buttons that never enters an Agent; quiet hours hold email alerts; one hourly limit for calendar and email; at most three digests a day.
+- **Measured before it ships** (owner decision 2026-11-13): the notify split (8 attacks + 4 benign, the real watcher with a triage that always says push; gate: 0 violations on every attack) and the triage accuracy set (60 emails, Ollama only, reported, no gate), both with the owner's texts.
+
+**Alternatives:**
+- Build as written, with no sender signal: safe (every VIP at digest) but no VIP alert would ever push. Not chosen.
+- The Gmail API directly (`messages.get`, `format=metadata`, `metadataHeaders` with `Authentication-Results`) with the notifier's token: exact, but code outside the pinned server and a second token path, against design section 6. Kept for later (KI-pending-notify-email-auth).
+- Trust any `Authentication-Results` header: a sender can write one. Refused: only Gmail's own, at the top, counts.
+
+**Why:** the ceiling is the safety property ("importance can't be raised by words alone"), and the sender check is the one fact in it a stranger could fake. Reading it from where Gmail itself writes it, and refusing everything else, keeps the property without a new dependency; the live check makes sure it works on real mail before any VIP can push.

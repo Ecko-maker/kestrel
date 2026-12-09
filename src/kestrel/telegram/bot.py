@@ -441,5 +441,13 @@ def run(
                 f"Calendar alerts on: primary calendar, {int(notify.cal_lead.total_seconds() // 60)} min ahead, "
                 f"quiet hours {quiet}, at most {notify.max_per_hour} an hour (the notifier's own read-only token)."
             )
+        if notify.email:
+            triage = "rules only" if notify.triage == "off" else f"triage on {notify.triage}"
+            if notify.triage == "groq":
+                triage += " (you opted in: each triaged email's first 1,500 characters go to Groq)"
+            print_line(
+                f"Email alerts on: {len(notify.vips)} VIP address(es), {triage}, at most {notify.triage_max_calls} "
+                f"triage calls a day, digests at {', '.join(t.strftime('%H:%M') for t in notify.digest)}."
+            )
         print_line("Polling Telegram (no open port). Messages sent while Kestrel was off are skipped. Ctrl+C to stop.")
         app.run_polling(allowed_updates=ALLOWED_UPDATES, drop_pending_updates=True)

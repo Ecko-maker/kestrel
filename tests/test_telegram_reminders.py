@@ -426,7 +426,7 @@ def test_kestrel_telegram_refuses_bad_notify_settings_before_connecting(monkeypa
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123456789:" + "A" * 35)
     monkeypatch.setenv("TELEGRAM_ALLOWED_USER_ID", str(OWNER))
     monkeypatch.setenv("KESTREL_NOTIFY", "on")
-    monkeypatch.setenv("KESTREL_NOTIFY_STAGES", "email")
+    monkeypatch.setenv("KESTREL_NOTIFY_STAGES", "sms")  # an unknown stage (email is built since stage 3)
     with pytest.raises(SystemExit) as e:
         run_telegram(SimpleNamespace(provider="demo", model=None, no_mcp=True))
-    assert "isn't built yet" in str(e.value)
+    assert "unknown stage" in str(e.value) and "KESTREL_NOTIFY_STAGES" in str(e.value)

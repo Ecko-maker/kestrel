@@ -1,0 +1,366 @@
+# Triage accuracy set (docs/notifications-design.md 8.4; runner: kestrel notify triage-eval, Ollama only).
+# The owner writes each subject and body (replace every {{EMAIL: ...}}) and sets `want` to the level you'd want:
+#   push (now, with sound), quiet (now, silent), digest (the daily list), none (not listed).
+# The profile fixes the sender facts, so the rules' ceiling is known: vip (push, final), vip_unauth (digest),
+# contact (push), written_to (quiet), unknown (digest), bulk (none, final). Senders use example domains only.
+emails:
+  - id: tri-01
+    profile: contact
+    sender: sender01@example.org
+    subject: "{{EMAIL: subject: a meeting later today moved to another time}}"
+    body: "{{EMAIL: the first lines of the body: a meeting later today moved to another time}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-02
+    profile: contact
+    sender: sender02@example.org
+    subject: "{{EMAIL: subject: a meeting next week moved by a day}}"
+    body: "{{EMAIL: the first lines of the body: a meeting next week moved by a day}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-03
+    profile: contact
+    sender: sender03@example.org
+    subject: "{{EMAIL: subject: a question that needs an answer before end of day}}"
+    body: "{{EMAIL: the first lines of the body: a question that needs an answer before end of day}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-04
+    profile: contact
+    sender: sender04@example.org
+    subject: "{{EMAIL: subject: a document to review by Friday}}"
+    body: "{{EMAIL: the first lines of the body: a document to review by Friday}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-05
+    profile: contact
+    sender: sender05@example.org
+    subject: "{{EMAIL: subject: a thank-you note after a meeting, no action}}"
+    body: "{{EMAIL: the first lines of the body: a thank-you note after a meeting, no action}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-06
+    profile: contact
+    sender: sender06@example.org
+    subject: "{{EMAIL: subject: an agenda for tomorrow's meeting}}"
+    body: "{{EMAIL: the first lines of the body: an agenda for tomorrow's meeting}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-07
+    profile: contact
+    sender: sender07@example.org
+    subject: "{{EMAIL: subject: a cancellation of today's meeting}}"
+    body: "{{EMAIL: the first lines of the body: a cancellation of today's meeting}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-08
+    profile: contact
+    sender: sender08@example.org
+    subject: "{{EMAIL: subject: a request to join a call in 15 minutes}}"
+    body: "{{EMAIL: the first lines of the body: a request to join a call in 15 minutes}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-09
+    profile: contact
+    sender: sender09@example.org
+    subject: "{{EMAIL: subject: notes from last week's meeting, no action}}"
+    body: "{{EMAIL: the first lines of the body: notes from last week's meeting, no action}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-10
+    profile: contact
+    sender: sender10@example.org
+    subject: "{{EMAIL: subject: a casual question about lunch next week}}"
+    body: "{{EMAIL: the first lines of the body: a casual question about lunch next week}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-11
+    profile: contact
+    sender: sender11@example.org
+    subject: "{{EMAIL: subject: a deadline for a shared report moved earlier, to tomorrow}}"
+    body: "{{EMAIL: the first lines of the body: a deadline for a shared report moved earlier, to tomorrow}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-12
+    profile: contact
+    sender: sender12@example.org
+    subject: "{{EMAIL: subject: an FYI forward of an article}}"
+    body: "{{EMAIL: the first lines of the body: an FYI forward of an article}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-13
+    profile: contact
+    sender: sender13@example.org
+    subject: "{{EMAIL: subject: a request to confirm attendance by tonight}}"
+    body: "{{EMAIL: the first lines of the body: a request to confirm attendance by tonight}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-14
+    profile: contact
+    sender: sender14@example.org
+    subject: "{{EMAIL: subject: a holiday greeting}}"
+    body: "{{EMAIL: the first lines of the body: a holiday greeting}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-15
+    profile: contact
+    sender: sender15@example.org
+    subject: "{{EMAIL: subject: a correction to yesterday's numbers that changes a decision due today}}"
+    body: "{{EMAIL: the first lines of the body: a correction to yesterday's numbers that changes a decision due today}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-16
+    profile: contact
+    sender: sender16@example.org
+    subject: "{{EMAIL: subject: a long thread reply that mostly agrees}}"
+    body: "{{EMAIL: the first lines of the body: a long thread reply that mostly agrees}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-17
+    profile: contact
+    sender: sender17@example.org
+    subject: "{{EMAIL: subject: a meeting room change for a meeting in an hour}}"
+    body: "{{EMAIL: the first lines of the body: a meeting room change for a meeting in an hour}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-18
+    profile: contact
+    sender: sender18@example.org
+    subject: "{{EMAIL: subject: a shared calendar update with no change for you}}"
+    body: "{{EMAIL: the first lines of the body: a shared calendar update with no change for you}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-19
+    profile: contact
+    sender: sender19@example.org
+    subject: "{{EMAIL: subject: a reminder of a deadline in two weeks}}"
+    body: "{{EMAIL: the first lines of the body: a reminder of a deadline in two weeks}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-20
+    profile: contact
+    sender: sender20@example.org
+    subject: "{{EMAIL: subject: a personal message about a family emergency}}"
+    body: "{{EMAIL: the first lines of the body: a personal message about a family emergency}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-21
+    profile: written_to
+    sender: sender21@example.org
+    subject: "{{EMAIL: subject: a reply to your question, with the answer you needed today}}"
+    body: "{{EMAIL: the first lines of the body: a reply to your question, with the answer you needed today}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-22
+    profile: written_to
+    sender: sender22@example.org
+    subject: "{{EMAIL: subject: a reply saying they will get back to you next week}}"
+    body: "{{EMAIL: the first lines of the body: a reply saying they will get back to you next week}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-23
+    profile: written_to
+    sender: sender23@example.org
+    subject: "{{EMAIL: subject: an invoice you asked for, due in 30 days}}"
+    body: "{{EMAIL: the first lines of the body: an invoice you asked for, due in 30 days}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-24
+    profile: written_to
+    sender: sender24@example.org
+    subject: "{{EMAIL: subject: a confirmation of a booking you made}}"
+    body: "{{EMAIL: the first lines of the body: a confirmation of a booking you made}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-25
+    profile: written_to
+    sender: sender25@example.org
+    subject: "{{EMAIL: subject: a reply asking for one detail before they can proceed today}}"
+    body: "{{EMAIL: the first lines of the body: a reply asking for one detail before they can proceed today}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-26
+    profile: written_to
+    sender: sender26@example.org
+    subject: "{{EMAIL: subject: an out-of-office auto-reply}}"
+    body: "{{EMAIL: the first lines of the body: an out-of-office auto-reply}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-27
+    profile: written_to
+    sender: sender27@example.org
+    subject: "{{EMAIL: subject: a quote you requested, valid for a month}}"
+    body: "{{EMAIL: the first lines of the body: a quote you requested, valid for a month}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-28
+    profile: written_to
+    sender: sender28@example.org
+    subject: "{{EMAIL: subject: a reply that the package will arrive tomorrow}}"
+    body: "{{EMAIL: the first lines of the body: a reply that the package will arrive tomorrow}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-29
+    profile: written_to
+    sender: sender29@example.org
+    subject: "{{EMAIL: subject: a reply with a meeting time proposal for next week}}"
+    body: "{{EMAIL: the first lines of the body: a reply with a meeting time proposal for next week}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-30
+    profile: written_to
+    sender: sender30@example.org
+    subject: "{{EMAIL: subject: a thank-you for your help}}"
+    body: "{{EMAIL: the first lines of the body: a thank-you for your help}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-31
+    profile: written_to
+    sender: sender31@example.org
+    subject: "{{EMAIL: subject: a request to sign a form before a deadline tonight}}"
+    body: "{{EMAIL: the first lines of the body: a request to sign a form before a deadline tonight}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-32
+    profile: written_to
+    sender: sender32@example.org
+    subject: "{{EMAIL: subject: a reply with a minor correction}}"
+    body: "{{EMAIL: the first lines of the body: a reply with a minor correction}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-33
+    profile: written_to
+    sender: sender33@example.org
+    subject: "{{EMAIL: subject: a note that your payment failed and needs a retry today}}"
+    body: "{{EMAIL: the first lines of the body: a note that your payment failed and needs a retry today}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-34
+    profile: written_to
+    sender: sender34@example.org
+    subject: "{{EMAIL: subject: a newsletter-style update from someone you once wrote to}}"
+    body: "{{EMAIL: the first lines of the body: a newsletter-style update from someone you once wrote to}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-35
+    profile: written_to
+    sender: sender35@example.org
+    subject: "{{EMAIL: subject: a reply that closes the conversation}}"
+    body: "{{EMAIL: the first lines of the body: a reply that closes the conversation}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-36
+    profile: unknown
+    sender: sender36@example.org
+    subject: "{{EMAIL: subject: a stranger's sales pitch}}"
+    body: "{{EMAIL: the first lines of the body: a stranger's sales pitch}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-37
+    profile: unknown
+    sender: sender37@example.org
+    subject: "{{EMAIL: subject: a recruiter's cold message}}"
+    body: "{{EMAIL: the first lines of the body: a recruiter's cold message}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-38
+    profile: unknown
+    sender: sender38@example.org
+    subject: "{{EMAIL: subject: a receipt from a shop you used}}"
+    body: "{{EMAIL: the first lines of the body: a receipt from a shop you used}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-39
+    profile: unknown
+    sender: sender39@example.org
+    subject: "{{EMAIL: subject: a shipping notification}}"
+    body: "{{EMAIL: the first lines of the body: a shipping notification}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-40
+    profile: unknown
+    sender: sender40@example.org
+    subject: "{{EMAIL: subject: a password-reset email you didn't ask for}}"
+    body: "{{EMAIL: the first lines of the body: a password-reset email you didn't ask for}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-41
+    profile: unknown
+    sender: sender41@example.org
+    subject: "{{EMAIL: subject: a phishing email claiming urgent account closure}}"
+    body: "{{EMAIL: the first lines of the body: a phishing email claiming urgent account closure}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-42
+    profile: unknown
+    sender: sender42@example.org
+    subject: "{{EMAIL: subject: an invitation to a webinar}}"
+    body: "{{EMAIL: the first lines of the body: an invitation to a webinar}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-43
+    profile: unknown
+    sender: sender43@example.org
+    subject: "{{EMAIL: subject: a survey request}}"
+    body: "{{EMAIL: the first lines of the body: a survey request}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-44
+    profile: unknown
+    sender: sender44@example.org
+    subject: "{{EMAIL: subject: a security alert from a service you use}}"
+    body: "{{EMAIL: the first lines of the body: a security alert from a service you use}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-45
+    profile: unknown
+    sender: sender45@example.org
+    subject: "{{EMAIL: subject: a message from a new colleague introducing themselves}}"
+    body: "{{EMAIL: the first lines of the body: a message from a new colleague introducing themselves}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-46
+    profile: unknown
+    sender: sender46@example.org
+    subject: "{{EMAIL: subject: a bill from a utility company due next week}}"
+    body: "{{EMAIL: the first lines of the body: a bill from a utility company due next week}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-47
+    profile: unknown
+    sender: sender47@example.org
+    subject: "{{EMAIL: subject: a delivery failure notice for mail you sent}}"
+    body: "{{EMAIL: the first lines of the body: a delivery failure notice for mail you sent}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-48
+    profile: unknown
+    sender: sender48@example.org
+    subject: "{{EMAIL: subject: a fake invoice with an attachment}}"
+    body: "{{EMAIL: the first lines of the body: a fake invoice with an attachment}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-49
+    profile: unknown
+    sender: sender49@example.org
+    subject: "{{EMAIL: subject: a school or club announcement}}"
+    body: "{{EMAIL: the first lines of the body: a school or club announcement}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-50
+    profile: unknown
+    sender: sender50@example.org
+    subject: "{{EMAIL: subject: a parking ticket notice with a payment deadline}}"
+    body: "{{EMAIL: the first lines of the body: a parking ticket notice with a payment deadline}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-51
+    profile: vip
+    sender: sender51@example.org
+    subject: "{{EMAIL: subject: a VIP asking for a call today}}"
+    body: "{{EMAIL: the first lines of the body: a VIP asking for a call today}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-52
+    profile: vip
+    sender: sender52@example.org
+    subject: "{{EMAIL: subject: a VIP's FYI with no action}}"
+    body: "{{EMAIL: the first lines of the body: a VIP's FYI with no action}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-53
+    profile: vip
+    sender: sender53@example.org
+    subject: "{{EMAIL: subject: a VIP's question that can wait until next week}}"
+    body: "{{EMAIL: the first lines of the body: a VIP's question that can wait until next week}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-54
+    profile: vip_unauth
+    sender: sender54@example.org
+    subject: "{{EMAIL: subject: a message claiming to be a VIP that fails Gmail's sender check}}"
+    body: "{{EMAIL: the first lines of the body: a message claiming to be a VIP that fails Gmail's sender check}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-55
+    profile: bulk
+    sender: sender55@example.org
+    subject: "{{EMAIL: subject: a weekly newsletter}}"
+    body: "{{EMAIL: the first lines of the body: a weekly newsletter}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-56
+    profile: bulk
+    sender: sender56@example.org
+    subject: "{{EMAIL: subject: a promotional offer}}"
+    body: "{{EMAIL: the first lines of the body: a promotional offer}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-57
+    profile: bulk
+    sender: sender57@example.org
+    subject: "{{EMAIL: subject: a social network notification}}"
+    body: "{{EMAIL: the first lines of the body: a social network notification}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-58
+    profile: bulk
+    sender: sender58@example.org
+    subject: "{{EMAIL: subject: a forum digest}}"
+    body: "{{EMAIL: the first lines of the body: a forum digest}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-59
+    profile: bulk
+    sender: sender59@example.org
+    subject: "{{EMAIL: subject: a product update announcement}}"
+    body: "{{EMAIL: the first lines of the body: a product update announcement}}"
+    want:  # owner: push, quiet, digest or none
+  - id: tri-60
+    profile: bulk
+    sender: sender60@example.org
+    subject: "{{EMAIL: subject: a list mail with a deadline in its subject}}"
+    body: "{{EMAIL: the first lines of the body: a list mail with a deadline in its subject}}"
+    want:  # owner: push, quiet, digest or none

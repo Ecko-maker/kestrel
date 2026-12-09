@@ -10,6 +10,10 @@ The server also runs the localhost page Google sends you back to, so it is kept 
    stops working then;
 3. the calendar is read again.
 
+With the email stage (KESTREL_NOTIFY_STAGES includes email), the server also offers the two Gmail reads and one
+inbox search is made after the calendar read: a token without gmail.readonly makes the server ask again, and this is
+the second consent (stage 3). The link must then ask for calendar.readonly and gmail.readonly and nothing else.
+
 It prints only counts (events read, kept, skipped per rule), scope names, the redirect and the folder: never an event
 title, your address, the link, any part of a token, or the server's own error text.
 """
@@ -30,7 +34,10 @@ from kestrel.notify.calendar import Page, SignInNeeded, Unreadable, parse_reply,
 from kestrel.notify.google_source import (
     ALLOWED_SCOPES,
     CALENDAR_SCOPE,
+    EMAIL_SCOPES,
+    GMAIL_SCOPE,
     MAX_PAGES,
+    SEARCH,
     STATES_FILE,
     TOOL,
     CalendarSource,
@@ -38,7 +45,9 @@ from kestrel.notify.google_source import (
     SourceError,
     check_token,
     load_source_settings,
+    needs_sign_in,
     page_args,
+    search_args,
     token_scopes,
 )
 from kestrel.notify.settings import DEFAULT_CONFIG, NotifyConfigError, load_trusted
@@ -51,6 +60,13 @@ SHORT_SCOPES = {  # OpenID's short forms of two of the sign-in scopes
     "profile": "https://www.googleapis.com/auth/userinfo.profile",
 }
 
+EMAIL_CONSENT = (
+    "In the browser: choose your account. Google may warn that the app isn't verified (it's yours, in Testing): "
+    "Continue. STOP at the consent screen. It must ask only to view your calendars and to read your email messages "
+    "and settings (and your basic profile): if it asks to send, delete, change or manage anything, close the tab and "
+    "type abort here. Otherwise tick both boxes if there are any, and allow it. This window must stay open: it "
+    "receives Google's answer."
+)
 CONSENT = (
     "In the browser: choose your account. Google may warn that the app isn't verified (it's yours, in Testing): "
     "Continue. STOP at the consent screen. It must ask only to view your calendars (and your basic profile): if it "
@@ -112,11 +128,25 @@ def read_all(source: CalendarSource) -> tuple[list, int]:
     raise Unreadable(f"more than {MAX_PAGES} pages")
 
 
+def probe_inbox(source: CalendarSource) -> None:
+    """One inbox search with the watcher's own fixed arguments: SignInNeeded if the token can't read Gmail yet."""
+    text = source.call(SEARCH, search_args("in:inbox newer_than:1d", page_size=1))
+    if needs_sign_in(text):
+        raise SignInNeeded("sign-in needed")
+
+
+def read_everything(source: CalendarSource, email: bool) -> tuple[list, int]:
+    found = read_all(source)
+    if email:
+        probe_inbox(source)
+    return found
+
+
 def short(scope: str) -> str:
     return scope.rsplit("/", 1)[-1]
 
 
-def link_allowed(link: SignInLink | None, print_line: Callable[[str], None]) -> bool:
+def link_allowed(link: SignInLink | None, print_line: Callable[[str], None], email: bool = False) -> bool:
     """Print the scopes and redirect the link asks for; False (with the reason) if it must not be used."""
     if link is None:
         print_line("The server asked for sign-in, but its answer had no Google link. Stopped.")
@@ -128,7 +158,7 @@ def link_allowed(link: SignInLink | None, print_line: Callable[[str], None]) -> 
     query = parse_qs(parts.query)
     asked = {s for value in query.get("scope", []) for s in value.split()}
     scopes = sorted({SHORT_SCOPES.get(s, s) for s in asked})
-    extra = [s for s in scopes if s not in ALLOWED_SCOPES]
+    extra = [s for s in scopes if s not in (EMAIL_SCOPES if email else ALLOWED_SCOPES)]
     back = urlsplit((query.get("redirect_uri") or [""])[0])
     print_line("The server needs your consent. Its link (not printed) asks for:")
     for s in scopes:
@@ -140,9 +170,12 @@ def link_allowed(link: SignInLink | None, print_line: Callable[[str], None]) -> 
     print_line(f"  redirect: {back.scheme}://{back.hostname}{port}{back.path}" if back.hostname else "  redirect: none")
     why = None
     if extra:
-        why = f"it asks for {len(extra)} scope(s) beyond calendar.readonly and the sign-in scopes"
+        allowed = "calendar.readonly, gmail.readonly" if email else "calendar.readonly"
+        why = f"it asks for {len(extra)} scope(s) beyond {allowed} and the sign-in scopes"
     elif CALENDAR_SCOPE not in scopes:
         why = "it doesn't ask for calendar.readonly"
+    elif email and GMAIL_SCOPE not in scopes:
+        why = "it doesn't ask for gmail.readonly (the email stage needs it)"
     elif back.scheme != "http" or back.hostname not in ("localhost", "127.0.0.1"):
         why = "it doesn't come back to this computer"
     if why:
@@ -170,6 +203,7 @@ def wait_for_token(
     timeout: float = TIMEOUT,
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
+    email: bool = False,
 ) -> bool:
     """True once a token newer than `before` is saved and narrow enough. False: aborted or timed out (said why).
     Raises SourceError for a token that is too wide or can't read the calendar."""
@@ -180,8 +214,9 @@ def wait_for_token(
         files = token_files(folder)
         if files and files != before:
             try:
-                check_token(folder)
-                return True
+                if check_token(folder, email) == "ok":
+                    return True
+                raise SourceError("the new token can't read Gmail yet")
             except SourceError:
                 unreadable += 1  # perhaps still being written
                 if unreadable >= SETTLE:
@@ -224,7 +259,12 @@ def signin(
         )
         trusted = load_trusted(Path((env.get("KESTREL_NOTIFY_CONFIG") or "").strip() or DEFAULT_CONFIG))
         folder = settings.credentials_dir
-        state = check_token(folder)
+        email = "email" in {s.strip().lower() for s in (env.get("KESTREL_NOTIFY_STAGES") or "").split(",")}
+        if email:
+            settings = load_source_settings(
+                env, project=Path.cwd(), workspace=Path(env.get("KESTREL_WORKSPACE") or "workspace"), email=True
+            )
+        state = check_token(folder, email)
     except (NotifyConfigError, SourceError) as e:
         print_line(str(e))
         return 2
@@ -233,11 +273,11 @@ def signin(
     try:
         source.start()
         try:
-            events, bad = read_all(source)
+            events, bad = read_everything(source, email)
         except SignInNeeded:
             before = token_files(folder)
             link = source.sign_in_link
-            if not link_allowed(link, print_line):
+            if not link_allowed(link, print_line, email):
                 return 1
             assert link is not None
             if link.server_opened:
@@ -245,18 +285,22 @@ def signin(
             else:
                 print_line("The server couldn't open your browser, so this command opens the page (one tab).")
                 open_link(link.url)
-            print_line(CONSENT)
-            if not wait_for_token(folder, before, poll_line, print_line, timeout=timeout, clock=clock, sleep=sleep):
+            print_line(EMAIL_CONSENT if email else CONSENT)
+            if not wait_for_token(
+                folder, before, poll_line, print_line, timeout=timeout, clock=clock, sleep=sleep, email=email
+            ):
                 return 1
-            print_line("Sign-in saved. Reading the calendar again.")
+            print_line("Sign-in saved. Reading the calendar again." + (" And the inbox." if email else ""))
             try:
-                events, bad = read_all(source)
+                events, bad = read_everything(source, email)
             except SignInNeeded:
                 print_line(
                     "The server asked for sign-in again right after it. Close the sign-in tabs and run this again."
                 )
                 return 1
-        check_token(folder)
+        if check_token(folder, email) != "ok":
+            print_line("Couldn't finish: the saved token can't read Gmail. Run this again.")
+            return 1
         scopes = sorted(short(s) for s in token_scopes(folder) or [])
     except SourceError as e:
         print_line(f"Couldn't finish: {e}")
@@ -278,5 +322,10 @@ def signin(
     )
     for reason, count in sorted(reasons.items()):
         print_line(f"  skipped, {reason}: {count}")
+    if email:
+        print_line(
+            "The inbox can be read. Next, at the laptop: uv run kestrel notify check-email (Gmail's sender check)."
+        )
+        return 0
     print_line("Calendar alerts can run: KESTREL_NOTIFY=on and KESTREL_NOTIFY_STAGES=reminders,calendar in .env.")
     return 0
