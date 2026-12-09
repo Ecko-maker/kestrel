@@ -376,7 +376,9 @@ class CalendarWatcher:
         max_per_hour: int,
         trusted: frozenset[str] = frozenset(),
         tick: timedelta = TICK,
+        owns_source: bool = True,  # False: the source is borrowed (shared with the email watcher); its owner closes it
     ):
+        self.owns_source = owns_source
         self.store = store
         self.send = send
         self.clock = clock
@@ -410,7 +412,8 @@ class CalendarWatcher:
                     log.warning("calendar tick failed: %s", describe(e))
                 await asyncio.sleep(self.tick_every.total_seconds())
         finally:
-            await asyncio.to_thread(self.source.close)
+            if self.owns_source:
+                await asyncio.to_thread(self.source.close)
 
     async def startup(self) -> bool:
         """Check the token, start the server, and turn sends a crash left half-done into retries labelled as

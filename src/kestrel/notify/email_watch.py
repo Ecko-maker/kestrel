@@ -41,6 +41,7 @@ from kestrel.google_tools import MASK
 from kestrel.notify import mail
 from kestrel.notify.calendar import Source, in_quiet, parse_reply
 from kestrel.notify.clock import Clock
+from kestrel.notify.google_source import SourceError
 from kestrel.notify.mail import Facts, Message, Unreadable
 from kestrel.notify.notifier import REPEAT, TICK, describe
 from kestrel.notify.store import MAX_ATTEMPTS, Store, iso
@@ -113,7 +114,10 @@ class EmailWatcher:
         max_tokens: int | None = None,  # only binds with Groq (design 4.1)
         pause_triage: Callable[[], bool] = lambda: False,
         tick: timedelta = TICK,
+        owns_source: bool = True,  # False: borrowed (shared with the calendar watcher); only its owner closes it
     ):
+        self.owns_source = owns_source
+        self.last_error: str | None = None  # a failing tick is logged once, not every 20 s
         self.store = store
         self.send = send
         self.clock = clock
@@ -143,13 +147,26 @@ class EmailWatcher:
             return
         try:
             while self.off is None:
-                try:
-                    await self.tick()
-                except Exception as e:
-                    log.warning("email tick failed: %s", describe(e))
+                await self.safe_tick()
                 await asyncio.sleep(self.tick_every.total_seconds())
         finally:
-            await asyncio.to_thread(self.source.close)
+            if self.owns_source:
+                await asyncio.to_thread(self.source.close)
+
+    async def safe_tick(self) -> None:
+        """One tick that never raises: a failure is logged once until a tick succeeds again (a crash here never
+        reaches the calendar watcher, which runs as its own task)."""
+        try:
+            await self.tick()
+        except Exception as e:
+            why = describe(e)
+            if why != self.last_error:
+                log.warning("email tick failed (logged once until it recovers): %s", why)
+            self.last_error = why
+            return
+        if self.last_error is not None:
+            log.info("email ticks work again")
+            self.last_error = None
 
     async def startup(self) -> bool:
         now = self.clock.now()
@@ -324,14 +341,21 @@ class EmailWatcher:
                 await self.refresh_contacts(now)
             since = self.store.last_tick(KIND) or now
             for hit in await self.new_hits(since):
-                await self.handle(hit, now)
+                try:
+                    await self.handle(hit, now)
+                except SignIn, Unreadable, SourceError, OSError:
+                    raise  # the server or the reply as a whole: a failed read, retried next poll
+                except Exception as e:  # one bad email: listed as unreadable once, never retried every poll
+                    log.warning("an email couldn't be handled (%s); listed as unreadable", describe(e))
+                    self.store.add_email(hit.id, now, "unknown", "digest", None, "couldn't be read safely", "digest")
         except SignIn:
             await self._stop(SIGN_IN)
             return
         except Exception as e:
             self.failures += 1
             why = "a reply couldn't be read safely" if isinstance(e, Unreadable) else "the server didn't answer"
-            log.warning("inbox read failed (%d in a row): %s", self.failures, why)
+            if self.failures == 1:  # once per run of failures; the third also tells you (PAUSED)
+                log.warning("inbox read failed: %s", why)
             if self.failures >= PAUSE_AFTER and not self.paused:
                 self.paused = True
                 await self._notice(PAUSED.format(why=why))

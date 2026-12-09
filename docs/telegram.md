@@ -229,7 +229,9 @@ written its email texts.
    notifier's server is started with `--tools gmail calendar --read-only` and the agent's three read tools only, and
    the consent screen must ask only to view your calendars and to read your email (and your basic profile): if it
    asks to send, delete, change or manage anything, type abort. The token gains `gmail.readonly`; the agent's token
-   is untouched.
+   is untouched. Calendar and email alerts share this one server and token: until this consent is given, calendar
+   alerts also stop with `sign-in missing`. One watcher stopping (or crashing) never stops the other; a crash is
+   logged once, and an email that can't be handled is listed as `couldn't be read safely` instead of being retried.
 4. **The sender check, at the laptop:** `uv run kestrel notify check-email`. It reads your 10 newest inbox messages
    raw with the notifier's token and prints counts only (read, unreadable, how many carry Gmail's own sender-check
    header, how many pass). With at least 3 carrying Gmail's header it records `CONFIRMED` in `notify.db`. Until then

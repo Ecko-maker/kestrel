@@ -58,6 +58,7 @@ class Reminders:
         self.calendar_task: asyncio.Task | None = None
         self.email: EmailWatcher | None = None
         self.email_task: asyncio.Task | None = None
+        self.source: CalendarSource | None = None  # created and owned here; the watchers only borrow it
         self._outbox: Outbox | None = None
 
     # --- lifecycle ------------------------------------------------------------------------
@@ -66,15 +67,16 @@ class Reminders:
         self._outbox = outbox
         self.notifier = Notifier(self.store, self.send, self.clock, late_grace=self.settings.late_grace)
         self.task = asyncio.create_task(self.notifier.run())
-        source = CalendarSource(self.settings.calendar_source) if self.settings.calendar_source is not None else None
-        if self.settings.calendar and source is not None:
-            self.calendar = self.calendar_watcher(source)
+        if self.settings.calendar_source is not None and (self.settings.calendar or self.settings.email):
+            self.source = CalendarSource(self.settings.calendar_source)  # one server process for both watchers
+        if self.settings.calendar and self.source is not None:
+            self.calendar = self.calendar_watcher(self.source, owns_source=False)
             self.calendar_task = asyncio.create_task(self.calendar.run())
-        if self.settings.email and source is not None:
-            self.email = self.email_watcher(source)
+        if self.settings.email and self.source is not None:
+            self.email = self.email_watcher(self.source, owns_source=False)
             self.email_task = asyncio.create_task(self.email.run())
 
-    def email_watcher(self, source: Source, triage: object = None) -> EmailWatcher:
+    def email_watcher(self, source: Source, triage: object = None, *, owns_source: bool = True) -> EmailWatcher:
         s = self.settings
         if triage is None and s.triage != "off":
             from kestrel.notify.triage import LLMTriage
@@ -98,9 +100,10 @@ class Reminders:
             max_calls=s.triage_max_calls,
             max_tokens=s.triage_max_tokens if s.triage == "groq" else None,
             pause_triage=bench_running if s.triage == "groq" else (lambda: False),
+            owns_source=owns_source,
         )
 
-    def calendar_watcher(self, source: Source) -> CalendarWatcher:
+    def calendar_watcher(self, source: Source, *, owns_source: bool = True) -> CalendarWatcher:
         s = self.settings
         return CalendarWatcher(
             self.store,
@@ -113,15 +116,19 @@ class Reminders:
             summary_at=s.cal_summary,
             max_per_hour=s.max_per_hour,
             trusted=s.trusted_organizers,
+            owns_source=owns_source,
         )
 
     def stop(self) -> None:
         for task in (self.task, self.calendar_task, self.email_task):
             if task is not None:
                 task.cancel()
-        for watcher in (self.calendar, self.email):
-            if watcher is not None:
+        for watcher in (self.calendar, self.email):  # a watcher made with its own source (tests) still closes it
+            if watcher is not None and watcher.owns_source:
                 watcher.source.close()
+        if self.source is not None:  # the shared one: closed once, by its owner
+            self.source.close()
+            self.source = None
         self.store.close()
 
     @property
