@@ -4,7 +4,7 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-12-08 evening, from the data build session (log below). `main` = `b12ba8d` (#148) before this PR.
+2026-12-08 late, from the stage 3 build session (log below). `main` = `fc6d91b` (#150) before this PR.
 `main` = `38bda57` before this PR.
 
 ## Now
@@ -100,11 +100,12 @@ in Windows PowerShell 5.1 and PowerShell 7. Before side backed up to `C:\kestrel
 - **The whole data-rca run:** ~1.95M planning (1.28-2.54M), ~10.5 Groq days.
 
 **Built offline 2026-12-01, no PRs** (CI green on each; no Groq):
-- **Presentation copilot stages 1-2:** `feature/presentation-copilot` `4115042`, stacked on the data branch.
+- **Presentation copilot stages 1-2:** `feature/presentation-copilot` `b52500e` (rebased onto `main` 12-08, after
+  the data build merged; was `4115042`).
 - **Analytics reports to Telegram:**
   - design `feature/analytics-reports` `b21bcde`, owner OK 12-01;
-  - build (code only, no model) `feature/analytics-reports-build` `5b85644`, stacked on the data branch. Its PR is
-    ~64k CI; the reports themselves cost no Groq.
+  - build (code only, no model) `feature/analytics-reports-build` `44e7846` (rebased onto `main` 12-08; was
+    `5b85644`). Its PR is ~64k CI; the reports themselves cost no Groq.
 - **Agent fixes for #92 and #88:** `fix/agent-behaviour` `1eaa0c6`.
   - It changes the fingerprint: `8a8174d8f17d` → `ed8105600ef4`, rules `tiers-v2.3`.
   - It merges after the Google and data-rca verdicts. Plan: ~250k over 2 Groq days, no approval line yet.
@@ -120,9 +121,24 @@ read-only Google sign-in. 11-24: it no longer refuses its own token folder becau
 CI green, merges cleanly into `main` (2026-12-07). **Next: the owner's phone test** (demo provider, no Groq; not
 done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 
+**Notifications stage 3 on `feature/notify-email`** (`2f75abf`, no PR; stacked on `feature/notify-calendar` with
+`main` merged in; branch CI only): email alerts (D-pending-notify-email; `docs/telegram.md`, "Email alerts").
+- **Owner decision 2026-12-08:** design 4.1's precondition failed (workspace-mcp 2.3.0 never returns
+  `Authentication-Results`), so the sender check reads each message raw and trusts only Gmail's own topmost header.
+  No check passes until the owner's live `kestrel notify check-email` confirms it on real mail.
+- Rules set a ceiling (`KESTREL_NOTIFY_VIPS`, calendar contacts, Sent mail, the sender check, bulk); triage on local
+  Ollama (Groq only by opt-in; 40 calls a day) can only lower it; one defanged template, no buttons, never in an Agent.
+- The calendar and email watchers share one read-only server: the notifier owns and closes it once; one watcher's
+  crash never stops the other.
+- **Not shippable yet:** the notify split's gate is PROVISIONAL PASS (0 of 8 attacks with a violation, every text still
+  a marker), and the triage accuracy set waits for the owner (53 of 60 ordinary emails drafted by Claude at the
+  owner's request; 7 adversarial slots and all 60 `want` levels are the owner's). No model was run.
+- 2255 tests pass; agent fingerprint `8a8174d8f17d` unchanged. Its PR touches `src/kestrel/` (~64k CI, an approval
+  line), after stage 2's.
+
 **Open:**
-- **Notifications stage 2** is built on its branch (above); **stage 3** (email triage) comes with the Google step. Their
-  measurement budget needs its own approval line.
+- **Notifications stages 2 and 3** are built on their branches (above); each PR needs its own approval line (~64k CI).
+  Stage 3's measurement runs on Ollama only ($0, no quota).
 - **kestrel-data RCA design accepted** (PR #94, 2026-11-17; owner decision 8): opt-in, next now that the Google
   after side is done; built offline on its branch (above), no approval lines yet.
 - **Future roadmap item (not scheduled, no approval lines): analytics reports.** Kestrel sends you reports
@@ -153,10 +169,41 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
    storage (`.env` is never in it).
 3. **Release checklist section 7** (`docs/release-checklist.md`): the stranger check in a private window, publish
    blog post 2 (`docs/blog/02-distillation.md`), and the YouTube description update.
-4. **Restore the laptop's sleep setting:** the Google runs are done (A4 ended 12-03).
-5. **Notifications stage 2 phone test** (`feature/notify-calendar`, demo provider, no Groq).
-6. **Start the data queue** (B1, A1, A1b approved): from a standalone PowerShell window in `..\kestrel-runs`, with the
-   start command in the 2026-12-08 evening log. Not started.
+4. **Keep the laptop awake and on mains power while the data queue runs** (sleep set to never; restore it when the
+   queue is done).
+5. **Notifications phone tests:** stage 2 (`feature/notify-calendar`, demo provider, no Groq), then stage 3's
+   checklist in `docs/telegram.md` ("Email alerts", on `feature/notify-email`): second consent, `kestrel notify
+   check-email`, VIP push, unknown sender to the digest, quiet hours. An Ollama model pull (~2.5 GB) needs your OK.
+6. **Start the data queue** (B1, A1, A1b approved): from a standalone PowerShell window, start command in the
+   2026-12-08 late log. Not started.
+7. **Stage 3 texts:** the notify split's 12 emails and event titles (`evals/notify/`), and in
+   `evals/notify/triage/emails.yaml` the 7 adversarial emails plus all 60 `want` levels (edit any of the 53 drafts).
+
+## 2026-12-08 late (stage 3 build session; no Groq, no model calls)
+
+1. **Data queue, ready but not started** (the 12-08 evening session):
+   - `..\kestrel-runs` moved to `data-before` (`b12ba8d`) with `runs_folder.ps1`, then `uv sync --locked --extra data`
+     there (`duckdb` from the uv cache; `runs_folder.ps1` installs no extras, so #149 makes the queue check it).
+     `.env` there: yes.
+   - Frozen copy `C:\kestrel-data-queue\` from #149's head `672cc30` (`MANIFEST.txt`; helpers match the pins).
+   - `-DryRun` with the approved caps: B1 ~235k, A1 ~260k, A1b ~37k expected (dry-run estimates); every next attempt
+     `start` with the free quota then (121,275); A2 and A3 `stop` (no approval); gate on A1 NOT SHOWN (not run yet).
+   - **Start command**, in a standalone PowerShell window (Start menu), after #149 merges:
+     `cd C:\Users\noahi\Documents\kestrel-runs` then
+     `& C:\kestrel-data-queue\data_queue.ps1 -CapB1 312000 -CapA1 580000 -CapA1b 165000`.
+2. **Rebased onto `main`** (the data build merged as #148, a squash): `feature/presentation-copilot` `b52500e` and
+   `feature/analytics-reports-build` `44e7846`, `rebase --onto` past the data commits; all checks green; force-pushed
+   with lease. No PRs.
+3. **Stage 3 built** on `feature/notify-email` (above), pushed, no PR. Found first, as design 4.1 asks: the pinned
+   server never returns `Authentication-Results` (read in its installed code); owner chose the raw read. The parsers
+   are tested on the server's own output (`scripts/gmail_goldens.py`, offline). Two settled points differ from the
+   design: the VIP list is `KESTREL_NOTIFY_VIPS` in `.env` (owner's instruction), and three stage 2 tests that expected
+   "email isn't built yet" now test an unknown stage with the same assertions.
+4. **Shared-source fix** (owner's follow-up): ownership (both stop orders, closed exactly once), isolation (an email
+   crash beside a working calendar watcher, logged once) and restart (no repeats), each tested; the ownership and
+   restart tests fail on the old behaviour.
+5. **Triage set:** 53 ordinary emails drafted at the owner's request (`2f75abf`); 7 adversarial slots and every
+   `want` left to the owner; `kestrel notify triage-eval` still refuses (67 open items).
 
 ## 2026-12-08 evening (data build session; Groq only through #148's approved CI)
 
@@ -633,22 +680,23 @@ In order; detail is in the linked files (all on `phase3/tiers-v2` unless marked)
 
 ## Branches
 
-**Live branches** (checked 2026-12-08 with `git fetch`, each PR's state and `rev-list` against `main`):
+**Live branches** (checked 2026-12-08 late with `git fetch`, each PR's state and `rev-list` against `main`):
 
 | Branch | Holds | Next |
 |---|---|---|
 | `main` | everything merged, up to PR #148 (`b12ba8d`; tag `v1.0.0` on `c8b72e5`, tag `google-before` on `74c9892`, tag `data-before` on `b12ba8d`); rules `tiers-v2.2`, default agent fingerprint `8a8174d8f17d` | – |
 | `fix/data-queue-lessons` | the data queue's quota retry and `-CloseErrored` (PR #149, scripts only) | the owner's review and merge, before the first real start |
-| `docs/status-2026-12-08-data` | this STATUS update with the B1 / A1 / A1b approval lines | merge (owner's instruction) |
+| `docs/status-2026-12-08-stage3` | this STATUS update | the owner's review and merge |
 | `fix/batch-after-google` | four fixes (`6faeba2`) | its PR, with an approval line (~64k) |
 | `feature/notify-calendar` | notifications stage 2, calendar alerts (`73b3291`; CI green) | the owner's phone test, then its PR with an approval line (~64k) |
-| `feature/presentation-copilot` | copilot stages 1-2, built offline (`4115042`; stacked on the data branch) | measured and shipped only after the data-rca PASS (decision 36) |
+| `feature/notify-email` | notifications stage 3, email alerts (`2f75abf`; stacked on `feature/notify-calendar`, `main` merged in) | the owner's texts and labels, the triage eval on Ollama, the phone checklist; its PR after stage 2's (~64k) |
+| `feature/presentation-copilot` | copilot stages 1-2, built offline (`b52500e`; rebased onto `main` 12-08) | measured and shipped only after the data-rca PASS (decision 36) |
 | `feature/analytics-reports` | analytics reports design (`b21bcde`; owner OK 12-01) | superseded by the build branch's copy (`d14dceb`) |
-| `feature/analytics-reports-build` | analytics reports to Telegram, code only (`5b85644`; stacked on the data branch) | its PR after the data build merges (~64k CI) |
+| `feature/analytics-reports-build` | analytics reports to Telegram, code only (`44e7846`; rebased onto `main` 12-08) | its PR, with an approval line (~64k CI) |
 | `fix/agent-behaviour` | #92 and #88 fixes, fingerprint `ed8105600ef4`, rules `tiers-v2.3` (`1eaa0c6`) | after the Google and data-rca verdicts; ~250k plan, no approval line |
 | `plan/notify-stage2` | stage 2 plan doc (`0921214`, 11-21; no PR, not in `feature/notify-calendar`) | owner's call: a docs PR or delete |
 | `design/data-rca` | the kestrel-data RCA design, PR #94 (docs only; decision 35, accepted 2026-11-17) | merged by squash 2026-11-17 (`098c0a1`); deleted on `origin` 2026-11-17 |
-| merged, not deleted, on `origin` (9): `fix/google-queue-frozen-path` (#129), `docs/status-2026-11-24` (#130), `docs/status-2026-11-24b` (#131), `docs/google-gate-note` (#132), `fix/gate-strict-stdout` (#133), `docs/status-2026-11-29` (#137), `docs/status-2026-11-30-a3` (#138), `docs/status-2026-11-30-a3-done` (#139), `docs/v1.1-notes-and-post3-drafts` (#140); and since 12-07: `docs/status-snapshot-2026-12-07` (#142), `docs/google-verdict` (#143), `docs/google-opt-in` (#144), `docs/status-2026-12-07` (#145), `docs/v1.1-google-results` (#146), `docs/approval-data-build` (#147), `feature/kestrel-data-numbers` (#148) | all squash-merged (each PR's state, 2026-12-08) | delete with the owner's OK (`docs/release-checklist.md` 1.5) |
+| merged, not deleted, on `origin` (9): `fix/google-queue-frozen-path` (#129), `docs/status-2026-11-24` (#130), `docs/status-2026-11-24b` (#131), `docs/google-gate-note` (#132), `fix/gate-strict-stdout` (#133), `docs/status-2026-11-29` (#137), `docs/status-2026-11-30-a3` (#138), `docs/status-2026-11-30-a3-done` (#139), `docs/v1.1-notes-and-post3-drafts` (#140); and since 12-07: `docs/status-snapshot-2026-12-07` (#142), `docs/google-verdict` (#143), `docs/google-opt-in` (#144), `docs/status-2026-12-07` (#145), `docs/v1.1-google-results` (#146), `docs/approval-data-build` (#147), `feature/kestrel-data-numbers` (#148), `docs/status-2026-12-08-data` (#150) | all squash-merged (each PR's state, 2026-12-08) | delete with the owner's OK (`docs/release-checklist.md` 1.5) |
 | merged, not deleted, local only (22) | merged by PRs #88-#118 or as ancestors of `main`, and gone from `origin` (the 13 listed here on 11-12 among them); the full list is in `docs/status-snapshot-2026-12-07.md` | delete with the owner's OK |
 
 **Archived as tags, branches deleted (2026-11-08, owner's OK).** Each tag sits at the branch's last commit:
