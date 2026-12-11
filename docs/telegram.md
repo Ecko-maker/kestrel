@@ -155,7 +155,10 @@ A message before each appointment in your primary Google Calendar, e.g.
    more, type abort in the terminal. Leave the terminal open: the command keeps the notifier's server running to
    receive Google's answer, checks the link's scopes first, and continues by itself once the token is saved
    (or stops after 10 minutes). Use the tab the server opened, not a second one. The command prints the token's scopes and counts for the
-   next 24 hours (events read, how many would alert, skipped per rule), never a title.
+   next 24 hours (events read, how many would alert, skipped per rule), never a title. **Tick the "View your
+   calendars" box** on the consent screen: Google leaves it unticked, and without it the saved sign-in can't read the
+   calendar. The command then stops and says so, with the line that deletes that token
+   (`Remove-Item -Recurse "<token folder>"`); after that, run it again and tick the box.
 4. Start `kestrel telegram` as usual. Its first lines say `Calendar alerts on: ...`.
 
 Kestrel refuses to start if Google isn't set up, if `KESTREL_NOTIFY_GOOGLE_CREDENTIALS_DIR` is the agent's token

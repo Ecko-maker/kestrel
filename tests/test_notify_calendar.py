@@ -18,6 +18,7 @@ from test_notify_notifier import FakeClock, FakeSend
 from kestrel.google_tools import MASK, mask
 from kestrel.notify import calendar as cal
 from kestrel.notify import google_source as gs
+from kestrel.notify import signin as signin_module
 from kestrel.notify.calendar import (
     BACK,
     LABEL,
@@ -605,6 +606,20 @@ def test_token_scopes_are_checked_without_reading_anything_else(tmp_path):
     assert "SECRET" not in str(e.value)
 
 
+def test_a_token_without_the_calendar_says_why_and_how_to_delete_it(tmp_path):
+    """Phone test 2026-12-11: the calendar box was left unticked, and "sign in again" was a dead end (signin itself
+    refuses the folder while that token is in it)."""
+    folder = tmp_path / "google-notifier"
+    write_token(folder, [*gs.SIGN_IN_SCOPES])
+    with pytest.raises(gs.NoCalendarScope) as e:
+        gs.check_token(folder)
+    message = str(e.value)
+    assert '"View your calendars" box wasn\'t ticked' in message
+    assert f'Remove-Item -Recurse "{folder}"' in message and "kestrel notify signin" in message
+    assert "SECRET" not in message and "owner@example.com" not in message  # the folder, never the file
+    assert isinstance(e.value, gs.SourceError)  # the bot's startup still refuses it
+
+
 def test_the_servers_sign_in_state_file_is_not_a_token(tmp_path):
     """workspace-mcp 2.3.0 writes oauth_states.json next to the token; it was refused as a token without scopes."""
     folder = tmp_path / "google-notifier"
@@ -941,6 +956,17 @@ def test_signin_refuses_a_token_wider_than_the_link(google_env, tmp_path, monkey
     assert code == 1 and "beyond calendar.readonly" in output and google.calls == 1
 
 
+def test_signin_stops_at_once_when_google_saves_no_calendar(google_env, tmp_path, monkeypatch):
+    """The box left unticked: said plainly, with the delete line, not four retries and "Couldn't finish"."""
+    google = FakeGoogle(tmp_path, monkeypatch, sign_in_request())
+    code, output = google.run(google_env[0], lambda: google.allow([*gs.SIGN_IN_SCOPES]))
+    assert code == 1 and google.calls == 1  # the calendar isn't read with it
+    assert "WITHOUT the calendar" in output and "box wasn't ticked" in output
+    assert f'Remove-Item -Recurse "{google.folder.resolve()}"' in output and "run this command again" in output
+    assert "Couldn't finish" not in output and "Signed in" not in output
+    assert google.now <= signin_module.POLL  # no settle retries: a complete token, not a half-written one
+
+
 def test_signin_waits_for_a_half_written_token(google_env, tmp_path, monkeypatch):
     google = FakeGoogle(tmp_path, monkeypatch, sign_in_request())
 
@@ -1015,6 +1041,18 @@ def test_signin_refuses_a_wide_token(google_env, tmp_path):
     lines = []
     assert signin(env, print_line=lines.append, source=FakeSource(FakeCalendar())) == 2
     assert "beyond calendar.readonly" in lines[0]
+
+
+def test_signin_started_with_a_calendarless_token_says_to_delete_it(google_env, tmp_path):
+    from kestrel.notify.signin import signin
+
+    env, _project = google_env
+    folder = tmp_path / "appdata" / "kestrel" / "google-notifier"
+    write_token(folder, [*gs.SIGN_IN_SCOPES])
+    lines = []
+    assert signin(env, print_line=lines.append, source=FakeSource(FakeCalendar())) == 2
+    assert "box wasn't ticked" in lines[0] and f'Remove-Item -Recurse "{folder.resolve()}"' in lines[0]
+    assert len(lines) == 1 and "owner@example.com" not in lines[0]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="the Windows console reader")

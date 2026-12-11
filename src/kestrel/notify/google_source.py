@@ -144,8 +144,20 @@ def token_scopes(folder: Path) -> list[str] | None:
     return sorted(found) if files else None
 
 
+class NoCalendarScope(SourceError):
+    """A complete token without calendar.readonly: Google's "View your calendars" box was left unticked at consent
+    (seen in the owner's phone test, 2026-12-11). Signing in again can't replace it while it is there."""
+
+
+def delete_command(folder: Path) -> str:
+    """The PowerShell line that removes the notifier's token folder; it names the folder, never a token file
+    (a token file is named after the owner's address)."""
+    return f'Remove-Item -Recurse "{folder}"'
+
+
 def check_token(folder: Path) -> str:
-    """'ok', 'missing', or raises SourceError for a token wider than calendar.readonly."""
+    """'ok', 'missing', or raises SourceError for a token wider than calendar.readonly, NoCalendarScope for one
+    without it."""
     scopes = token_scopes(folder)
     if scopes is None:
         return "missing"
@@ -157,7 +169,10 @@ def check_token(folder: Path) -> str:
             f"{folder} and sign in again with: kestrel notify signin"
         )
     if CALENDAR_SCOPE not in scopes:
-        raise SourceError("the notifier's token can't read the calendar; sign in again with: kestrel notify signin")
+        raise NoCalendarScope(
+            "the notifier's token can't read the calendar: Google's \"View your calendars\" box wasn't ticked when "
+            f"it was saved. Delete it with: {delete_command(folder)}  then run kestrel notify signin and tick that box"
+        )
     return "ok"
 
 

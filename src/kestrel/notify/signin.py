@@ -34,9 +34,11 @@ from kestrel.notify.google_source import (
     STATES_FILE,
     TOOL,
     CalendarSource,
+    NoCalendarScope,
     SignInLink,
     SourceError,
     check_token,
+    delete_command,
     load_source_settings,
     page_args,
     token_scopes,
@@ -56,6 +58,11 @@ CONSENT = (
     "Continue. STOP at the consent screen. It must ask only to view your calendars (and your basic profile): if it "
     "asks for anything more, close the tab and type abort here. Otherwise tick the calendar box if there is one, and "
     "allow it. This window must stay open: it receives Google's answer."
+)
+NO_CALENDAR = (
+    "Google saved the sign-in WITHOUT the calendar: the \"View your calendars\" box wasn't ticked. That token can't "
+    "read your calendar, and it blocks the next sign-in until it is deleted. Close the sign-in tab, then: {command}  "
+    "and run this command again, ticking that box."
 )
 WAITING = "Waiting for the sign-in, up to {minutes:g} minutes. It continues by itself; or type done (or abort) + Enter."
 
@@ -171,8 +178,8 @@ def wait_for_token(
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> bool:
-    """True once a token newer than `before` is saved and narrow enough. False: aborted or timed out (said why).
-    Raises SourceError for a token that is too wide or can't read the calendar."""
+    """True once a token newer than `before` is saved and narrow enough. False: aborted, timed out, or saved without
+    the calendar (said why). Raises SourceError for a token that is too wide or stays unreadable."""
     print_line(WAITING.format(minutes=timeout / 60))
     end = clock() + timeout
     unreadable = 0
@@ -182,6 +189,9 @@ def wait_for_token(
             try:
                 check_token(folder)
                 return True
+            except NoCalendarScope:  # a complete token (a half-written file has no scopes list to read)
+                print_line(NO_CALENDAR.format(command=delete_command(folder)))
+                return False
             except SourceError:
                 unreadable += 1  # perhaps still being written
                 if unreadable >= SETTLE:
