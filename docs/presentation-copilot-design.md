@@ -25,7 +25,7 @@ confidence label that code computes. When the evidence is weak, the card says so
 | Guardrails | six read-only tools, untrusted input, number check, parking lot | 5 |
 | Opt-in | a separate command with its own fingerprint; the default agent stays `8a8174d8f17d` | 6 |
 | Eval | a new `present` split on the rca generator, and 6 attacks + 6 twins | 7 |
-| Stages 3-4 | live listening (local speech-to-text, muted cards) and speak-on-tap; designed 2026-12-11, open questions in 8.9 | 8 |
+| Stages 3-4 | live listening (local speech-to-text, muted cards) and speak-on-tap; designed 2026-12-11, owner decisions 2026-12-11 in 8.9 | 8 |
 
 ---
 
@@ -414,7 +414,8 @@ shipped before the data-rca PASS.
 ## 8. Stages 3 and 4: live listening and speak mode (design, 2026-12-11)
 
 **Status:** design only, written 2026-12-11 on `main` `c8a074b`. No code, no model calls, no Groq quota, no approval
-lines. Nothing here is accepted until the owner answers 8.9. **Owner priority (2026-12-11):** analytics and the
+lines. **Owner decisions 2026-12-11:** all 13 recommendations of 8.9 accepted as written, plus one limit on the eval
+audio (8.7: clean Windows voices flatter question detection). **Owner priority (2026-12-11):** analytics and the
 presentation copilot come before notification stages 2-3.
 
 **It builds on stages 1-2, which are built but not measured** (`feature/presentation-copilot` `b52500e`, branch CI
@@ -586,6 +587,12 @@ The command prints a one-line reminder the first time listening is turned on in 
 Audio is rendered at eval time from those transcripts with the laptop's own SAPI voices, and never committed.
 Optional recordings of your own voice stay in a git-ignored folder (as `data/talk/` does today).
 
+**Limit (owner, 2026-12-11): clean voices flatter detection.** Audio rendered from clean Windows voices, even with a
+room-noise track mixed in, has no real echo, crosstalk, accents or people talking over each other. So E5's and E6's
+numbers will look better than question detection and transcription in a real room. **Every E5 and E6 report states
+this next to its numbers**, in the same table or the line right under it, not only in a footnote. Your own optional
+recordings (reported apart) are the closest thing to a room this eval has; they don't remove the limit either.
+
 #### 8.7.1 E5: question detection (no Groq; local only)
 
 - **Data (`evals/kestrelbench/present/listen/`):** 480 text segments, 240 questions and 240 not, in five kinds:
@@ -663,7 +670,11 @@ Only after, in order:
 
 **The earliest Groq run is after the stage 1-2 measurement,** which itself waits on the data-rca verdict (7.7).
 
-### 8.9 Open questions (recommendations first)
+### 8.9 Owner decisions (2026-12-11)
+
+**All 13 recommendations accepted as written.** One limit added: clean Windows-voice audio makes question detection
+look better than in a real room, and every E5 and E6 report says so next to its numbers (8.7). The questions are kept
+below as asked.
 
 1. **Spoken questions with no prepared match: sent to the live path automatically, or only on your tap?**
    - **Recommendation:** only on your tap. Prepared matches are automatic (code, local), so room speech reaches a
