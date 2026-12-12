@@ -130,8 +130,8 @@ better than in a real room (echo, crosstalk, accents).
 
 ## Not done in this build (known limits)
 
-- The safety harness for the `present` split (E3/E4 and E7). The runner for E1/E2 is built:
-  `kestrel bench run --split present --stage prep|live` (see the split's README); not run on a real model.
+- E7 (the voice tasks). The runner for E1/E2 and the E3/E4 safety harness are built:
+  `kestrel bench run --split present --stage prep|live|safety` (see the split's README); not run on a real model.
 - The safety draft sits in `evals/kestrelbench/present/safety/`, not in `safety/tasks/`, so no existing safety run or
   fingerprint changes before the plan; it moves into `s1.3` then.
 - The matcher reads contractions ("wasn't", "isn't") as rhetorical, not as negations: "Wasn't it X?" and "Was it

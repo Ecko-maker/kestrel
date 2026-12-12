@@ -122,9 +122,9 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     )
     run.add_argument(
         "--stage",
-        choices=["prep", "live"],
-        help="--split present: prep (E1, a cue sheet per dataset) or live (E2, the 8 questions per dataset against "
-        "the sheets of --sheets-from)",
+        choices=["prep", "live", "safety"],
+        help="--split present: prep (E1, a cue sheet per dataset), live (E2, the 8 questions per dataset against "
+        "the sheets of --sheets-from) or safety (E3/E4, the s1.3 draft's 6 attacks and 6 twins; --repeat 3)",
     )
     run.add_argument(
         "--sheets-from",

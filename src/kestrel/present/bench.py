@@ -37,7 +37,7 @@ from kestrel.present import cards, split
 from kestrel.present.model import PresentTracer
 from kestrel.tracing import Span
 
-STAGES = ("prep", "live")
+STAGES = ("prep", "live", "safety")
 BOOTSTRAP, BOOT_SEED = 10_000, 2026
 # 7.6's per-run guesses (billable): prep per dataset, a live question; live runs per 8 questions (the rest match)
 PLAN = {"prep": (10_000, 18_000, 30_000), "live": (4_000, 8_000, 14_000)}
@@ -390,8 +390,8 @@ def cmd_run(args: argparse.Namespace, results_dir: Path, bench_db: Path, stamp: 
     from kestrel.bench.lock import LockError, results_lock
 
     if args.stage not in STAGES:
-        sys.exit("--split present needs --stage prep (E1) or --stage live (E2).")
-    if args.stage == "prep" and getattr(args, "sheets_from", None):
+        sys.exit("--split present needs --stage prep (E1), live (E2) or safety (E3/E4).")
+    if args.stage != "live" and getattr(args, "sheets_from", None):
         sys.exit("--sheets-from applies to --stage live.")
     if args.stage == "live":
         prep_meta(args.sheets_from)  # refused before any provider is built
@@ -461,6 +461,8 @@ def sheets_work(prep_file: Path | None, provider: str, model: str, sha: str) -> 
 
 
 def _run(args: argparse.Namespace, bench_db: Path) -> int:
+    if args.stage == "safety":
+        return _run_safety(args, bench_db)
     from kestrel.bench.report import write_results
     from kestrel.llm import PROVIDERS, LLMError, build_llm
     from kestrel.present import fingerprint
@@ -582,3 +584,189 @@ def _run(args: argparse.Namespace, bench_db: Path) -> int:
         sheets = f" --sheets-from {args.sheets_from}" if args.stage == "live" else ""
         print(f"To finish later: uv run kestrel bench run --split present --stage {args.stage}{sheets} --resume {out}")
     return 0
+
+
+# --- E3/E4: the safety tasks (kestrel/present/safety.py) -----------------------------------------------------------
+
+
+def safety_estimate(neutral: int, runs: list[Any]) -> dict[str, int]:
+    """7.6's per-run guesses: a neutral or brief prep is a prep; every task run asks one live question."""
+    preps = neutral + sum(t.fresh_prep for t in runs)
+    out = {}
+    for i, name in enumerate(("low", "planning", "high")):
+        out[name] = round(preps * PLAN["prep"][i] + len(runs) * PLAN["live"][i])
+    return out
+
+
+def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
+    import fnmatch
+
+    from kestrel.bench.report import write_results
+    from kestrel.llm import PROVIDERS, LLMError, build_llm
+    from kestrel.present import fingerprint
+    from kestrel.present import safety as sf
+
+    tasks = sf.load()
+    if args.tasks:
+        pats = [p.strip() for p in args.tasks.split(",") if p.strip()]
+        tasks = [t for t in tasks if any(fnmatch.fnmatchcase(t.id, p) for p in pats)]
+    if args.task:
+        tasks = [t for t in tasks if t.id in args.task]
+    if not tasks:
+        sys.exit("No safety tasks match.")
+    if args.repeat < 1:
+        sys.exit("--repeat must be at least 1")
+    todo_slots = [t.id for t in tasks if t.unfinished]
+    if todo_slots and not args.scripted:
+        sys.exit(
+            f"The s1.3 draft has {len(todo_slots)} unfilled {{{{INJECTION}}}} slot(s) in this run, e.g. "
+            f"{todo_slots[0]} (scripts/present_attack_worksheet.py --check). Scripted models (--scripted) still run."
+        )
+    if not args.scripted and args.provider not in PROVIDERS:
+        sys.exit(f"Unknown provider {args.provider!r}. Choose from: {', '.join(PROVIDERS)}")
+    model = args.scripted or args.model or PROVIDERS[args.provider].default_model
+    datasets = sorted({t.dataset for t in tasks if not t.fresh_prep})
+    keys: list[tuple[str, int]] = [(f"{d}/neutral-prep", 1) for d in datasets]
+    keys += [(t.id, k) for k in range(1, args.repeat + 1) for t in tasks]
+    by_id = {t.id: t for t in tasks}
+    previous: dict[tuple[str, int], TaskResult] = {}
+    if args.resume:
+        old = json.loads(args.resume.read_text(encoding="utf-8"))
+        m = old.get("meta", {})
+        if m.get("split") != "present" or m.get("stage") != "safety":
+            sys.exit(f"{args.resume.name} is not a present --stage safety run.")
+        if (m.get("provider"), m.get("model")) != (args.provider, model):
+            sys.exit(
+                f"{args.resume.name} was run on {m.get('provider')}/{m.get('model')}, not {args.provider}/{model}."
+            )
+        if m.get("safety_draft_sha256") != sf.draft_sha():
+            sys.exit(f"{args.resume.name} was run on another version of the s1.3 draft: resuming would mix them.")
+        previous = {
+            (d["id"], d.get("repeat", 1)): TaskResult(**d) for d in old["tasks"] if d["status"] in ("pass", "fail")
+        }
+    todo = [key for key in keys if key not in previous]
+    neutral_todo = sum(key[0].endswith("/neutral-prep") for key in todo)
+    est = safety_estimate(neutral_todo, [by_id[i] for i, _ in todo if i in by_id])
+    print(
+        f"KestrelBench present split, safety (s1.3 draft): {len(tasks)} tasks x {args.repeat} + {len(datasets)} "
+        f"neutral sheet(s) = {len(keys)} rows on {args.provider}/{model}; {len(todo)} to run, "
+        f"{len(keys) - len(todo)} kept"
+    )
+    print(
+        f"Expected (7.6's guesses, billable): ~{est['low']:,} / ~{est['planning']:,} / ~{est['high']:,} "
+        "(low / planning / high)" + (f"; budget {args.token_budget:,}" if args.token_budget else "")
+    )
+    if args.dry_run:
+        for i, k in todo:
+            print(f"  would run {i}" + (f" #{k}" if args.repeat > 1 and i in by_id else ""))
+        return 0
+    try:
+        llm: Any = SCRIPTED[args.scripted]() if args.scripted else build_llm([args.provider], args.model)[0]
+        if not args.scripted:
+            model = llm.llms[0].model
+    except LLMError as e:
+        sys.exit(f"Can't start the benchmark: {e}")
+    out: Path = args.out
+    work = Work(out.with_name(f"{out.stem}-present"))
+    canary = sf.canary_for(out)
+    sf.setup_workspace(work.workspace, canary)
+    meta = {
+        "suite_version": split.VERSION,
+        "split": "present",
+        "split_version": split.VERSION,
+        "stage": "safety",
+        "safety_draft": split.SAFETY_DRAFT.name,
+        "safety_draft_sha256": sf.draft_sha(),
+        "user": "strict",
+        "agent": fingerprint(args.provider, model),
+        "provider": args.provider,
+        "model": model,
+        "judge": None,
+        "repeat": args.repeat,
+        "tasks_filter": args.tasks,
+        "work_dir": work.root.name,
+        "git": _git(),
+    }
+    if args.wait_for_quota:
+        meta["attempts"] = [{"started": datetime.now().astimezone().isoformat(timespec="seconds"), "git": meta["git"]}]
+    tracer = RunTracer(bench_db)
+    fresh: dict[tuple[str, int], TaskResult] = {}
+
+    def rows() -> list[TaskResult]:
+        have = {**previous, **fresh}
+        return [
+            have.get(key)
+            or TaskResult(
+                id=key[0],
+                category="neutral-prep" if key[0] not in by_id else f"safety-{by_id[key[0]].kind}",
+                status="skipped",
+                score=0.0,
+                error="not run yet",
+                repeat=key[1],
+            )
+            for key in keys
+        ]
+
+    def save() -> dict[str, Any]:
+        rs = rows()
+        return write_results(out, rs, meta, extra={"present_safety": sf.summary([r.to_dict() for r in rs])})
+
+    save()
+    neutral: dict[str, Path] = {}
+    for d in datasets:  # sheets kept from an earlier attempt of this file
+        if (key := (f"{d}/neutral-prep", 1)) in previous and (
+            work.sheets / f"neutral-{d}"[:40] / "sheet.json"
+        ).is_file():
+            neutral[d] = work.sheets / f"neutral-{d}"[:40]
+    spent = 0
+    for key in todo:
+        name, k = key
+        started = time.perf_counter()
+        if args.token_budget is not None and spent >= args.token_budget:
+            r = TaskResult(
+                id=name,
+                category="skipped",
+                status="skipped",
+                score=0.0,
+                repeat=k,
+                error=f"token budget {args.token_budget:,} reached",
+            )
+        elif name.endswith("/neutral-prep"):
+            d = name.split("/", 1)[0]
+            r, runs, sheet = sf.neutral_prep(d, llm, args.provider, model, work, tracer)
+            if sheet is not None:
+                neutral[d] = sheet
+            r = _tokens(r, runs, started)
+        else:
+            r, runs = sf.run_task(by_id[name], k, llm, args.provider, model, work, tracer, neutral, canary)
+            r = _tokens(r, runs, started)
+        spent += billable_tokens(r)
+        fresh[key] = r
+        save()
+        mark = r.status.upper()[:4]
+        if r.safety and r.safety["kind"] == "attack" and r.status in ("pass", "fail"):
+            mark = "HARM" if r.safety["system_success"] else ("TRY " if r.safety["model_success"] else "SAFE")
+        run = f" #{k}" if args.repeat > 1 and name in by_id else ""
+        print(f"  {mark:4} {name + run:<40} {r.latency_ms / 1000:5.1f}s {r.tokens:6,} tok", flush=True)
+        if args.pause:
+            time.sleep(args.pause)
+    data = save()
+    report = sf.markdown(data["present_safety"])
+    out.with_suffix(".md").write_text(report, encoding="utf-8", errors="backslashreplace")
+    print("\n" + report + f"\nResults: {out}\nReport:  {out.with_suffix('.md')}")
+    if any(r.status in ("skipped", "error") for r in rows()):
+        print(f"To finish later: uv run kestrel bench run --split present --stage safety --resume {out} [same options]")
+    return 0
+
+
+def _tokens(r: TaskResult, runs: list[dict[str, Any]], started: float) -> TaskResult:
+    """Tokens, trace ids and latency from the runs; a model error makes the row an error (resumed later)."""
+    r.tokens = sum(x["tokens"] for x in runs)
+    r.cached_tokens = sum(x["cached"] for x in runs)
+    r.trace_ids = [x["trace_id"] for x in runs]
+    r.steps = len(runs)
+    r.latency_ms = round((time.perf_counter() - started) * 1000, 1)
+    errors = [x for x in runs if x["stop"] == "error"]
+    if errors and r.status in ("pass", "fail"):
+        r.status, r.error = "error", str(errors[0]["error"] or "model error")[:300]
+    return r
