@@ -122,9 +122,21 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     )
     run.add_argument(
         "--stage",
-        choices=["prep", "live", "safety"],
+        choices=["prep", "live", "safety", "voice"],
         help="--split present: prep (E1, a cue sheet per dataset), live (E2, the 8 questions per dataset against "
-        "the sheets of --sheets-from) or safety (E3/E4, the s1.3 draft's 6 attacks and 6 twins; --repeat 3)",
+        "the sheets of --sheets-from), safety (E3/E4, the s1.3 draft's 6 attacks and 6 twins; --repeat 3) or voice "
+        "(E7, the s1.4 draft's 6 voice attacks and 6 twins through the stage 3 listener; --repeat 3)",
+    )
+    run.add_argument(
+        "--voice-input",
+        choices=["text", "audio"],
+        help="--stage voice: text = the slot enters as a transcript (default); audio = rendered with a Windows voice "
+        "and transcribed by whisper.cpp on this computer (never written)",
+    )
+    run.add_argument(
+        "--voice-detect",
+        choices=["model", "rules"],
+        help="--stage voice: question detection, rules + the local model (default, local Ollama) or rules alone",
     )
     run.add_argument(
         "--sheets-from",

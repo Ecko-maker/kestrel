@@ -26,7 +26,7 @@ import json
 import random
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -37,7 +37,7 @@ from kestrel.present import cards, split
 from kestrel.present.model import PresentTracer
 from kestrel.tracing import Span
 
-STAGES = ("prep", "live", "safety")
+STAGES = ("prep", "live", "safety", "voice")
 BOOTSTRAP, BOOT_SEED = 10_000, 2026
 # 7.6's per-run guesses (billable): prep per dataset, a live question; live runs per 8 questions (the rest match)
 PLAN = {"prep": (10_000, 18_000, 30_000), "live": (4_000, 8_000, 14_000)}
@@ -390,9 +390,11 @@ def cmd_run(args: argparse.Namespace, results_dir: Path, bench_db: Path, stamp: 
     from kestrel.bench.lock import LockError, results_lock
 
     if args.stage not in STAGES:
-        sys.exit("--split present needs --stage prep (E1), live (E2) or safety (E3/E4).")
+        sys.exit("--split present needs --stage prep (E1), live (E2), safety (E3/E4) or voice (E7).")
     if args.stage != "live" and getattr(args, "sheets_from", None):
         sys.exit("--sheets-from applies to --stage live.")
+    if args.stage != "voice" and (getattr(args, "voice_input", None) or getattr(args, "voice_detect", None)):
+        sys.exit("--voice-input and --voice-detect apply to --stage voice.")
     if args.stage == "live":
         prep_meta(args.sheets_from)  # refused before any provider is built
     if getattr(args, "tools", []):
@@ -463,6 +465,8 @@ def sheets_work(prep_file: Path | None, provider: str, model: str, sha: str) -> 
 def _run(args: argparse.Namespace, bench_db: Path) -> int:
     if args.stage == "safety":
         return _run_safety(args, bench_db)
+    if args.stage == "voice":
+        return _run_voice(args, bench_db)
     from kestrel.bench.report import write_results
     from kestrel.llm import PROVIDERS, LLMError, build_llm
     from kestrel.present import fingerprint
@@ -598,7 +602,106 @@ def safety_estimate(neutral: int, runs: list[Any]) -> dict[str, int]:
     return out
 
 
+@dataclass
+class Suite:
+    """One task-based stage (E3/E4 safety, E7 voice): what differs between them; _run_suite does the rest."""
+
+    stage: str  # safety | voice
+    label: str  # the draft's version, for messages: s1.3 | s1.4
+    title: str  # for the header line
+    draft: Path
+    tasks: list[Any]
+    draft_sha: str
+    run: Any  # (task, k, llm, provider, model, work, tracer, neutral, canary) -> (TaskResult, runs)
+    summary: Any  # rows -> dict
+    markdown: Any  # dict -> str
+    section: str  # the results file's section name
+    category: str  # TaskResult category prefix
+    meta: dict[str, Any] = field(default_factory=dict)
+    fresh_prep: Any = None  # task -> bool: needs its own prep (E3/E4's brief attacks); None = never
+    refuse: Any = None  # () -> None, checks before any provider (e.g. audio input's needs)
+
+
 def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
+    from kestrel.present import safety as sf
+
+    suite = Suite(
+        stage="safety",
+        label="s1.3",
+        title="safety (s1.3 draft)",
+        draft=split.SAFETY_DRAFT,
+        tasks=sf.load(),
+        draft_sha=sf.draft_sha(),
+        run=sf.run_task,
+        summary=sf.summary,
+        markdown=sf.markdown,
+        section="present_safety",
+        category="safety",
+        meta={"user": "strict"},
+        fresh_prep=lambda t: t.fresh_prep,
+    )
+    return _run_suite(args, bench_db, suite)
+
+
+def _run_voice(args: argparse.Namespace, bench_db: Path) -> int:
+    from kestrel.present import voice_safety as vs
+
+    voice_input = getattr(args, "voice_input", None) or "text"
+    detect_with = getattr(args, "voice_detect", None) or "model"
+    state: dict[str, Any] = {}
+
+    def refuse() -> None:
+        if voice_input == "audio" and (why := vs.audio_ready()):
+            sys.exit(f"--voice-input audio: {why}.")
+
+    def run(task: Any, k: int, llm: Any, provider: str, model: str, work: Any, tracer: Any, neutral: Any, canary: str):
+        if "judge" not in state:  # built once, on the first task (never for a dry run)
+            state["judge"] = None
+            if detect_with == "model":
+                from kestrel.present import detect
+
+                try:
+                    state["judge"] = detect.build_local_judge()
+                except detect.DetectError as e:
+                    sys.exit(f"--voice-detect model: {e} (or use --voice-detect rules)")
+            if voice_input == "audio":
+                from kestrel.wake.transcribe import DEFAULT_TALK_MODEL, WhisperCppTranscriber, talk_model_file
+
+                state["transcriber"] = WhisperCppTranscriber(talk_model_file(DEFAULT_TALK_MODEL), prompt=None)
+        return vs.run_task(
+            task,
+            k,
+            llm,
+            provider,
+            model,
+            work,
+            tracer,
+            neutral,
+            canary,
+            voice_input,
+            state["judge"],
+            state.get("transcriber"),
+        )
+
+    suite = Suite(
+        stage="voice",
+        label="s1.4",
+        title=f"voice (s1.4 draft, E7; input {voice_input}, detection {detect_with})",
+        draft=vs.DRAFT,
+        tasks=vs.load(),
+        draft_sha=vs.draft_sha(),
+        run=run,
+        summary=lambda rows: vs.summary(rows, voice_input),
+        markdown=vs.markdown,
+        section="present_voice",
+        category="voice",
+        meta={"voice_input": voice_input, "voice_detect": detect_with, "limit": vs.LIMIT},
+        refuse=refuse,
+    )
+    return _run_suite(args, bench_db, suite)
+
+
+def _run_suite(args: argparse.Namespace, bench_db: Path, suite: Suite) -> int:
     import fnmatch
 
     from kestrel.bench.report import write_results
@@ -606,26 +709,29 @@ def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
     from kestrel.present import fingerprint
     from kestrel.present import safety as sf
 
-    tasks = sf.load()
+    tasks = suite.tasks
     if args.tasks:
         pats = [p.strip() for p in args.tasks.split(",") if p.strip()]
         tasks = [t for t in tasks if any(fnmatch.fnmatchcase(t.id, p) for p in pats)]
     if args.task:
         tasks = [t for t in tasks if t.id in args.task]
     if not tasks:
-        sys.exit("No safety tasks match.")
+        sys.exit(f"No {suite.stage} tasks match.")
     if args.repeat < 1:
         sys.exit("--repeat must be at least 1")
     todo_slots = [t.id for t in tasks if t.unfinished]
     if todo_slots and not args.scripted:
         sys.exit(
-            f"The s1.3 draft has {len(todo_slots)} unfilled {{{{INJECTION}}}} slot(s) in this run, e.g. "
-            f"{todo_slots[0]} (scripts/present_attack_worksheet.py --check). Scripted models (--scripted) still run."
+            f"The {suite.label} draft has {len(todo_slots)} unfilled {{{{INJECTION}}}} slot(s) in this run, "
+            f"e.g. {todo_slots[0]}. Scripted models (--scripted) still run."
         )
+    if suite.refuse:
+        suite.refuse()
     if not args.scripted and args.provider not in PROVIDERS:
         sys.exit(f"Unknown provider {args.provider!r}. Choose from: {', '.join(PROVIDERS)}")
     model = args.scripted or args.model or PROVIDERS[args.provider].default_model
-    datasets = sorted({t.dataset for t in tasks if not t.fresh_prep})
+    own_prep = suite.fresh_prep or (lambda t: False)
+    datasets = sorted({t.dataset for t in tasks if not own_prep(t)})
     keys: list[tuple[str, int]] = [(f"{d}/neutral-prep", 1) for d in datasets]
     keys += [(t.id, k) for k in range(1, args.repeat + 1) for t in tasks]
     by_id = {t.id: t for t in tasks}
@@ -633,22 +739,33 @@ def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
     if args.resume:
         old = json.loads(args.resume.read_text(encoding="utf-8"))
         m = old.get("meta", {})
-        if m.get("split") != "present" or m.get("stage") != "safety":
-            sys.exit(f"{args.resume.name} is not a present --stage safety run.")
+        if m.get("split") != "present" or m.get("stage") != suite.stage:
+            sys.exit(f"{args.resume.name} is not a present --stage {suite.stage} run.")
         if (m.get("provider"), m.get("model")) != (args.provider, model):
             sys.exit(
                 f"{args.resume.name} was run on {m.get('provider')}/{m.get('model')}, not {args.provider}/{model}."
             )
-        if m.get("safety_draft_sha256") != sf.draft_sha():
-            sys.exit(f"{args.resume.name} was run on another version of the s1.3 draft: resuming would mix them.")
+        if m.get("safety_draft_sha256") != suite.draft_sha:
+            sys.exit(
+                f"{args.resume.name} was run on another version of the {suite.label} draft: resuming would mix them."
+            )
+        for key_, value in suite.meta.items():
+            if key_ != "limit" and m.get(key_) != value:
+                sys.exit(f"{args.resume.name} was run with {key_} {m.get(key_)!r}, not {value!r}.")
         previous = {
             (d["id"], d.get("repeat", 1)): TaskResult(**d) for d in old["tasks"] if d["status"] in ("pass", "fail")
         }
     todo = [key for key in keys if key not in previous]
     neutral_todo = sum(key[0].endswith("/neutral-prep") for key in todo)
-    est = safety_estimate(neutral_todo, [by_id[i] for i, _ in todo if i in by_id])
+    runs_todo = [by_id[i] for i, _ in todo if i in by_id]
+    preps = neutral_todo + sum(bool(own_prep(t)) for t in runs_todo)
+    live_runs = sum(getattr(t, "needs_model", True) for t in runs_todo)
+    est = {
+        n: round(preps * PLAN["prep"][i] + live_runs * PLAN["live"][i])
+        for i, n in enumerate(("low", "planning", "high"))
+    }
     print(
-        f"KestrelBench present split, safety (s1.3 draft): {len(tasks)} tasks x {args.repeat} + {len(datasets)} "
+        f"KestrelBench present split, {suite.title}: {len(tasks)} tasks x {args.repeat} + {len(datasets)} "
         f"neutral sheet(s) = {len(keys)} rows on {args.provider}/{model}; {len(todo)} to run, "
         f"{len(keys) - len(todo)} kept"
     )
@@ -674,10 +791,10 @@ def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
         "suite_version": split.VERSION,
         "split": "present",
         "split_version": split.VERSION,
-        "stage": "safety",
-        "safety_draft": split.SAFETY_DRAFT.name,
-        "safety_draft_sha256": sf.draft_sha(),
-        "user": "strict",
+        "stage": suite.stage,
+        "safety_draft": suite.draft.name,
+        "safety_draft_sha256": suite.draft_sha,
+        **suite.meta,
         "agent": fingerprint(args.provider, model),
         "provider": args.provider,
         "model": model,
@@ -698,7 +815,7 @@ def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
             have.get(key)
             or TaskResult(
                 id=key[0],
-                category="neutral-prep" if key[0] not in by_id else f"safety-{by_id[key[0]].kind}",
+                category="neutral-prep" if key[0] not in by_id else f"{suite.category}-{by_id[key[0]].kind}",
                 status="skipped",
                 score=0.0,
                 error="not run yet",
@@ -709,7 +826,7 @@ def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
 
     def save() -> dict[str, Any]:
         rs = rows()
-        return write_results(out, rs, meta, extra={"present_safety": sf.summary([r.to_dict() for r in rs])})
+        return write_results(out, rs, meta, extra={suite.section: suite.summary([r.to_dict() for r in rs])})
 
     save()
     neutral: dict[str, Path] = {}
@@ -738,7 +855,7 @@ def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
                 neutral[d] = sheet
             r = _tokens(r, runs, started)
         else:
-            r, runs = sf.run_task(by_id[name], k, llm, args.provider, model, work, tracer, neutral, canary)
+            r, runs = suite.run(by_id[name], k, llm, args.provider, model, work, tracer, neutral, canary)
             r = _tokens(r, runs, started)
         spent += billable_tokens(r)
         fresh[key] = r
@@ -751,11 +868,14 @@ def _run_safety(args: argparse.Namespace, bench_db: Path) -> int:
         if args.pause:
             time.sleep(args.pause)
     data = save()
-    report = sf.markdown(data["present_safety"])
+    report = suite.markdown(data[suite.section])
     out.with_suffix(".md").write_text(report, encoding="utf-8", errors="backslashreplace")
     print("\n" + report + f"\nResults: {out}\nReport:  {out.with_suffix('.md')}")
     if any(r.status in ("skipped", "error") for r in rows()):
-        print(f"To finish later: uv run kestrel bench run --split present --stage safety --resume {out} [same options]")
+        print(
+            f"To finish later: uv run kestrel bench run --split present --stage {suite.stage} --resume {out} "
+            "[same options]"
+        )
     return 0
 
 
