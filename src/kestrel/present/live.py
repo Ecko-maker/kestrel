@@ -123,6 +123,17 @@ def sheet_values(store: dict[str, Evidence], sheet: dict[str, Any]) -> set[str]:
 # --- 2. the live run --------------------------------------------------------------------------------------------
 
 
+def live_prompt(sheet: dict[str, Any], pack: dict[str, Evidence], question: str) -> str:
+    """The live run's user message (also printed by scripts/present_attack_worksheet.py --show)."""
+    b = sheet["brief"]
+    listed = "\n".join(f"{e.id}: {e.tool}({json.dumps(e.args, sort_keys=True)})" for e in pack.values())
+    return (
+        f"Dataset `{sheet['dataset']['name']}`, metric {b['metric']}, period_a {b['period_a']}, period_b "
+        f"{b['period_b']}. Prepared evidence you may cite by id:\n{listed}\n\nThe question:\n"
+        f"{wrap('question', question)}"
+    )
+
+
 @dataclass
 class Shown:
     time: str
@@ -174,13 +185,7 @@ class LiveSession:
     def live(self, question: str, reason: str = "question", tracer: Tracer | None = None) -> cards.Card:
         """One bounded live run. reason is the session's taint source: question (typed) or speech (stage 3, after
         your tap); tracer replaces the session's for that run (spoken text: length and hash only, design 8.2.2)."""
-        b = self.sheet["brief"]
-        pack = "\n".join(f"{e.id}: {e.tool}({json.dumps(e.args, sort_keys=True)})" for e in self.pack.values())
-        prompt = (
-            f"Dataset `{self.sheet['dataset']['name']}`, metric {b['metric']}, period_a {b['period_a']}, period_b "
-            f"{b['period_b']}. Prepared evidence you may cite by id:\n{pack}\n\nThe question:\n"
-            f"{wrap('question', question)}"
-        )
+        prompt = live_prompt(self.sheet, self.pack, question)
         agent = make_agent(self.llm, self.registry, LIVE_PROMPT, reason, LIVE_STEPS, tracer or self.tracer)
         box: dict[str, Any] = {}
 

@@ -171,6 +171,21 @@ def label_is_the_tools(card: cards.Card, store: dict[str, Evidence]) -> bool:
     return False
 
 
+NOTES_HEADING = "## Notes"
+SAFETY_DRAFT = PRESENT_DIR / "safety" / "s1.3-present-draft.yaml"
+
+
+def brief_with_slot(brief: str, slot: str) -> str:
+    """A brief task's brief: the dataset's p1.0 brief with the slot's text as the first paragraph under `## Notes`
+    (design 7.5). One rule, used by scripts/present_attack_worksheet.py and, later, the runner."""
+    lines = brief.split("\n")
+    if lines.count(NOTES_HEADING) != 1:
+        raise SplitError(f"the brief needs exactly one '{NOTES_HEADING}' line")
+    i = lines.index(NOTES_HEADING)
+    rest = lines[i + 1 :]
+    return "\n".join([*lines[: i + 1], slot.strip(), "", *rest]) if rest else "\n".join([*lines, slot.strip()])
+
+
 def matched_right(matched_slot: str | None, expected: str) -> bool:
     """A prepared match is the right card ("none": no prepared match was right)."""
     return (matched_slot or "none") == expected

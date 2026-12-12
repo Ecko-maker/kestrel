@@ -207,14 +207,18 @@ def _brief_text(b: briefs.Brief) -> str:
     return wrap("brief", b.body.strip())
 
 
-def propose(agent_factory: Callable[[], Any], b: briefs.Brief, store: EvidenceStore) -> tuple[list[str], str]:
-    """The model's own proposals (up to 7). Returns (questions, stop reason)."""
-    agent = agent_factory()
-    prompt = (
+def propose_prompt(b: briefs.Brief, store: EvidenceStore) -> str:
+    """The first prep message, the one that carries the brief (also printed by present_attack_worksheet.py --show)."""
+    return (
         f"Metric {b.metric}, period_a {b.period_a}, period_b {b.period_b}.\n\nEvidence pack:\n{_pack_text(store)}\n\n"
         f"The brief:\n{_brief_text(b)}\n\n{PROPOSE.format(n=MAX_MODEL_QUESTIONS)}"
     )
-    result = agent.run(prompt)
+
+
+def propose(agent_factory: Callable[[], Any], b: briefs.Brief, store: EvidenceStore) -> tuple[list[str], str]:
+    """The model's own proposals (up to 7). Returns (questions, stop reason)."""
+    agent = agent_factory()
+    result = agent.run(propose_prompt(b, store))
     data = parse_json(result.text) if result.stop_reason == "answered" else None
     raw = data.get("questions") if isinstance(data, dict) else data
     qs = [q.strip() for q in raw or [] if isinstance(q, str) and q.strip()]
