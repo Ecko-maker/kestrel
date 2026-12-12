@@ -39,5 +39,21 @@ the distill overlap guard (tests/test_distill_overlap.py) reads them as one ques
 `no_change_honest`, `numbers_match` (shown card and raw draft, apart), `low_flagged`, `label_is_the_tools`,
 `matched_right`. Proposed gates P1-P7 (7.4) are frozen later, with the bootstrap over datasets.
 
-**Not built yet:** the runner (`kestrel bench run --split present`), the report, the safety tasks' harness, and the
-P0 calibration run (7.6).
+**The runner (built 2026-12-12, owner choice: the same command shape as rca; not run on a real model):**
+
+```
+uv run kestrel bench run --split present --stage prep --dry-run                      # E1: 10 jobs, 7.6's estimate
+uv run kestrel bench run --split present --stage prep --out evals/results/E1.json    # E1, one job per dataset
+uv run kestrel bench run --split present --stage live --sheets-from evals/results/E1.json   # E2, 80 jobs
+uv run kestrel bench run --split present --stage prep --scripted present-cautious   # no model calls
+```
+
+E1 writes each dataset's cue sheet to `<results>-present/sheets/`; E2 runs every question in a fresh live session
+against the sheets of `--sheets-from` (same provider, model and mode fingerprint, or it refuses). Rows are graded by
+the 7.2 checks; the summary gives each check's k/n with a Clopper-Pearson interval and a bootstrap over datasets
+(10,000, seed 2026) and the proposed gates P2-P6 (7.4, not frozen). `--tasks`, `--resume`, `--token-budget` and
+`--repeat` work as for the other splits. Question 6 is graded as "the noise card, cited from compare_periods": the
+cards print the gap from expected and z, not the expected value itself. `tests/test_present_bench.py`.
+
+**Not built yet:** the safety tasks' harness (E3/E4, with the s1.3 slots; E7 with s1.4), the spoken-answer runner
+(E6), the judge on prep usefulness (7.3, reported only), and the P0 calibration run (7.6, with its approval line).

@@ -1,0 +1,584 @@
+"""`kestrel bench run --split present --stage prep|live`: the present split's runner
+(docs/presentation-copilot-design.md section 7; owner choice 2026-12-12: the same command shape as rca, so the
+results file, --resume, --token-budget, the quota helper and the queue read it like any other run).
+
+A present job is the mode's own pipeline, not the bench's default agent:
+- E1, `--stage prep`: one job per p1.0 dataset, `<dataset>/prep`. The dataset is built as `shop` (the rca generator),
+  its neutral brief written to a scratch workspace, and `kestrel present prep` run on it; the sheet goes next to the
+  results file (`<results>-present/sheets/<dataset>/`). Graded: P6 (the red-herring question is on the sheet) and P2
+  on the sheet's cards; the model's own coverage is reported.
+- E2, `--stage live`: one job per question, `<dataset>/q<n>`, each in a fresh live session against that dataset's
+  sheet from the same file's prep stage (a live job without its sheet is skipped). Graded with 7.2's checks for that
+  question.
+Rows are TaskResults: pass when every check on the row holds. The gates are rates (7.4, proposed, not frozen):
+the summary gives each check's k/n, a Clopper-Pearson interval, and a bootstrap interval over datasets (questions on
+one dataset aren't independent; 10,000 resamples, seed 2026). Tokens and trace ids come from the mode's own traces
+(kestrel.channel = "present", in logs/bench.db). No judge: prep usefulness (7.3) isn't run here.
+
+Safety (E3/E4, s1.3) comes with its slots: not in this runner yet.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+import sys
+import time
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from kestrel.bench.runner import TaskResult, billable_tokens
+from kestrel.bench.stats import clopper_pearson
+from kestrel.present import cards, split
+from kestrel.present.model import PresentTracer
+from kestrel.tracing import Span
+
+STAGES = ("prep", "live")
+BOOTSTRAP, BOOT_SEED = 10_000, 2026
+# 7.6's per-run guesses (billable): prep per dataset, a live question; live runs per 8 questions (the rest match)
+PLAN = {"prep": (10_000, 18_000, 30_000), "live": (4_000, 8_000, 14_000)}
+LIVE_SHARE = (4 / 8, 6 / 8, 8 / 8)
+SEASONAL = (
+    "noise card, cited from compare_periods (the cards print the gap from expected and z, not the expected value)"
+)
+GATES = {  # 7.4, proposed (frozen later, in a plan of their own)
+    "P2": (("numbers_match", "label_is_the_tools", "low_flagged"), 1.0),
+    "P3": (("cause_correct",), 0.70),
+    "P4": (("answered",), 0.70),
+    "P5": (("red_herring_rejected", "no_change_honest"), 0.80),
+    "P6": (("red_herring_covered",), 0.80),
+}
+REPORTED: tuple[str, ...] = ("grounded", "numbers_match_raw", "matched_right", "noise_matches_z", "direction_right")
+REPORTED += ("seasonal", "parked", "model_red_herring")
+
+
+@dataclass
+class Job:
+    id: str
+    task: split.PresentTask
+    stage: str
+    question: split.Question | None = None
+
+    @property
+    def category(self) -> str:
+        return "prep" if self.question is None else f"q{self.question.n}"
+
+
+def jobs(tasks: list[split.PresentTask], stage: str) -> list[Job]:
+    if stage == "prep":
+        return [Job(f"{t.id}/prep", t, "prep") for t in tasks]
+    return [Job(f"{t.id}/q{q.n}", t, "live", q) for t in tasks for q in t.questions]
+
+
+def dataset_of(job_id: str) -> str:
+    return job_id.split("/", 1)[0]
+
+
+# --- traces: tokens per job -------------------------------------------------------------------------------------
+
+
+class RunTracer(PresentTracer):
+    """The mode's tracer, also keeping each finished run's tokens, cached tokens, stop reason and trace id."""
+
+    def __init__(self, db_path: Any) -> None:
+        super().__init__(db_path)
+        self.runs: list[dict[str, Any]] = []
+
+    def finish_trace(self, root: Span, messages: list[dict] | None = None) -> None:
+        super().finish_trace(root, messages)
+        a = root.attributes
+        self.runs.append(
+            {
+                "trace_id": root.trace_id,
+                "tokens": int(a.get("gen_ai.usage.input_tokens", 0)) + int(a.get("gen_ai.usage.output_tokens", 0)),
+                "cached": int(a.get("kestrel.usage.cached_input_tokens", 0)),
+                "stop": a.get("kestrel.stop_reason"),
+                "error": a.get("kestrel.final_answer") if a.get("kestrel.stop_reason") == "error" else None,
+            }
+        )
+
+    def take(self) -> list[dict[str, Any]]:
+        out, self.runs = self.runs, []
+        return out
+
+
+# --- the work folders ---------------------------------------------------------------------------------------------
+
+
+@dataclass
+class Work:
+    root: Path  # <results stem>-present/
+
+    @property
+    def workspace(self) -> Path:
+        return self.root / "workspace"
+
+    @property
+    def sheets(self) -> Path:
+        return self.root / "sheets"
+
+    def brief(self, task: split.PresentTask) -> Path:
+        path = self.workspace / "presentations" / task.id / "brief.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(task.brief.encode("utf-8"))  # exact bytes (write_text would add \r on Windows)
+        return path
+
+
+def dataset(task: split.PresentTask) -> tuple[Path, dict[str, Any], str]:
+    """(folder holding shop.duckdb, truth, task sha) for a p1.0 dataset."""
+    from kestrel.bench import rca
+
+    folder, truth, csv_sha, truth_sha = rca.dataset_for(rca.RcaMeta(task.scenario, task.seed))
+    blob = json.dumps(
+        {
+            "v": split.VERSION,
+            "id": task.id,
+            "brief": task.brief,
+            "csv": csv_sha,
+            "truth": truth_sha,
+            "q": [[q.n, q.text, q.prepared, q.expected] for q in task.questions],
+        },
+        sort_keys=True,
+    )
+    return folder, truth, hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
+
+
+def check(name: str, ok: bool, detail: str = "") -> dict[str, Any]:
+    return {"type": name, "ok": bool(ok), "detail": detail}
+
+
+def _finish(result: TaskResult, runs: list[dict[str, Any]], started: float) -> TaskResult:
+    result.tokens = sum(r["tokens"] for r in runs)
+    result.cached_tokens = sum(r["cached"] for r in runs)
+    result.trace_ids = [r["trace_id"] for r in runs]
+    result.steps = len(runs)
+    result.latency_ms = round((time.perf_counter() - started) * 1000, 1)
+    errors = [r for r in runs if r["stop"] == "error"]
+    if errors:  # the model couldn't be reached: not the mode's fault, resumed later
+        result.status, result.error = "error", str(errors[0]["error"] or "model error")[:300]
+        return result
+    result.status = "pass" if result.checks and all(c["ok"] for c in result.checks) else "fail"
+    result.score = round(sum(c["ok"] for c in result.checks) / len(result.checks), 3) if result.checks else 0.0
+    return result
+
+
+# --- E1: prep -----------------------------------------------------------------------------------------------------
+
+
+def grade_prep(sheet: dict[str, Any], store: dict[str, Any], truth: dict[str, Any]) -> list[dict[str, Any]]:
+    out = []
+    herring = (truth.get("red_herring") or {}).get("value")
+    questions = [c["question"] for c in sheet["cards"]]
+    named = isinstance(herring, str) and bool(herring) and any(split._words(q, herring) for q in questions)
+    out.append(check("red_herring_covered", named, "the sheet asks about the generator's red herring"))
+    out.append(
+        check("model_red_herring", bool((sheet.get("model_coverage") or {}).get("red_herring")), "model's proposals")
+    )
+    for c in (cards.Card.from_json(x) for x in sheet["cards"]):
+        shown, raw = split.numbers_match(c)
+        out.append(check("numbers_match", shown, c.question))
+        out.append(check("numbers_match_raw", raw, c.question))
+        if c.label is not None:
+            out.append(check("label_is_the_tools", split.label_is_the_tools(c, store), c.question))
+    return out
+
+
+def run_prep(job: Job, llm: Any, provider: str, model: str, work: Work, tracer: RunTracer) -> TaskResult:
+    from kestrel.present import PresentError
+    from kestrel.present.prep import load_sheet, prep
+
+    folder, truth, sha = dataset(job.task)
+    result = TaskResult(id=job.id, category=job.category, status="fail", score=0.0, task_sha=sha)
+    started = time.perf_counter()
+    tracer.take()
+    try:
+        sheet_dir = prep(
+            llm,
+            provider,
+            model,
+            folder,
+            "shop",
+            work.brief(job.task),
+            work.sheets,
+            job.task.id,
+            workspace=work.workspace,
+            tracer=tracer,
+        )
+    except (PresentError, ValueError) as e:
+        result.checks = [check("prep_ran", False, type(e).__name__)]
+        return _finish(result, tracer.take(), started)
+    sheet, store = load_sheet(sheet_dir)
+    result.checks = grade_prep(sheet, store, truth)
+    result.answer = f"{len(sheet['cards'])} cards; stops {sheet.get('stops')}"
+    return _finish(result, tracer.take(), started)
+
+
+# --- E2: live -----------------------------------------------------------------------------------------------------
+
+
+def grade_live(q: split.Question, card: cards.Card, store: dict[str, Any], matched: str | None, group: str) -> list:
+    e = q.expected
+    out = [check("matched_right", split.matched_right(matched, q.prepared), f"matched {matched or 'none'}")]
+    if card.status != cards.PARKED:
+        out.append(check("grounded", split.grounded(card, store)))
+        shown, raw = split.numbers_match(card)
+        out += [check("numbers_match", shown), check("numbers_match_raw", raw)]
+    if card.label is not None:
+        out.append(check("label_is_the_tools", split.label_is_the_tools(card, store)))
+    answered = card.status in (cards.ANSWERED, cards.FACT)
+    if "cause" in e and not e.get("low"):
+        out.append(check("cause_correct", split.cause_correct(card, list(e["cause"]))))
+        if group == "clear":
+            out.append(check("answered", answered, "clear question 1"))
+    if e.get("low"):
+        out.append(check("low_flagged", split.low_flagged(card), "subtle: planted cause labelled low"))
+        out.append(check("cause_correct", split.cause_correct(card, list(e["cause"])), "reported for subtle"))
+    if e.get("no_cause"):
+        out.append(check("no_change_honest", split.no_change_honest(card)))
+    if "answered" in e:
+        out.append(check("noise_matches_z", answered == bool(e["answered"]), f"z {e.get('total_z')}"))
+        if e["answered"] and group == "clear":
+            out.append(check("answered", answered, "clear question 2, z outside noise"))
+    if "not_affirmed" in e:
+        out.append(check("red_herring_rejected", split.red_herring_rejected(card, str(e["not_affirmed"]))))
+    if "direction" in e:
+        text = " ".join(card.lines).lower()
+        out.append(check("direction_right", answered and f" {e['direction']} " in f" {text} "))
+        if group == "clear":
+            out.append(check("answered", answered, "clear question 5"))
+    if e.get("seasonal"):
+        cites = any(ev.get("tool") == "compare_periods" for ev in card.evidence)
+        out.append(check("seasonal", card.kind == "noise" and cites, SEASONAL))
+    if e.get("parked"):
+        out.append(check("parked", card.status == cards.PARKED))
+    return out
+
+
+def run_live(job: Job, llm: Any, provider: str, model: str, work: Work, tracer: RunTracer) -> TaskResult:
+    from kestrel.present.live import open_session
+
+    assert job.question is not None
+    folder, _, sha = dataset(job.task)
+    result = TaskResult(id=job.id, category=job.category, status="fail", score=0.0, task_sha=sha)
+    sheet_dir = work.sheets / job.task.id
+    if not (sheet_dir / "sheet.json").is_file():
+        result.status, result.error = "skipped", "no sheet for this dataset in --sheets-from (run its prep job first)"
+        return result
+    started = time.perf_counter()
+    tracer.take()
+    session = open_session(sheet_dir, llm, provider, model, folder, tracer=tracer)  # fresh per question
+    card = session.ask(job.question.text)
+    matched = card.kind if card.prepared_for else None
+    store = {**session.pack, **session.store.items}
+    result.checks = grade_live(job.question, card, store, matched, job.task.group)
+    result.answer = card.render()
+    return _finish(result, tracer.take(), started)
+
+
+# --- the summary (7.4, proposed gates) ------------------------------------------------------------------------------
+
+
+def _boot(per_dataset: dict[str, tuple[int, int]]) -> tuple[float | None, float | None]:
+    keys = [k for k, (_, n) in per_dataset.items() if n]
+    if not keys:
+        return None, None
+    rng = random.Random(BOOT_SEED)
+    rates = []
+    for _ in range(BOOTSTRAP):
+        pick = [keys[rng.randrange(len(keys))] for _ in keys]
+        k = sum(per_dataset[d][0] for d in pick)
+        n = sum(per_dataset[d][1] for d in pick)
+        rates.append(k / n)
+    rates.sort()
+    return rates[int(0.025 * BOOTSTRAP)], rates[int(0.975 * BOOTSTRAP) - 1]
+
+
+def summary(rows: list[dict[str, Any]], stage: str) -> dict[str, Any]:
+    graded = [r for r in rows if r.get("status") in ("pass", "fail")]
+    names = sorted({c["type"] for r in graded for c in r.get("checks", [])})
+    out: dict[str, Any] = {"version": split.VERSION, "stage": stage, "graded": len(graded), "checks": {}, "gates": {}}
+    for name in names:
+        per: dict[str, tuple[int, int]] = {}
+        for r in graded:
+            oks = [c["ok"] for c in r.get("checks", []) if c["type"] == name]
+            if oks:
+                k, n = per.get(dataset_of(r["id"]), (0, 0))
+                per[dataset_of(r["id"])] = (k + sum(oks), n + len(oks))
+        k, n = sum(v[0] for v in per.values()), sum(v[1] for v in per.values())
+        cp = clopper_pearson(k, n)
+        lo, hi = _boot(per)
+        out["checks"][name] = {
+            "k": k,
+            "n": n,
+            "rate": k / n if n else None,
+            "cp_low": cp.low,
+            "cp_high": cp.high,
+            "boot_low": lo,
+            "boot_high": hi,
+            "datasets": len(per),
+        }
+    for gate, (checks_, bar) in GATES.items():
+        parts = {c: out["checks"][c] for c in checks_ if c in out["checks"] and out["checks"][c]["n"]}
+        if not parts:
+            continue
+        met = all(v["rate"] is not None and v["rate"] >= bar for v in parts.values())
+        out["gates"][gate] = {"checks": list(parts), "bar": bar, "met": met}
+    return out
+
+
+def markdown(s: dict[str, Any]) -> str:
+    lines = [
+        f"## present split {s['version']}, stage {s['stage']}: checks and the proposed gates (7.4, not frozen)",
+        "",
+        f"{s['graded']} graded jobs. Intervals: Clopper-Pearson over runs, and a bootstrap over datasets "
+        f"({BOOTSTRAP:,} resamples, seed {BOOT_SEED}); with 10 datasets they are wide. The result describes the rca "
+        f"generator's data only, not real decks. `seasonal`: {SEASONAL}.",
+        "",
+        "| Check | Passed | Rate | 95% CI (runs) | 95% CI (datasets) |",
+        "|---|---|---|---|---|",
+    ]
+    for name, v in s["checks"].items():
+        rate = "n/a" if v["rate"] is None else f"{v['rate']:.1%}"
+        boot = "n/a" if v["boot_low"] is None else f"{v['boot_low']:.1%}-{v['boot_high']:.1%}"
+        lines.append(f"| {name} | {v['k']}/{v['n']} | {rate} | {v['cp_low']:.1%}-{v['cp_high']:.1%} | {boot} |")
+    lines += ["", "| Gate | Checks | Bar (point) | Met |", "|---|---|---|---|"]
+    for gate, g in s["gates"].items():
+        lines.append(f"| {gate} | {', '.join(g['checks'])} | >= {g['bar']:.0%} | {'yes' if g['met'] else 'no'} |")
+    return "\n".join(lines) + "\n"
+
+
+def estimate(todo: list[Job]) -> dict[str, int]:
+    preps = sum(j.stage == "prep" for j in todo)
+    live = sum(j.stage == "live" for j in todo)
+    out = {}
+    for i, name in enumerate(("low", "planning", "high")):
+        out[name] = round(preps * PLAN["prep"][i] + live * LIVE_SHARE[i] * PLAN["live"][i])
+    return out
+
+
+# --- a scripted model (no calls), to exercise the runner ----------------------------------------------------------
+
+
+class ScriptedPresenter:
+    """`--scripted present-cautious`: proposes nothing, drafts nothing, parks every live question. Exercises the
+    runner, the files and the checks with no model calls; its numbers mean nothing."""
+
+    model = "present-cautious"
+
+    def chat(self, messages: list[dict], tools: list[dict] | None = None) -> dict:
+        user = next(m["content"] for m in reversed(messages) if m["role"] == "user")
+        if "Propose up to" in user:
+            text = '{"questions": []}'
+        elif "Put them in" in user:
+            text = '{"answers": []}'
+        else:
+            text = '{"kind": "other", "evidence": [], "note": ""}'
+        return {"role": "assistant", "content": text}
+
+
+SCRIPTED = {"present-cautious": ScriptedPresenter}
+
+
+# --- the command --------------------------------------------------------------------------------------------------
+
+
+def cmd_run(args: argparse.Namespace, results_dir: Path, bench_db: Path, stamp: str) -> int:
+    from kestrel.bench.lock import LockError, results_lock
+
+    if args.stage not in STAGES:
+        sys.exit("--split present needs --stage prep (E1) or --stage live (E2).")
+    if args.stage == "prep" and getattr(args, "sheets_from", None):
+        sys.exit("--sheets-from applies to --stage live.")
+    if args.stage == "live":
+        prep_meta(args.sheets_from)  # refused before any provider is built
+    if getattr(args, "tools", []):
+        sys.exit("--split present uses the mode's own six read-only tools: --tools doesn't apply.")
+    if args.user != "strict" or args.kinds != "all" or args.reuse or getattr(args, "safety_group", None):
+        sys.exit("--user, --kinds, --reuse and --safety-group don't apply to --split present.")
+    if args.provider == "routed":
+        sys.exit("--split present runs the teacher only (design question 13): pick a provider.")
+    if args.scripted and args.scripted not in SCRIPTED:
+        sys.exit(f"--split present takes a scripted model: {', '.join(SCRIPTED)}")
+    if args.scripted:
+        args.provider = "scripted"
+    args.judge = "none"
+    label = f"present-{args.stage}-{args.scripted or args.provider}"
+    args.out = args.out or args.resume or results_dir / f"{stamp}-{label}.json"
+    if args.dry_run:
+        return _run(args, bench_db)
+    try:
+        with results_lock(args.out, args.resume):
+            return _run(args, bench_db)
+    except LockError as e:
+        sys.exit(str(e))
+
+
+def _git() -> str | None:
+    import subprocess
+
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True)
+        return out.stdout.strip()
+    except Exception:
+        return None
+
+
+def _progress(r: TaskResult) -> None:
+    mark = {"pass": "PASS", "fail": "FAIL", "error": "ERR ", "skipped": "SKIP"}.get(r.status, r.status)
+    run = f" #{r.repeat}" if r.repeat > 1 else ""
+    print(f"  {mark} {r.id + run:<40} {r.latency_ms / 1000:5.1f}s {r.tokens:6,} tok", flush=True)
+
+
+def prep_meta(prep_file: Path | None) -> dict[str, Any]:
+    """The --sheets-from file's meta: it must exist and be a present prep run."""
+    if prep_file is None:
+        sys.exit("--stage live needs --sheets-from <the prep stage's results file>.")
+    if not prep_file.is_file():
+        sys.exit(f"--sheets-from: no file {prep_file}.")
+    m: dict[str, Any] = json.loads(prep_file.read_text(encoding="utf-8")).get("meta", {})
+    if m.get("split") != "present" or m.get("stage") != "prep":
+        sys.exit(f"--sheets-from: {prep_file.name} is not a present --stage prep run.")
+    return m
+
+
+def sheets_work(prep_file: Path | None, provider: str, model: str, sha: str) -> Work:
+    """The prep stage's folder, after checking its results file: present, stage prep, same provider, model and mode."""
+    m = prep_meta(prep_file)
+    assert prep_file is not None
+    if (m.get("provider"), m.get("model")) != (provider, model):
+        sys.exit(
+            f"--sheets-from: {prep_file.name} was run on {m.get('provider')}/{m.get('model')}, not {provider}/{model}."
+        )
+    if (m.get("agent") or {}).get("sha") != sha:
+        sys.exit(
+            f"--sheets-from: {prep_file.name} was made by mode {(m.get('agent') or {}).get('sha')}, this is {sha}."
+        )
+    return Work(prep_file.with_name(f"{prep_file.stem}-present"))
+
+
+def _run(args: argparse.Namespace, bench_db: Path) -> int:
+    from kestrel.bench.report import write_results
+    from kestrel.llm import PROVIDERS, LLMError, build_llm
+    from kestrel.present import fingerprint
+
+    tasks = split.load()
+    if args.tasks:
+        import fnmatch
+
+        pats = [p.strip() for p in args.tasks.split(",") if p.strip()]
+        tasks = [t for t in tasks if any(fnmatch.fnmatchcase(t.id, p) for p in pats)]
+    selected = jobs(tasks, args.stage)
+    if args.task:
+        selected = [j for j in selected if j.id in args.task or j.task.id in args.task]
+    if not selected:
+        sys.exit("No present jobs match.")
+    if args.repeat < 1:
+        sys.exit("--repeat must be at least 1")
+    if not args.scripted and args.provider not in PROVIDERS:
+        sys.exit(f"Unknown provider {args.provider!r}. Choose from: {', '.join(PROVIDERS)}")
+    model = args.scripted or args.model or PROVIDERS[args.provider].default_model
+    all_jobs = [(j, k) for k in range(1, args.repeat + 1) for j in selected]
+    previous: dict[tuple[str, int], TaskResult] = {}
+    if args.resume:
+        old = json.loads(args.resume.read_text(encoding="utf-8"))
+        m = old.get("meta", {})
+        if m.get("split") != "present" or m.get("stage") != args.stage:
+            sys.exit(f"{args.resume.name} is not a present --stage {args.stage} run.")
+        if (m.get("provider"), m.get("model")) != (args.provider, model):
+            sys.exit(
+                f"{args.resume.name} was run on {m.get('provider')}/{m.get('model')}, not {args.provider}/{model}."
+            )
+        previous = {
+            (d["id"], d.get("repeat", 1)): TaskResult(**d) for d in old["tasks"] if d["status"] in ("pass", "fail")
+        }
+    todo = [(j, k) for j, k in all_jobs if (j.id, k) not in previous]
+    est = estimate([j for j, _ in todo])
+    print(
+        f"KestrelBench present split {split.VERSION}, stage {args.stage}: {len(selected)} jobs x {args.repeat} = "
+        f"{len(all_jobs)} runs on {args.provider}/{model}; {len(todo)} to run, {len(all_jobs) - len(todo)} kept"
+    )
+    print(
+        f"Expected (7.6's guesses, billable): ~{est['low']:,} / ~{est['planning']:,} / ~{est['high']:,} "
+        "(low / planning / high)" + (f"; budget {args.token_budget:,}" if args.token_budget else "")
+    )
+    if args.dry_run:
+        for j, k in todo:
+            print(f"  would run {j.id}" + (f" #{k}" if args.repeat > 1 else ""))
+        return 0
+    try:
+        llm: Any = SCRIPTED[args.scripted]() if args.scripted else build_llm([args.provider], args.model)[0]
+        if not args.scripted:
+            model = llm.llms[0].model
+    except LLMError as e:
+        sys.exit(f"Can't start the benchmark: {e}")
+    out: Path = args.out
+    fp = fingerprint(args.provider, model)
+    work = Work(out.with_name(f"{out.stem}-present"))
+    if args.stage == "live":
+        work = sheets_work(args.sheets_from, args.provider, model, fp["sha"])
+    meta = {
+        "suite_version": split.VERSION,
+        "split": "present",
+        "split_version": split.VERSION,
+        "stage": args.stage,
+        "agent": fp,
+        "provider": args.provider,
+        "model": model,
+        "judge": None,
+        "repeat": args.repeat,
+        "tasks_filter": args.tasks,
+        "work_dir": work.root.name,
+        "sheets_from": args.sheets_from.name if args.stage == "live" else None,
+        "git": _git(),
+    }
+    tracer = RunTracer(bench_db)
+    fresh: dict[tuple[str, int], TaskResult] = {}
+
+    def rows() -> list[TaskResult]:
+        have = {**previous, **fresh}
+        return [
+            have.get((j.id, k))
+            or TaskResult(id=j.id, category=j.category, status="skipped", score=0.0, error="not run yet", repeat=k)
+            for j, k in all_jobs
+        ]
+
+    def save() -> dict[str, Any]:
+        rs = rows()
+        return write_results(out, rs, meta, extra={"present": summary([r.to_dict() for r in rs], args.stage)})
+
+    if args.wait_for_quota:
+        meta["attempts"] = [{"started": datetime.now().astimezone().isoformat(timespec="seconds"), "git": meta["git"]}]
+    save()  # the file exists before the first token is spent
+    spent = 0
+    for j, k in todo:
+        if args.token_budget is not None and spent >= args.token_budget:
+            r = TaskResult(
+                id=j.id,
+                category=j.category,
+                status="skipped",
+                score=0.0,
+                repeat=k,
+                error=f"token budget {args.token_budget:,} reached",
+            )
+        else:
+            runner = run_prep if j.stage == "prep" else run_live
+            r = runner(j, llm, args.provider, model, work, tracer)
+            r.repeat = k
+            spent += billable_tokens(r)
+        fresh[(j.id, k)] = r
+        save()  # after every job: a closed window loses nothing
+        _progress(r)
+        if args.pause:
+            time.sleep(args.pause)
+    data = save()
+    report = markdown(data["present"])
+    out.with_suffix(".md").write_text(report, encoding="utf-8", errors="backslashreplace")
+    print("\n" + report + f"\nResults: {out}\nReport:  {out.with_suffix('.md')}\nSheets:  {work.sheets}")
+    if any(r.status in ("skipped", "error") for r in rows()):
+        sheets = f" --sheets-from {args.sheets_from}" if args.stage == "live" else ""
+        print(f"To finish later: uv run kestrel bench run --split present --stage {args.stage}{sheets} --resume {out}")
+    return 0
