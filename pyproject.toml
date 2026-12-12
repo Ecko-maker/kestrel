@@ -10,13 +10,13 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "ddgs>=9.16.1",
-    "fastapi>=0.165.0",
+    "fastapi>=0.165.2",
     "mcp>=2.3.0",
-    "openai>=3.62.0",
+    "openai>=3.66.0",
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.4",
     "tzdata>=2026.6",
-    "uvicorn>=0.55.0",
+    "uvicorn>=0.56.0",
     "websockets>=17.4",
 ]
 
@@ -50,12 +50,12 @@ telegram = [
     "tzlocal>=5.4.5",
 ]
 data = [
-    "duckdb==2.0.0",
+    "duckdb==2.0.1",
     "numpy>=2.5.4",
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.12,<0.14.0"]
+requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
@@ -68,7 +68,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
-    "types-pyyaml>=6.0.12.20261122",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 [tool.ruff]
