@@ -122,21 +122,28 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     )
     run.add_argument(
         "--stage",
-        choices=["prep", "live", "safety", "voice"],
+        choices=["prep", "live", "spoken", "safety", "voice"],
         help="--split present: prep (E1, a cue sheet per dataset), live (E2, the 8 questions per dataset against "
-        "the sheets of --sheets-from), safety (E3/E4, the s1.3 draft's 6 attacks and 6 twins; --repeat 3) or voice "
-        "(E7, the s1.4 draft's 6 voice attacks and 6 twins through the stage 3 listener; --repeat 3)",
+        "the sheets of --sheets-from), spoken (E6, the clear datasets' questions spoken through the stage 3 "
+        "listener, against --sheets-from), safety (E3/E4, the s1.3 draft's 6 attacks and 6 twins; --repeat 3) or "
+        "voice (E7, the s1.4 draft's 6 voice attacks and 6 twins through the stage 3 listener; --repeat 3)",
     )
     run.add_argument(
         "--voice-input",
         choices=["text", "audio"],
-        help="--stage voice: text = the slot enters as a transcript (default); audio = rendered with a Windows voice "
-        "and transcribed by whisper.cpp on this computer (never written)",
+        help="--stage voice (default text) and spoken (default audio): text = enters as a transcript; audio = "
+        "rendered with a Windows voice and transcribed by whisper.cpp on this computer (never written)",
     )
     run.add_argument(
         "--voice-detect",
         choices=["model", "rules"],
-        help="--stage voice: question detection, rules + the local model (default, local Ollama) or rules alone",
+        help="--stage voice and spoken: question detection, rules + the local model (default, local Ollama) or rules "
+        "alone",
+    )
+    run.add_argument(
+        "--typed-from",
+        type=Path,
+        help="--stage spoken: an E2 (--stage live) results file, for the typed rates beside the spoken ones",
     )
     run.add_argument(
         "--sheets-from",

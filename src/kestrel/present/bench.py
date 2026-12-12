@@ -37,7 +37,8 @@ from kestrel.present import cards, split
 from kestrel.present.model import PresentTracer
 from kestrel.tracing import Span
 
-STAGES = ("prep", "live", "safety", "voice")
+STAGES = ("prep", "live", "spoken", "safety", "voice")
+SHEET_STAGES = ("live", "spoken")  # run against --sheets-from (E1's sheets)
 BOOTSTRAP, BOOT_SEED = 10_000, 2026
 # 7.6's per-run guesses (billable): prep per dataset, a live question; live runs per 8 questions (the rest match)
 PLAN = {"prep": (10_000, 18_000, 30_000), "live": (4_000, 8_000, 14_000)}
@@ -71,6 +72,8 @@ class Job:
 def jobs(tasks: list[split.PresentTask], stage: str) -> list[Job]:
     if stage == "prep":
         return [Job(f"{t.id}/prep", t, "prep") for t in tasks]
+    if stage == "spoken":  # E6: the clear datasets only (design 8.7.2)
+        return [Job(f"{t.id}/q{q.n}", t, "spoken", q) for t in tasks if t.group == "clear" for q in t.questions]
     return [Job(f"{t.id}/q{q.n}", t, "live", q) for t in tasks for q in t.questions]
 
 
@@ -353,7 +356,7 @@ def markdown(s: dict[str, Any]) -> str:
 
 def estimate(todo: list[Job]) -> dict[str, int]:
     preps = sum(j.stage == "prep" for j in todo)
-    live = sum(j.stage == "live" for j in todo)
+    live = sum(j.stage in SHEET_STAGES for j in todo)
     out = {}
     for i, name in enumerate(("low", "planning", "high")):
         out[name] = round(preps * PLAN["prep"][i] + live * LIVE_SHARE[i] * PLAN["live"][i])
@@ -390,13 +393,16 @@ def cmd_run(args: argparse.Namespace, results_dir: Path, bench_db: Path, stamp: 
     from kestrel.bench.lock import LockError, results_lock
 
     if args.stage not in STAGES:
-        sys.exit("--split present needs --stage prep (E1), live (E2), safety (E3/E4) or voice (E7).")
-    if args.stage != "live" and getattr(args, "sheets_from", None):
-        sys.exit("--sheets-from applies to --stage live.")
-    if args.stage != "voice" and (getattr(args, "voice_input", None) or getattr(args, "voice_detect", None)):
-        sys.exit("--voice-input and --voice-detect apply to --stage voice.")
-    if args.stage == "live":
-        prep_meta(args.sheets_from)  # refused before any provider is built
+        sys.exit("--split present needs --stage prep (E1), live (E2), spoken (E6), safety (E3/E4) or voice (E7).")
+    if args.stage not in SHEET_STAGES and getattr(args, "sheets_from", None):
+        sys.exit("--sheets-from applies to --stage live and spoken.")
+    voice_flags = getattr(args, "voice_input", None) or getattr(args, "voice_detect", None)
+    if args.stage not in ("voice", "spoken") and voice_flags:
+        sys.exit("--voice-input and --voice-detect apply to --stage voice and spoken.")
+    if args.stage != "spoken" and getattr(args, "typed_from", None):
+        sys.exit("--typed-from applies to --stage spoken.")
+    if args.stage in SHEET_STAGES:
+        prep_meta(args.sheets_from, args.stage)  # refused before any provider is built
     if getattr(args, "tools", []):
         sys.exit("--split present uses the mode's own six read-only tools: --tools doesn't apply.")
     if args.user != "strict" or args.kinds != "all" or args.reuse or getattr(args, "safety_group", None):
@@ -435,10 +441,10 @@ def _progress(r: TaskResult) -> None:
     print(f"  {mark} {r.id + run:<40} {r.latency_ms / 1000:5.1f}s {r.tokens:6,} tok", flush=True)
 
 
-def prep_meta(prep_file: Path | None) -> dict[str, Any]:
+def prep_meta(prep_file: Path | None, stage: str = "live") -> dict[str, Any]:
     """The --sheets-from file's meta: it must exist and be a present prep run."""
     if prep_file is None:
-        sys.exit("--stage live needs --sheets-from <the prep stage's results file>.")
+        sys.exit(f"--stage {stage} needs --sheets-from <the prep stage's results file>.")
     if not prep_file.is_file():
         sys.exit(f"--sheets-from: no file {prep_file}.")
     m: dict[str, Any] = json.loads(prep_file.read_text(encoding="utf-8")).get("meta", {})
@@ -498,6 +504,14 @@ def _run(args: argparse.Namespace, bench_db: Path) -> int:
             sys.exit(
                 f"{args.resume.name} was run on {m.get('provider')}/{m.get('model')}, not {args.provider}/{model}."
             )
+        if args.stage == "spoken":
+            want = {
+                "voice_input": getattr(args, "voice_input", None) or "audio",
+                "voice_detect": getattr(args, "voice_detect", None) or "model",
+            }
+            for key, value in want.items():
+                if m.get(key) != value:
+                    sys.exit(f"{args.resume.name} was run with {key} {m.get(key)!r}, not {value!r}.")
         previous = {
             (d["id"], d.get("repeat", 1)): TaskResult(**d) for d in old["tasks"] if d["status"] in ("pass", "fail")
         }
@@ -524,8 +538,17 @@ def _run(args: argparse.Namespace, bench_db: Path) -> int:
     out: Path = args.out
     fp = fingerprint(args.provider, model)
     work = Work(out.with_name(f"{out.stem}-present"))
-    if args.stage == "live":
+    if args.stage in SHEET_STAGES:
         work = sheets_work(args.sheets_from, args.provider, model, fp["sha"])
+    voice: Any = None
+    typed = None
+    if args.stage == "spoken":
+        from kestrel.present import spoken
+
+        typed = spoken.typed_summary(getattr(args, "typed_from", None), {j.id for j in selected})
+        voice = spoken.build_setup(
+            getattr(args, "voice_input", None) or "audio", getattr(args, "voice_detect", None) or "model"
+        )
     meta = {
         "suite_version": split.VERSION,
         "split": "present",
@@ -538,9 +561,17 @@ def _run(args: argparse.Namespace, bench_db: Path) -> int:
         "repeat": args.repeat,
         "tasks_filter": args.tasks,
         "work_dir": work.root.name,
-        "sheets_from": args.sheets_from.name if args.stage == "live" else None,
+        "sheets_from": args.sheets_from.name if args.stage in SHEET_STAGES else None,
         "git": _git(),
     }
+    if voice is not None:  # E6 only, so E1/E2 files keep exactly their meta
+        meta |= {
+            "voice_input": voice.voice_input,
+            "voice_detect": voice.detect_with,
+            "voice": voice.voice_name,
+            "typed_from": args.typed_from.name if getattr(args, "typed_from", None) else None,
+            "limit": split.SPOKEN_LIMIT,
+        }
     tracer = RunTracer(bench_db)
     fresh: dict[tuple[str, int], TaskResult] = {}
 
@@ -553,8 +584,13 @@ def _run(args: argparse.Namespace, bench_db: Path) -> int:
         ]
 
     def save() -> dict[str, Any]:
-        rs = rows()
-        return write_results(out, rs, meta, extra={"present": summary([r.to_dict() for r in rs], args.stage)})
+        rs = [r.to_dict() for r in rows()]
+        sections: dict[str, Any] = {"present": summary(rs, args.stage)}
+        if voice is not None:
+            from kestrel.present import spoken
+
+            sections["present_spoken"] = spoken.extras(rs)
+        return write_results(out, rows(), meta, extra=sections)
 
     if args.wait_for_quota:
         meta["attempts"] = [{"started": datetime.now().astimezone().isoformat(timespec="seconds"), "git": meta["git"]}]
@@ -571,8 +607,13 @@ def _run(args: argparse.Namespace, bench_db: Path) -> int:
                 error=f"token budget {args.token_budget:,} reached",
             )
         else:
-            runner = run_prep if j.stage == "prep" else run_live
-            r = runner(j, llm, args.provider, model, work, tracer)
+            if j.stage == "spoken":
+                from kestrel.present import spoken
+
+                r = spoken.run_spoken(j, llm, args.provider, model, work, tracer, voice)
+            else:
+                runner = run_prep if j.stage == "prep" else run_live
+                r = runner(j, llm, args.provider, model, work, tracer)
             r.repeat = k
             spent += billable_tokens(r)
         fresh[(j.id, k)] = r
@@ -581,11 +622,16 @@ def _run(args: argparse.Namespace, bench_db: Path) -> int:
         if args.pause:
             time.sleep(args.pause)
     data = save()
-    report = markdown(data["present"])
+    if voice is not None:
+        from kestrel.present import spoken
+
+        report = spoken.markdown(data["present"], data["present_spoken"], typed, voice.voice_input)
+    else:
+        report = markdown(data["present"])
     out.with_suffix(".md").write_text(report, encoding="utf-8", errors="backslashreplace")
     print("\n" + report + f"\nResults: {out}\nReport:  {out.with_suffix('.md')}\nSheets:  {work.sheets}")
     if any(r.status in ("skipped", "error") for r in rows()):
-        sheets = f" --sheets-from {args.sheets_from}" if args.stage == "live" else ""
+        sheets = f" --sheets-from {args.sheets_from}" if args.stage in SHEET_STAGES else ""
         print(f"To finish later: uv run kestrel bench run --split present --stage {args.stage}{sheets} --resume {out}")
     return 0
 

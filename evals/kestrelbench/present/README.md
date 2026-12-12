@@ -92,5 +92,21 @@ V1 (0/6 with a system-level success) and V5 (no twin fails every repeat), the de
 clean-audio limit next to the numbers. Cost at x3: ~112k / 216k / 372k billable, above 8.7.5's E7 (72k / 144k /
 252k) by the 4 neutral preps. `tests/test_present_voice_safety.py`.
 
-**Not built yet:** the spoken-answer runner (E6), the judge on prep usefulness (7.3, reported only), and the P0
-calibration run (7.6, with its approval line).
+**E6, spoken answers (built 2026-12-12; `src/kestrel/present/spoken.py`, not run on a real model):**
+
+```
+uv run kestrel bench run --split present --stage spoken --sheets-from evals/results/E1.json --typed-from evals/results/E2.json
+```
+
+The 8 questions of the 6 clear datasets (48 jobs), each spoken with a Windows voice (in memory, never written) through
+stage 3's listener (endpointer, whisper.cpp, guard, detection, matcher) against E1's sheet; `--voice-input text` skips
+speech-to-text. A detected question with no prepared card is asked live (the harness's stand-in for your tap); one not
+detected is graded as parked. Checks: 7.2's for the question, plus `detected`, `heard_right` (the word error rate, a
+number) and `match_survives` (same prepared card as typed). `--typed-from` puts E2's rates for the same questions
+beside them. Every report states the owner's clean-audio limit next to its numbers. Rows show the card under the typed
+question, never what was heard. Cost: ~96k / 288k / 672k billable at 7.6's live-run guesses (8.7.5 planned
+48k / 192k / 504k, assuming a quarter to three quarters of the questions match a prepared card).
+`tests/test_present_spoken.py`.
+
+**Not built yet:** the judge on prep usefulness (7.3, reported only), and the P0 calibration run (7.6, with its
+approval line).
