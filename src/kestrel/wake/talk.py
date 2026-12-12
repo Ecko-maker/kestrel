@@ -54,6 +54,8 @@ class Endpointer:
 
     floor: float
     start_timeout_s: float = START_TIMEOUT_S  # the follow-up window waits its own length (wake/closings.py)
+    end_silence_s: float = END_SILENCE_S  # the presentation copilot's room segments use 0.8 s (design 8.2.2)
+    max_s: float = MAX_REQUEST_S  # and 30 s
     chunks: int = 0
     speech_chunks: int = 0
     quiet_chunks: int = 0
@@ -71,9 +73,9 @@ class Endpointer:
             self.quiet_chunks += 1
         if not self.started:
             self.state = "no_speech" if self.chunks * CHUNK_S >= self.start_timeout_s else "waiting"
-        elif self.quiet_chunks * CHUNK_S >= END_SILENCE_S:
+        elif self.quiet_chunks * CHUNK_S >= self.end_silence_s:
             self.state = "done"
-        elif self.chunks * CHUNK_S >= MAX_REQUEST_S:
+        elif self.chunks * CHUNK_S >= self.max_s:
             self.state = "max"
         else:
             self.state = "speaking"

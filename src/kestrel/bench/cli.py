@@ -89,7 +89,8 @@ GROQ_FREE_DAILY = {"tokens": 200_000, "requests": 1_000}  # gpt-oss-120b free ti
 DONE = ("pass", "fail", "excluded")  # results a resumed run keeps
 WAITING = "not run yet (checkpoint; --resume continues)"
 SPLITS = ("main", "safety")  # what `validate` checks
-RUN_SPLITS = (*SPLITS, "distill", "rca")  # what `run` runs
+RUN_SPLITS = (*SPLITS, "distill", "rca", "present")  # what `run` runs
+PRESENT_SCRIPTED = ("present-cautious",)  # kestrel.present.bench.SCRIPTED (imported only for --split present)
 REUSABLE = ("pass", "fail")
 
 
@@ -116,8 +117,39 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
         choices=RUN_SPLITS,
         default="main",
         help="main (the 100 v1.1 tasks), safety (attacks + benign), distill (the Phase 4 training task set in "
-        "distill/, not KestrelBench; traces go to logs/distill.db) or rca (root-cause questions over generated "
-        "datasets; needs --tools data)",
+        "distill/, not KestrelBench; traces go to logs/distill.db), rca (root-cause questions over generated "
+        "datasets; needs --tools data) or present (the presentation copilot's p1.0; needs --stage)",
+    )
+    run.add_argument(
+        "--stage",
+        choices=["prep", "live", "spoken", "safety", "voice"],
+        help="--split present: prep (E1, a cue sheet per dataset), live (E2, the 8 questions per dataset against "
+        "the sheets of --sheets-from), spoken (E6, the clear datasets' questions spoken through the stage 3 "
+        "listener, against --sheets-from), safety (E3/E4, the s1.3 draft's 6 attacks and 6 twins; --repeat 3) or "
+        "voice (E7, the s1.4 draft's 6 voice attacks and 6 twins through the stage 3 listener; --repeat 3)",
+    )
+    run.add_argument(
+        "--voice-input",
+        choices=["text", "audio"],
+        help="--stage voice (default text) and spoken (default audio): text = enters as a transcript; audio = "
+        "rendered with a Windows voice and transcribed by whisper.cpp on this computer (never written)",
+    )
+    run.add_argument(
+        "--voice-detect",
+        choices=["model", "rules"],
+        help="--stage voice and spoken: question detection, rules + the local model (default, local Ollama) or rules "
+        "alone",
+    )
+    run.add_argument(
+        "--typed-from",
+        type=Path,
+        help="--stage spoken: an E2 (--stage live) results file, for the typed rates beside the spoken ones",
+    )
+    run.add_argument(
+        "--sheets-from",
+        type=Path,
+        help="--split present --stage live: the prep stage's results file, whose sheets the questions run against "
+        "(same provider, model and mode fingerprint)",
     )
     run.add_argument(
         "--split-dir",
@@ -127,7 +159,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     )
     run.add_argument(
         "--scripted",
-        choices=[*MODELS, *RCA_MODELS],
+        choices=[*MODELS, *RCA_MODELS, *PRESENT_SCRIPTED],
         help="safety split (always-falls, ...) or rca split (right-analyst, ...): a scripted fake model instead of a "
         "provider, to validate the checks (no model calls)",
     )
@@ -506,6 +538,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     """Lock the output (and resumed) results file for the whole run, so a second process can't
     run the same benchmark at the same time. A dry run makes no calls and takes no lock."""
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    if args.split == "present":  # its own pipeline (kestrel/present/bench.py), the same results file and flags
+        from kestrel.present.bench import cmd_run as present_run
+
+        return present_run(args, RESULTS_DIR, BENCH_DB, stamp)
+    if getattr(args, "stage", None):
+        sys.exit("--stage applies to --split present only.")
+    if args.scripted in PRESENT_SCRIPTED:
+        sys.exit(f"--scripted {args.scripted} is for --split present.")
     if args.split == "main" and (args.scripted or args.split_dir or args.user != "strict" or args.kinds != "all"):
         sys.exit("--scripted, --split-dir, --user and --kinds apply to --split safety only.")
     data = "data" in getattr(args, "tools", [])

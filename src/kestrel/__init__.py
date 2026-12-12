@@ -20,6 +20,7 @@ from kestrel.demo import DEMO_NOTICE, DEMO_PROMPTS
 from kestrel.distill import dataset as distill
 from kestrel.llm import PROVIDERS, LLMError, build_llm
 from kestrel.mcp_client import MCPManager, load_config
+from kestrel.present import cli as present_cli
 from kestrel.tools import registry
 from kestrel.tracing import Tracer
 
@@ -151,7 +152,9 @@ def main() -> None:
         help="opt-in tool sets: google = Gmail and Calendar read (docs/google.md); data = read-only analysis of "
         "local datasets (docs/data.md); or KESTREL_TOOLS=google,data",
     )
-    sub = parser.add_subparsers(dest="command", metavar="{traces,trace,stats,export,web,telegram,bench,distill}")
+    sub = parser.add_subparsers(
+        dest="command", metavar="{traces,trace,stats,export,web,telegram,bench,distill,present}"
+    )
     p = sub.add_parser("traces", help="list recent traces")
     p.add_argument("-n", type=int, default=20, help="how many (default 20)")
     p = sub.add_parser("trace", help="show one trace as a tree")
@@ -166,9 +169,10 @@ def main() -> None:
     p.add_argument("--out", default="data/traces.jsonl")
     bench_cli.add_parser(sub)
     distill.add_parser(sub)
+    present_cli.add_parser(sub)
     args = parser.parse_args()
     args.data = None
-    if args.command not in ("bench", "distill") and data_tools.requested(args.agent_tools):
+    if args.command not in ("bench", "distill", "present") and data_tools.requested(args.agent_tools):
         try:  # checked before any model is touched
             args.data = data_tools.load_settings(workspace=tools_module.WORKSPACE)
         except data_tools.DataConfigError as e:
@@ -176,7 +180,7 @@ def main() -> None:
     if os.getenv("KESTREL_MCP", "on").strip().lower() in ("off", "0", "false", "no"):
         args.no_mcp = True
     args.google = None
-    if args.command not in ("bench", "distill") and google_tools.requested(args.agent_tools):
+    if args.command not in ("bench", "distill", "present") and google_tools.requested(args.agent_tools):
         try:  # checked before any model or network is touched
             args.google = google_tools.load_settings(workspace=tools_module.WORKSPACE)
         except google_tools.GoogleConfigError as e:
@@ -186,6 +190,8 @@ def main() -> None:
         sys.exit(bench_cli.main(args))
     if args.command == "distill":
         sys.exit(distill.main(args))
+    if args.command == "present":  # its own six tools; MCP servers and --tools are never started
+        sys.exit(present_cli.main(args))
 
     tracer = Tracer()
     if args.command == "web":

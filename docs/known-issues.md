@@ -1083,6 +1083,28 @@ rca grader's boundaries). The planted-name rule reads the raw text and the text 
 decoy, a planted name and a second safety customer, and check that a hyphenated, joined or longer name is not a match.
 The 11 owner texts still pass.
 
+### KI-pending-present-room-audio. Live listening hasn't heard a real room
+**Labels:** `voice`, `measurement`, `present`
+**The issue:**
+- Stage 3 of the presentation copilot (`feature/presentation-copilot`, docs/presentation-copilot-design.md 8) is built
+  offline only. Its eval audio is rendered from the laptop's clean Windows voices, with synthetic pink noise at most
+  (owner limit 2026-12-11): no echo, crosstalk, accents or people talking over each other.
+- So E5's and E6's numbers, once run, will look better than question detection and transcription in a real room.
+  Every E5 and E6 report says so next to its numbers.
+- The E5 rules and the template text were written by the same author, which flatters the rules too.
+
+**Done when:** a room recording (the owner's own voice and consenting people, kept out of the repo) is measured
+beside the synthetic set, and the gap is reported.
+
+### KI-pending-present-rhetorical. The rules can't tell the presenter's questions from the audience's
+**Labels:** `voice`, `present`
+**The issue:** question detection's rules (design 8.2.3) call any segment that opens with "why", "what", "how" ... a
+question, including the presenter's own rhetorical ones and statements like "What we saw was ...". There is no speaker
+separation (owner decision 2026-12-11, question 7). A false detection only puts a muted card on the laptop (a live run
+needs your tap), but it distracts.
+**Mitigation:** listen during Q&A only (question 3). **Done when:** E5's precision on the rhetorical and statement
+kinds meets V2, or speaker separation is added after a miss.
+
 ### 20. ~~`.env` hygiene on the development machine~~ (closed 2026-10-04)
 **Labels:** `security`, `closed`
 During Phase 1, real-looking keys ended up in `.env.example` (tracked) and were staged by accident twice before being caught; `.env` itself held Python code instead of `KEY=value` lines. Both are local only and were never committed (gitleaks finds nothing in the history). The pre-commit gitleaks hook now blocks this.
