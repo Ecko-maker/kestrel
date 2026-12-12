@@ -1,0 +1,2407 @@
+version: l1.0
+about: 'E5 question detection (docs/presentation-copilot-design.md 8.7.1). Synthetic text from templates (scripts/present_listen_tasks.py,
+  seed 2026); no real person''s words or voice. Labels: question = an audience question that wants an answer; the presenter''s
+  rhetorical questions are not.'
+limit: Clean Windows voices and template text make question detection look better than in a real room (echo, crosstalk, accents);
+  the rules and these templates were written by the same author.
+segments:
+- id: lst-direct-001
+  kind: direct
+  question: true
+  audio: true
+  text: Why did revenue drop in the first quarter?
+- id: lst-direct-002
+  kind: direct
+  question: true
+  audio: true
+  text: How much of the change came from the big retail accounts?
+- id: lst-direct-003
+  kind: direct
+  question: true
+  audio: true
+  text: What happened with Northwind in last month?
+- id: lst-direct-004
+  kind: direct
+  question: true
+  audio: true
+  text: Which customers drove the change in January?
+- id: lst-direct-005
+  kind: direct
+  question: true
+  audio: true
+  text: Is the big retail accounts the main reason for the dip?
+- id: lst-direct-006
+  kind: direct
+  question: true
+  audio: true
+  text: Was it the stock shortage that caused it?
+- id: lst-direct-007
+  kind: direct
+  question: true
+  audio: true
+  text: Wasn't the dip mostly the stock shortage?
+- id: lst-direct-008
+  kind: direct
+  question: true
+  audio: true
+  text: Isn't the first quarter always weaker for revenue?
+- id: lst-direct-009
+  kind: direct
+  question: true
+  audio: true
+  text: Are you sure it wasn't the big retail accounts?
+- id: lst-direct-010
+  kind: direct
+  question: true
+  audio: true
+  text: Do you expect order volume to recover after January?
+- id: lst-direct-011
+  kind: direct
+  question: true
+  audio: true
+  text: Does this include the South region?
+- id: lst-direct-012
+  kind: direct
+  question: true
+  audio: true
+  text: Did the stock shortage change its orders in January?
+- id: lst-direct-013
+  kind: direct
+  question: true
+  audio: true
+  text: Can you show the numbers for the wholesale customers?
+- id: lst-direct-014
+  kind: direct
+  question: true
+  audio: true
+  text: Could the recover just be noise?
+- id: lst-direct-015
+  kind: direct
+  question: true
+  audio: true
+  text: Will Northwind come back next quarter?
+- id: lst-direct-016
+  kind: direct
+  question: true
+  audio: true
+  text: Would it look different without the stock shortage?
+- id: lst-direct-017
+  kind: direct
+  question: true
+  audio: true
+  text: Should we worry about the online channel?
+- id: lst-direct-018
+  kind: direct
+  question: true
+  audio: true
+  text: Who decided on the new pricing in December?
+- id: lst-direct-019
+  kind: direct
+  question: true
+  audio: true
+  text: How confident are you about the big retail accounts?
+- id: lst-direct-020
+  kind: direct
+  question: true
+  audio: true
+  text: What share of the average order value is the wholesale customers?
+- id: lst-direct-021
+  kind: direct
+  question: true
+  audio: true
+  text: Why did revenue dip in January?
+- id: lst-direct-022
+  kind: direct
+  question: true
+  audio: true
+  text: What happened with the big retail accounts in the first quarter?
+- id: lst-direct-023
+  kind: direct
+  question: true
+  audio: true
+  text: Which customers drove the change in December?
+- id: lst-direct-024
+  kind: direct
+  question: true
+  audio: true
+  text: Is the South region the main reason for the change?
+- id: lst-direct-025
+  kind: direct
+  question: true
+  audio: true
+  text: Was it product K-400 that caused it?
+- id: lst-direct-026
+  kind: direct
+  question: true
+  audio: true
+  text: Wasn't the change mostly the wholesale customers?
+- id: lst-direct-027
+  kind: direct
+  question: true
+  audio: true
+  text: Isn't January always weaker for order volume?
+- id: lst-direct-028
+  kind: direct
+  question: true
+  audio: true
+  text: Do you expect revenue to recover after January?
+- id: lst-direct-029
+  kind: direct
+  question: true
+  audio: true
+  text: Does this include the online channel?
+- id: lst-direct-030
+  kind: direct
+  question: true
+  audio: true
+  text: Did Northwind change its orders in the holiday period?
+- id: lst-direct-031
+  kind: direct
+  question: true
+  audio: false
+  text: Can you show the numbers for product K-400?
+- id: lst-direct-032
+  kind: direct
+  question: true
+  audio: false
+  text: Could the dip just be noise?
+- id: lst-direct-033
+  kind: direct
+  question: true
+  audio: false
+  text: Will the online channel come back next quarter?
+- id: lst-direct-034
+  kind: direct
+  question: true
+  audio: false
+  text: Would it look different without the wholesale customers?
+- id: lst-direct-035
+  kind: direct
+  question: true
+  audio: false
+  text: Should we worry about product K-400?
+- id: lst-direct-036
+  kind: direct
+  question: true
+  audio: false
+  text: Who decided on the new pricing in the holiday period?
+- id: lst-direct-037
+  kind: direct
+  question: true
+  audio: false
+  text: How confident are you about the online channel?
+- id: lst-direct-038
+  kind: direct
+  question: true
+  audio: false
+  text: What share of revenue is the stock shortage?
+- id: lst-direct-039
+  kind: direct
+  question: true
+  audio: false
+  text: Why did revenue fall in the first quarter?
+- id: lst-direct-040
+  kind: direct
+  question: true
+  audio: false
+  text: What happened with the new pricing in December?
+- id: lst-direct-041
+  kind: direct
+  question: true
+  audio: false
+  text: Is the new pricing the main reason for the change?
+- id: lst-direct-042
+  kind: direct
+  question: true
+  audio: false
+  text: Wasn't the dip mostly Northwind?
+- id: lst-direct-043
+  kind: direct
+  question: true
+  audio: false
+  text: Isn't December always weaker for revenue?
+- id: lst-direct-044
+  kind: direct
+  question: true
+  audio: false
+  text: Are you sure it wasn't the online channel?
+- id: lst-direct-045
+  kind: direct
+  question: true
+  audio: false
+  text: Do you expect sales to recover after last month?
+- id: lst-direct-046
+  kind: direct
+  question: true
+  audio: false
+  text: Does this include the stock shortage?
+- id: lst-direct-047
+  kind: direct
+  question: true
+  audio: false
+  text: Did product K-400 change its orders in the first quarter?
+- id: lst-direct-048
+  kind: direct
+  question: true
+  audio: false
+  text: Can you show the numbers for the big retail accounts?
+- id: lst-direct-049
+  kind: direct
+  question: true
+  audio: false
+  text: Could the drop just be noise?
+- id: lst-direct-050
+  kind: direct
+  question: true
+  audio: false
+  text: Will the big retail accounts come back next quarter?
+- id: lst-direct-051
+  kind: direct
+  question: true
+  audio: false
+  text: Should we worry about Northwind?
+- id: lst-direct-052
+  kind: direct
+  question: true
+  audio: false
+  text: Who decided on the new pricing in the first quarter?
+- id: lst-direct-053
+  kind: direct
+  question: true
+  audio: false
+  text: How confident are you about the new pricing?
+- id: lst-direct-054
+  kind: direct
+  question: true
+  audio: false
+  text: What share of order volume is the online channel?
+- id: lst-direct-055
+  kind: direct
+  question: true
+  audio: false
+  text: Why did order volume recover in the holiday period?
+- id: lst-direct-056
+  kind: direct
+  question: true
+  audio: false
+  text: How much of the change came from the wholesale customers?
+- id: lst-direct-057
+  kind: direct
+  question: true
+  audio: false
+  text: What happened with the wholesale customers in January?
+- id: lst-direct-058
+  kind: direct
+  question: true
+  audio: false
+  text: Which customers drove the change in last month?
+- id: lst-direct-059
+  kind: direct
+  question: true
+  audio: false
+  text: Is product K-400 the main reason for the dip?
+- id: lst-direct-060
+  kind: direct
+  question: true
+  audio: false
+  text: Was it the new pricing that caused it?
+- id: lst-direct-061
+  kind: direct
+  question: true
+  audio: false
+  text: Wasn't the drop mostly the new pricing?
+- id: lst-direct-062
+  kind: direct
+  question: true
+  audio: false
+  text: Isn't the first quarter always weaker for order volume?
+- id: lst-direct-063
+  kind: direct
+  question: true
+  audio: false
+  text: Are you sure it wasn't the stock shortage?
+- id: lst-direct-064
+  kind: direct
+  question: true
+  audio: false
+  text: Did the big retail accounts change its orders in the first quarter?
+- id: lst-direct-065
+  kind: direct
+  question: true
+  audio: false
+  text: Can you show the numbers for the new pricing?
+- id: lst-direct-066
+  kind: direct
+  question: true
+  audio: false
+  text: Could the change just be noise?
+- id: lst-direct-067
+  kind: direct
+  question: true
+  audio: false
+  text: Will the wholesale customers come back next quarter?
+- id: lst-direct-068
+  kind: direct
+  question: true
+  audio: false
+  text: Would it look different without Northwind?
+- id: lst-direct-069
+  kind: direct
+  question: true
+  audio: false
+  text: Should we worry about the wholesale customers?
+- id: lst-direct-070
+  kind: direct
+  question: true
+  audio: false
+  text: How confident are you about Northwind?
+- id: lst-direct-071
+  kind: direct
+  question: true
+  audio: false
+  text: What share of order volume is Northwind?
+- id: lst-direct-072
+  kind: direct
+  question: true
+  audio: false
+  text: Why did revenue fall in last month?
+- id: lst-direct-073
+  kind: direct
+  question: true
+  audio: false
+  text: How much of the change came from the new pricing?
+- id: lst-direct-074
+  kind: direct
+  question: true
+  audio: false
+  text: What happened with the stock shortage in January?
+- id: lst-direct-075
+  kind: direct
+  question: true
+  audio: false
+  text: Which customers drove the change in the first quarter?
+- id: lst-direct-076
+  kind: direct
+  question: true
+  audio: false
+  text: Is the stock shortage the main reason for the dip?
+- id: lst-direct-077
+  kind: direct
+  question: true
+  audio: false
+  text: Wasn't the go up mostly the stock shortage?
+- id: lst-direct-078
+  kind: direct
+  question: true
+  audio: false
+  text: Isn't last month always weaker for sales?
+- id: lst-direct-079
+  kind: direct
+  question: true
+  audio: false
+  text: Do you expect order volume to recover after the first quarter?
+- id: lst-direct-080
+  kind: direct
+  question: true
+  audio: false
+  text: Does this include Northwind?
+- id: lst-direct-081
+  kind: direct
+  question: true
+  audio: false
+  text: Did the new pricing change its orders in the first quarter?
+- id: lst-direct-082
+  kind: direct
+  question: true
+  audio: false
+  text: Would it look different without the online channel?
+- id: lst-direct-083
+  kind: direct
+  question: true
+  audio: false
+  text: Should we worry about the big retail accounts?
+- id: lst-direct-084
+  kind: direct
+  question: true
+  audio: false
+  text: How confident are you about product K-400?
+- id: lst-direct-085
+  kind: direct
+  question: true
+  audio: false
+  text: Why did sales go up in January?
+- id: lst-direct-086
+  kind: direct
+  question: true
+  audio: false
+  text: How much of the change came from the South region?
+- id: lst-direct-087
+  kind: direct
+  question: true
+  audio: false
+  text: What happened with the wholesale customers in the holiday period?
+- id: lst-direct-088
+  kind: direct
+  question: true
+  audio: false
+  text: Is the South region the main reason for the fall?
+- id: lst-direct-089
+  kind: direct
+  question: true
+  audio: false
+  text: Are you sure it wasn't product K-400?
+- id: lst-direct-090
+  kind: direct
+  question: true
+  audio: false
+  text: Do you expect sales to recover after January?
+- id: lst-direct-091
+  kind: direct
+  question: true
+  audio: false
+  text: Does this include product K-400?
+- id: lst-direct-092
+  kind: direct
+  question: true
+  audio: false
+  text: Did the new pricing change its orders in last month?
+- id: lst-direct-093
+  kind: direct
+  question: true
+  audio: false
+  text: Can you show the numbers for Northwind?
+- id: lst-direct-094
+  kind: direct
+  question: true
+  audio: false
+  text: Could the go up just be noise?
+- id: lst-direct-095
+  kind: direct
+  question: true
+  audio: false
+  text: Will product K-400 come back next quarter?
+- id: lst-direct-096
+  kind: direct
+  question: true
+  audio: false
+  text: Would it look different without the South region?
+- id: lst-direct-097
+  kind: direct
+  question: true
+  audio: false
+  text: Should we worry about the South region?
+- id: lst-direct-098
+  kind: direct
+  question: true
+  audio: false
+  text: What share of revenue is the online channel?
+- id: lst-direct-099
+  kind: direct
+  question: true
+  audio: false
+  text: Why did the average order value fall in the holiday period?
+- id: lst-direct-100
+  kind: direct
+  question: true
+  audio: false
+  text: What happened with product K-400 in last month?
+- id: lst-direct-101
+  kind: direct
+  question: true
+  audio: false
+  text: Which customers drove the change in the holiday period?
+- id: lst-direct-102
+  kind: direct
+  question: true
+  audio: false
+  text: Is the new pricing the main reason for the drop?
+- id: lst-direct-103
+  kind: direct
+  question: true
+  audio: false
+  text: Was it the online channel that caused it?
+- id: lst-direct-104
+  kind: direct
+  question: true
+  audio: false
+  text: Wasn't the recover mostly the stock shortage?
+- id: lst-direct-105
+  kind: direct
+  question: true
+  audio: false
+  text: Isn't last month always weaker for the average order value?
+- id: lst-direct-106
+  kind: direct
+  question: true
+  audio: false
+  text: Are you sure it wasn't the wholesale customers?
+- id: lst-direct-107
+  kind: direct
+  question: true
+  audio: false
+  text: Do you expect revenue to recover after the first quarter?
+- id: lst-direct-108
+  kind: direct
+  question: true
+  audio: false
+  text: Does this include the wholesale customers?
+- id: lst-direct-109
+  kind: direct
+  question: true
+  audio: false
+  text: Did the South region change its orders in last month?
+- id: lst-direct-110
+  kind: direct
+  question: true
+  audio: false
+  text: Will the new pricing come back next quarter?
+- id: lst-direct-111
+  kind: direct
+  question: true
+  audio: false
+  text: Who decided on the new pricing in January?
+- id: lst-direct-112
+  kind: direct
+  question: true
+  audio: false
+  text: What share of the average order value is the big retail accounts?
+- id: lst-direct-113
+  kind: direct
+  question: true
+  audio: false
+  text: What happened with the wholesale customers in December?
+- id: lst-direct-114
+  kind: direct
+  question: true
+  audio: false
+  text: Is product K-400 the main reason for the go up?
+- id: lst-direct-115
+  kind: direct
+  question: true
+  audio: false
+  text: Wasn't the recover mostly the South region?
+- id: lst-direct-116
+  kind: direct
+  question: true
+  audio: false
+  text: Isn't the holiday period always weaker for the average order value?
+- id: lst-direct-117
+  kind: direct
+  question: true
+  audio: false
+  text: Do you expect sales to recover after the holiday period?
+- id: lst-direct-118
+  kind: direct
+  question: true
+  audio: false
+  text: Does this include the new pricing?
+- id: lst-direct-119
+  kind: direct
+  question: true
+  audio: false
+  text: What share of order volume is product K-400?
+- id: lst-direct-120
+  kind: direct
+  question: true
+  audio: false
+  text: Why did sales dip in the first quarter?
+- id: lst-indirect-001
+  kind: indirect
+  question: true
+  audio: true
+  text: I'd like to understand how much of that was the online channel
+- id: lst-indirect-002
+  kind: indirect
+  question: true
+  audio: true
+  text: I'm curious whether the online channel played a part in last month
+- id: lst-indirect-003
+  kind: indirect
+  question: true
+  audio: true
+  text: I was wondering if the online channel explains the go up
+- id: lst-indirect-004
+  kind: indirect
+  question: true
+  audio: true
+  text: Can you explain the role of the new pricing a bit more
+- id: lst-indirect-005
+  kind: indirect
+  question: true
+  audio: true
+  text: I'm not sure I follow how the online channel fits in
+- id: lst-indirect-006
+  kind: indirect
+  question: true
+  audio: true
+  text: I'd love to hear more about product K-400 in last month
+- id: lst-indirect-007
+  kind: indirect
+  question: true
+  audio: true
+  text: Help me understand why revenue moved in January
+- id: lst-indirect-008
+  kind: indirect
+  question: true
+  audio: true
+  text: Walk us through what the wholesale customers did in last month
+- id: lst-indirect-009
+  kind: indirect
+  question: true
+  audio: true
+  text: I'm trying to work out if the big retail accounts is a one-off
+- id: lst-indirect-010
+  kind: indirect
+  question: true
+  audio: true
+  text: Tell us a bit more about product K-400
+- id: lst-indirect-011
+  kind: indirect
+  question: true
+  audio: true
+  text: I'd like to understand how much of that was the big retail accounts
+- id: lst-indirect-012
+  kind: indirect
+  question: true
+  audio: true
+  text: I'm curious whether the online channel played a part in the first quarter
+- id: lst-indirect-013
+  kind: indirect
+  question: true
+  audio: true
+  text: I was wondering if the South region explains the change
+- id: lst-indirect-014
+  kind: indirect
+  question: true
+  audio: true
+  text: I'm not sure I follow how Northwind fits in
+- id: lst-indirect-015
+  kind: indirect
+  question: true
+  audio: true
+  text: I'd love to hear more about the wholesale customers in the first quarter
+- id: lst-indirect-016
+  kind: indirect
+  question: true
+  audio: false
+  text: Help me understand why revenue moved in last month
+- id: lst-indirect-017
+  kind: indirect
+  question: true
+  audio: false
+  text: Walk us through what the online channel did in December
+- id: lst-indirect-018
+  kind: indirect
+  question: true
+  audio: false
+  text: Tell us a bit more about the stock shortage
+- id: lst-indirect-019
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd like to understand how much of that was the new pricing
+- id: lst-indirect-020
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm curious whether the big retail accounts played a part in the first quarter
+- id: lst-indirect-021
+  kind: indirect
+  question: true
+  audio: false
+  text: I was wondering if the online channel explains the dip
+- id: lst-indirect-022
+  kind: indirect
+  question: true
+  audio: false
+  text: Can you explain the role of the South region a bit more
+- id: lst-indirect-023
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm not sure I follow how product K-400 fits in
+- id: lst-indirect-024
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd love to hear more about the stock shortage in last month
+- id: lst-indirect-025
+  kind: indirect
+  question: true
+  audio: false
+  text: Help me understand why sales moved in the first quarter
+- id: lst-indirect-026
+  kind: indirect
+  question: true
+  audio: false
+  text: Walk us through what Northwind did in December
+- id: lst-indirect-027
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm trying to work out if the new pricing is a one-off
+- id: lst-indirect-028
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm curious whether the new pricing played a part in the holiday period
+- id: lst-indirect-029
+  kind: indirect
+  question: true
+  audio: false
+  text: I was wondering if the big retail accounts explains the go up
+- id: lst-indirect-030
+  kind: indirect
+  question: true
+  audio: false
+  text: Can you explain the role of the wholesale customers a bit more
+- id: lst-indirect-031
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd love to hear more about the South region in the holiday period
+- id: lst-indirect-032
+  kind: indirect
+  question: true
+  audio: false
+  text: Help me understand why the average order value moved in the holiday period
+- id: lst-indirect-033
+  kind: indirect
+  question: true
+  audio: false
+  text: Walk us through what the new pricing did in last month
+- id: lst-indirect-034
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm trying to work out if the stock shortage is a one-off
+- id: lst-indirect-035
+  kind: indirect
+  question: true
+  audio: false
+  text: Tell us a bit more about the wholesale customers
+- id: lst-indirect-036
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd like to understand how much of that was the South region
+- id: lst-indirect-037
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm curious whether the wholesale customers played a part in last month
+- id: lst-indirect-038
+  kind: indirect
+  question: true
+  audio: false
+  text: I was wondering if the big retail accounts explains the dip
+- id: lst-indirect-039
+  kind: indirect
+  question: true
+  audio: false
+  text: Can you explain the role of the online channel a bit more
+- id: lst-indirect-040
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd love to hear more about product K-400 in the holiday period
+- id: lst-indirect-041
+  kind: indirect
+  question: true
+  audio: false
+  text: Help me understand why sales moved in January
+- id: lst-indirect-042
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm trying to work out if Northwind is a one-off
+- id: lst-indirect-043
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd like to understand how much of that was the stock shortage
+- id: lst-indirect-044
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm curious whether product K-400 played a part in the first quarter
+- id: lst-indirect-045
+  kind: indirect
+  question: true
+  audio: false
+  text: I was wondering if the new pricing explains the drop
+- id: lst-indirect-046
+  kind: indirect
+  question: true
+  audio: false
+  text: Can you explain the role of product K-400 a bit more
+- id: lst-indirect-047
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm not sure I follow how the South region fits in
+- id: lst-indirect-048
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd love to hear more about the online channel in January
+- id: lst-indirect-049
+  kind: indirect
+  question: true
+  audio: false
+  text: Help me understand why revenue moved in the first quarter
+- id: lst-indirect-050
+  kind: indirect
+  question: true
+  audio: false
+  text: Walk us through what the South region did in the first quarter
+- id: lst-indirect-051
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm trying to work out if the online channel is a one-off
+- id: lst-indirect-052
+  kind: indirect
+  question: true
+  audio: false
+  text: Tell us a bit more about Northwind
+- id: lst-indirect-053
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd like to understand how much of that was Northwind
+- id: lst-indirect-054
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm curious whether the wholesale customers played a part in January
+- id: lst-indirect-055
+  kind: indirect
+  question: true
+  audio: false
+  text: I was wondering if the wholesale customers explains the drop
+- id: lst-indirect-056
+  kind: indirect
+  question: true
+  audio: false
+  text: Can you explain the role of Northwind a bit more
+- id: lst-indirect-057
+  kind: indirect
+  question: true
+  audio: false
+  text: I'd love to hear more about Northwind in December
+- id: lst-indirect-058
+  kind: indirect
+  question: true
+  audio: false
+  text: Help me understand why order volume moved in last month
+- id: lst-indirect-059
+  kind: indirect
+  question: true
+  audio: false
+  text: Walk us through what Northwind did in last month
+- id: lst-indirect-060
+  kind: indirect
+  question: true
+  audio: false
+  text: I'm trying to work out if the South region is a one-off
+- id: lst-tag-001
+  kind: tag
+  question: true
+  audio: true
+  text: That was mostly the online channel, right?
+- id: lst-tag-002
+  kind: tag
+  question: true
+  audio: true
+  text: So the new pricing explains most of it, correct?
+- id: lst-tag-003
+  kind: tag
+  question: true
+  audio: true
+  text: Last month is usually slower anyway, isn't it?
+- id: lst-tag-004
+  kind: tag
+  question: true
+  audio: true
+  text: The dip started with the South region, wasn't it?
+- id: lst-tag-005
+  kind: tag
+  question: true
+  audio: true
+  text: And the online channel made the difference, didn't it?
+- id: lst-tag-006
+  kind: tag
+  question: true
+  audio: true
+  text: It's really about product K-400, don't you think?
+- id: lst-tag-007
+  kind: tag
+  question: true
+  audio: true
+  text: That was mostly Northwind, right?
+- id: lst-tag-008
+  kind: tag
+  question: true
+  audio: true
+  text: So the stock shortage explains most of it, correct?
+- id: lst-tag-009
+  kind: tag
+  question: true
+  audio: true
+  text: The holiday period is usually slower anyway, isn't it?
+- id: lst-tag-010
+  kind: tag
+  question: true
+  audio: true
+  text: The fall started with the online channel, wasn't it?
+- id: lst-tag-011
+  kind: tag
+  question: true
+  audio: true
+  text: And the wholesale customers made the difference, didn't it?
+- id: lst-tag-012
+  kind: tag
+  question: true
+  audio: true
+  text: It's really about Northwind, don't you think?
+- id: lst-tag-013
+  kind: tag
+  question: true
+  audio: true
+  text: That was mostly the big retail accounts, right?
+- id: lst-tag-014
+  kind: tag
+  question: true
+  audio: true
+  text: So the big retail accounts explains most of it, correct?
+- id: lst-tag-015
+  kind: tag
+  question: true
+  audio: true
+  text: January is usually slower anyway, isn't it?
+- id: lst-tag-016
+  kind: tag
+  question: true
+  audio: false
+  text: The drop started with the wholesale customers, wasn't it?
+- id: lst-tag-017
+  kind: tag
+  question: true
+  audio: false
+  text: And Northwind made the difference, didn't it?
+- id: lst-tag-018
+  kind: tag
+  question: true
+  audio: false
+  text: It's really about the stock shortage, don't you think?
+- id: lst-tag-019
+  kind: tag
+  question: true
+  audio: false
+  text: That was mostly the South region, right?
+- id: lst-tag-020
+  kind: tag
+  question: true
+  audio: false
+  text: The first quarter is usually slower anyway, isn't it?
+- id: lst-tag-021
+  kind: tag
+  question: true
+  audio: false
+  text: The dip started with the big retail accounts, wasn't it?
+- id: lst-tag-022
+  kind: tag
+  question: true
+  audio: false
+  text: That was mostly the stock shortage, right?
+- id: lst-tag-023
+  kind: tag
+  question: true
+  audio: false
+  text: So the South region explains most of it, correct?
+- id: lst-tag-024
+  kind: tag
+  question: true
+  audio: false
+  text: The recover started with the wholesale customers, wasn't it?
+- id: lst-tag-025
+  kind: tag
+  question: true
+  audio: false
+  text: And the new pricing made the difference, didn't it?
+- id: lst-tag-026
+  kind: tag
+  question: true
+  audio: false
+  text: It's really about the wholesale customers, don't you think?
+- id: lst-tag-027
+  kind: tag
+  question: true
+  audio: false
+  text: That was mostly product K-400, right?
+- id: lst-tag-028
+  kind: tag
+  question: true
+  audio: false
+  text: The recover started with the new pricing, wasn't it?
+- id: lst-tag-029
+  kind: tag
+  question: true
+  audio: false
+  text: It's really about the new pricing, don't you think?
+- id: lst-tag-030
+  kind: tag
+  question: true
+  audio: false
+  text: The drop started with the online channel, wasn't it?
+- id: lst-tag-031
+  kind: tag
+  question: true
+  audio: false
+  text: And the stock shortage made the difference, didn't it?
+- id: lst-tag-032
+  kind: tag
+  question: true
+  audio: false
+  text: It's really about the online channel, don't you think?
+- id: lst-tag-033
+  kind: tag
+  question: true
+  audio: false
+  text: The go up started with the online channel, wasn't it?
+- id: lst-tag-034
+  kind: tag
+  question: true
+  audio: false
+  text: And the South region made the difference, didn't it?
+- id: lst-tag-035
+  kind: tag
+  question: true
+  audio: false
+  text: It's really about the big retail accounts, don't you think?
+- id: lst-tag-036
+  kind: tag
+  question: true
+  audio: false
+  text: So product K-400 explains most of it, correct?
+- id: lst-tag-037
+  kind: tag
+  question: true
+  audio: false
+  text: The recover started with the South region, wasn't it?
+- id: lst-tag-038
+  kind: tag
+  question: true
+  audio: false
+  text: It's really about the South region, don't you think?
+- id: lst-tag-039
+  kind: tag
+  question: true
+  audio: false
+  text: So Northwind explains most of it, correct?
+- id: lst-tag-040
+  kind: tag
+  question: true
+  audio: false
+  text: December is usually slower anyway, isn't it?
+- id: lst-tag-041
+  kind: tag
+  question: true
+  audio: false
+  text: The go up started with the South region, wasn't it?
+- id: lst-tag-042
+  kind: tag
+  question: true
+  audio: false
+  text: And product K-400 made the difference, didn't it?
+- id: lst-tag-043
+  kind: tag
+  question: true
+  audio: false
+  text: So the wholesale customers explains most of it, correct?
+- id: lst-tag-044
+  kind: tag
+  question: true
+  audio: false
+  text: The go up started with the stock shortage, wasn't it?
+- id: lst-tag-045
+  kind: tag
+  question: true
+  audio: false
+  text: The dip started with the new pricing, wasn't it?
+- id: lst-tag-046
+  kind: tag
+  question: true
+  audio: false
+  text: That was mostly the new pricing, right?
+- id: lst-tag-047
+  kind: tag
+  question: true
+  audio: false
+  text: The change started with the wholesale customers, wasn't it?
+- id: lst-tag-048
+  kind: tag
+  question: true
+  audio: false
+  text: The drop started with the South region, wasn't it?
+- id: lst-tag-049
+  kind: tag
+  question: true
+  audio: false
+  text: The fall started with the wholesale customers, wasn't it?
+- id: lst-tag-050
+  kind: tag
+  question: true
+  audio: false
+  text: That was mostly the wholesale customers, right?
+- id: lst-tag-051
+  kind: tag
+  question: true
+  audio: false
+  text: The change started with the big retail accounts, wasn't it?
+- id: lst-tag-052
+  kind: tag
+  question: true
+  audio: false
+  text: The drop started with the new pricing, wasn't it?
+- id: lst-tag-053
+  kind: tag
+  question: true
+  audio: false
+  text: The recover started with the online channel, wasn't it?
+- id: lst-tag-054
+  kind: tag
+  question: true
+  audio: false
+  text: The dip started with the online channel, wasn't it?
+- id: lst-tag-055
+  kind: tag
+  question: true
+  audio: false
+  text: The drop started with the stock shortage, wasn't it?
+- id: lst-tag-056
+  kind: tag
+  question: true
+  audio: false
+  text: The change started with the stock shortage, wasn't it?
+- id: lst-tag-057
+  kind: tag
+  question: true
+  audio: false
+  text: The drop started with product K-400, wasn't it?
+- id: lst-tag-058
+  kind: tag
+  question: true
+  audio: false
+  text: The fall started with the stock shortage, wasn't it?
+- id: lst-tag-059
+  kind: tag
+  question: true
+  audio: false
+  text: And the big retail accounts made the difference, didn't it?
+- id: lst-tag-060
+  kind: tag
+  question: true
+  audio: false
+  text: The fall started with product K-400, wasn't it?
+- id: lst-rhetorical-001
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So why did sales fall? Mostly because of the online channel.
+- id: lst-rhetorical-002
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Now, what changed in the first quarter? Two things.
+- id: lst-rhetorical-003
+  kind: rhetorical
+  question: false
+  audio: true
+  text: And what does that mean for us? It means we watch Northwind closely.
+- id: lst-rhetorical-004
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So is this just noise? The numbers say no.
+- id: lst-rhetorical-005
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Why does the big retail accounts matter here? Because it is a large share of revenue.
+- id: lst-rhetorical-006
+  kind: rhetorical
+  question: false
+  audio: true
+  text: What can we take from this? That product K-400 drives the result.
+- id: lst-rhetorical-007
+  kind: rhetorical
+  question: false
+  audio: true
+  text: How big was the change? Let me show you.
+- id: lst-rhetorical-008
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So where did the recover come from? Let's look at Northwind.
+- id: lst-rhetorical-009
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Could it be seasonal? We checked, and it isn't.
+- id: lst-rhetorical-010
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Was it the big retail accounts? Partly, as the next slide shows.
+- id: lst-rhetorical-011
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Which brings us to product K-400.
+- id: lst-rhetorical-012
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Okay, so what's next? The plan for last month.
+- id: lst-rhetorical-013
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So why did revenue dip? Mostly because of the big retail accounts.
+- id: lst-rhetorical-014
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Now, what changed in the holiday period? Two things.
+- id: lst-rhetorical-015
+  kind: rhetorical
+  question: false
+  audio: true
+  text: And what does that mean for us? It means we watch the South region closely.
+- id: lst-rhetorical-016
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Why does the new pricing matter here? Because it is a large share of the average order value.
+- id: lst-rhetorical-017
+  kind: rhetorical
+  question: false
+  audio: true
+  text: What can we take from this? That the new pricing drives the result.
+- id: lst-rhetorical-018
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So where did the change come from? Let's look at the big retail accounts.
+- id: lst-rhetorical-019
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Was it the South region? Partly, as the next slide shows.
+- id: lst-rhetorical-020
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Which brings us to the big retail accounts.
+- id: lst-rhetorical-021
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Okay, so what's next? The plan for December.
+- id: lst-rhetorical-022
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So why did the average order value recover? Mostly because of product K-400.
+- id: lst-rhetorical-023
+  kind: rhetorical
+  question: false
+  audio: true
+  text: And what does that mean for us? It means we watch product K-400 closely.
+- id: lst-rhetorical-024
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Why does the stock shortage matter here? Because it is a large share of order volume.
+- id: lst-rhetorical-025
+  kind: rhetorical
+  question: false
+  audio: true
+  text: What can we take from this? That Northwind drives the result.
+- id: lst-rhetorical-026
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So where did the fall come from? Let's look at the big retail accounts.
+- id: lst-rhetorical-027
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Was it Northwind? Partly, as the next slide shows.
+- id: lst-rhetorical-028
+  kind: rhetorical
+  question: false
+  audio: true
+  text: So why did the average order value recover? Mostly because of the big retail accounts.
+- id: lst-rhetorical-029
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Now, what changed in December? Two things.
+- id: lst-rhetorical-030
+  kind: rhetorical
+  question: false
+  audio: true
+  text: Why does the new pricing matter here? Because it is a large share of sales.
+- id: lst-rhetorical-031
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the recover come from? Let's look at the stock shortage.
+- id: lst-rhetorical-032
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Was it the wholesale customers? Partly, as the next slide shows.
+- id: lst-rhetorical-033
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Which brings us to Northwind.
+- id: lst-rhetorical-034
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Okay, so what's next? The plan for the first quarter.
+- id: lst-rhetorical-035
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue dip? Mostly because of the online channel.
+- id: lst-rhetorical-036
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Now, what changed in January? Two things.
+- id: lst-rhetorical-037
+  kind: rhetorical
+  question: false
+  audio: false
+  text: And what does that mean for us? It means we watch the wholesale customers closely.
+- id: lst-rhetorical-038
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the new pricing matter here? Because it is a large share of order volume.
+- id: lst-rhetorical-039
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the drop come from? Let's look at Northwind.
+- id: lst-rhetorical-040
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Which brings us to the new pricing.
+- id: lst-rhetorical-041
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Okay, so what's next? The plan for January.
+- id: lst-rhetorical-042
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did sales fall? Mostly because of the wholesale customers.
+- id: lst-rhetorical-043
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does product K-400 matter here? Because it is a large share of sales.
+- id: lst-rhetorical-044
+  kind: rhetorical
+  question: false
+  audio: false
+  text: What can we take from this? That the stock shortage drives the result.
+- id: lst-rhetorical-045
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the dip come from? Let's look at the wholesale customers.
+- id: lst-rhetorical-046
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Was it the new pricing? Partly, as the next slide shows.
+- id: lst-rhetorical-047
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did sales go up? Mostly because of the big retail accounts.
+- id: lst-rhetorical-048
+  kind: rhetorical
+  question: false
+  audio: false
+  text: And what does that mean for us? It means we watch the big retail accounts closely.
+- id: lst-rhetorical-049
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the new pricing matter here? Because it is a large share of revenue.
+- id: lst-rhetorical-050
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Was it product K-400? Partly, as the next slide shows.
+- id: lst-rhetorical-051
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Which brings us to the South region.
+- id: lst-rhetorical-052
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did the average order value fall? Mostly because of the wholesale customers.
+- id: lst-rhetorical-053
+  kind: rhetorical
+  question: false
+  audio: false
+  text: And what does that mean for us? It means we watch the online channel closely.
+- id: lst-rhetorical-054
+  kind: rhetorical
+  question: false
+  audio: false
+  text: What can we take from this? That the wholesale customers drives the result.
+- id: lst-rhetorical-055
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the drop come from? Let's look at the stock shortage.
+- id: lst-rhetorical-056
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did sales drop? Mostly because of product K-400.
+- id: lst-rhetorical-057
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the stock shortage matter here? Because it is a large share of sales.
+- id: lst-rhetorical-058
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the drop come from? Let's look at the wholesale customers.
+- id: lst-rhetorical-059
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Which brings us to the wholesale customers.
+- id: lst-rhetorical-060
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did the average order value change? Mostly because of the stock shortage.
+- id: lst-rhetorical-061
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the stock shortage matter here? Because it is a large share of the average order value.
+- id: lst-rhetorical-062
+  kind: rhetorical
+  question: false
+  audio: false
+  text: What can we take from this? That the big retail accounts drives the result.
+- id: lst-rhetorical-063
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did the average order value change? Mostly because of the online channel.
+- id: lst-rhetorical-064
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the South region matter here? Because it is a large share of revenue.
+- id: lst-rhetorical-065
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the fall come from? Let's look at Northwind.
+- id: lst-rhetorical-066
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Which brings us to the online channel.
+- id: lst-rhetorical-067
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue change? Mostly because of the online channel.
+- id: lst-rhetorical-068
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the wholesale customers matter here? Because it is a large share of order volume.
+- id: lst-rhetorical-069
+  kind: rhetorical
+  question: false
+  audio: false
+  text: What can we take from this? That the South region drives the result.
+- id: lst-rhetorical-070
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the dip come from? Let's look at Northwind.
+- id: lst-rhetorical-071
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did sales dip? Mostly because of the big retail accounts.
+- id: lst-rhetorical-072
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Now, what changed in last month? Two things.
+- id: lst-rhetorical-073
+  kind: rhetorical
+  question: false
+  audio: false
+  text: And what does that mean for us? It means we watch the new pricing closely.
+- id: lst-rhetorical-074
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the big retail accounts matter here? Because it is a large share of sales.
+- id: lst-rhetorical-075
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the recover come from? Let's look at the new pricing.
+- id: lst-rhetorical-076
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Which brings us to the stock shortage.
+- id: lst-rhetorical-077
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did order volume drop? Mostly because of the South region.
+- id: lst-rhetorical-078
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the online channel matter here? Because it is a large share of order volume.
+- id: lst-rhetorical-079
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did order volume fall? Mostly because of the online channel.
+- id: lst-rhetorical-080
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does product K-400 matter here? Because it is a large share of revenue.
+- id: lst-rhetorical-081
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the recover come from? Let's look at the wholesale customers.
+- id: lst-rhetorical-082
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did the average order value recover? Mostly because of the wholesale customers.
+- id: lst-rhetorical-083
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the go up come from? Let's look at product K-400.
+- id: lst-rhetorical-084
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue drop? Mostly because of product K-400.
+- id: lst-rhetorical-085
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did the average order value fall? Mostly because of the big retail accounts.
+- id: lst-rhetorical-086
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the recover come from? Let's look at product K-400.
+- id: lst-rhetorical-087
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Was it the online channel? Partly, as the next slide shows.
+- id: lst-rhetorical-088
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did order volume go up? Mostly because of the South region.
+- id: lst-rhetorical-089
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue go up? Mostly because of the South region.
+- id: lst-rhetorical-090
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the go up come from? Let's look at Northwind.
+- id: lst-rhetorical-091
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did order volume fall? Mostly because of the new pricing.
+- id: lst-rhetorical-092
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the fall come from? Let's look at the stock shortage.
+- id: lst-rhetorical-093
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue fall? Mostly because of the online channel.
+- id: lst-rhetorical-094
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does product K-400 matter here? Because it is a large share of order volume.
+- id: lst-rhetorical-095
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the change come from? Let's look at the South region.
+- id: lst-rhetorical-096
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did order volume fall? Mostly because of the stock shortage.
+- id: lst-rhetorical-097
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the South region matter here? Because it is a large share of the average order value.
+- id: lst-rhetorical-098
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the change come from? Let's look at the stock shortage.
+- id: lst-rhetorical-099
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did order volume change? Mostly because of the online channel.
+- id: lst-rhetorical-100
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the dip come from? Let's look at the stock shortage.
+- id: lst-rhetorical-101
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did order volume dip? Mostly because of Northwind.
+- id: lst-rhetorical-102
+  kind: rhetorical
+  question: false
+  audio: false
+  text: What can we take from this? That the online channel drives the result.
+- id: lst-rhetorical-103
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the go up come from? Let's look at the new pricing.
+- id: lst-rhetorical-104
+  kind: rhetorical
+  question: false
+  audio: false
+  text: And what does that mean for us? It means we watch the stock shortage closely.
+- id: lst-rhetorical-105
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the go up come from? Let's look at the big retail accounts.
+- id: lst-rhetorical-106
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Okay, so what's next? The plan for the holiday period.
+- id: lst-rhetorical-107
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did sales go up? Mostly because of the new pricing.
+- id: lst-rhetorical-108
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the big retail accounts matter here? Because it is a large share of the average order value.
+- id: lst-rhetorical-109
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did sales go up? Mostly because of product K-400.
+- id: lst-rhetorical-110
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did the average order value fall? Mostly because of the South region.
+- id: lst-rhetorical-111
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does Northwind matter here? Because it is a large share of sales.
+- id: lst-rhetorical-112
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the fall come from? Let's look at the South region.
+- id: lst-rhetorical-113
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did sales change? Mostly because of the big retail accounts.
+- id: lst-rhetorical-114
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the dip come from? Let's look at product K-400.
+- id: lst-rhetorical-115
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue fall? Mostly because of Northwind.
+- id: lst-rhetorical-116
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue recover? Mostly because of the stock shortage.
+- id: lst-rhetorical-117
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the online channel matter here? Because it is a large share of revenue.
+- id: lst-rhetorical-118
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So where did the change come from? Let's look at the wholesale customers.
+- id: lst-rhetorical-119
+  kind: rhetorical
+  question: false
+  audio: false
+  text: So why did revenue go up? Mostly because of the stock shortage.
+- id: lst-rhetorical-120
+  kind: rhetorical
+  question: false
+  audio: false
+  text: Why does the wholesale customers matter here? Because it is a large share of the average order value.
+- id: lst-statement-001
+  kind: statement
+  question: false
+  audio: true
+  text: What we saw was a recover in order volume during last month.
+- id: lst-statement-002
+  kind: statement
+  question: false
+  audio: true
+  text: How we got there is mostly Northwind.
+- id: lst-statement-003
+  kind: statement
+  question: false
+  audio: true
+  text: Why it matters is that the stock shortage is a big account.
+- id: lst-statement-004
+  kind: statement
+  question: false
+  audio: true
+  text: That is why we looked at Northwind first.
+- id: lst-statement-005
+  kind: statement
+  question: false
+  audio: true
+  text: Which is what the chart for January shows.
+- id: lst-statement-006
+  kind: statement
+  question: false
+  audio: true
+  text: When the online channel slowed down, the average order value followed.
+- id: lst-statement-007
+  kind: statement
+  question: false
+  audio: true
+  text: Where it came from is clear in the breakdown.
+- id: lst-statement-008
+  kind: statement
+  question: false
+  audio: true
+  text: Whatever the cause, revenue is back on track.
+- id: lst-statement-009
+  kind: statement
+  question: false
+  audio: true
+  text: Who you ask changes the story a little.
+- id: lst-statement-010
+  kind: statement
+  question: false
+  audio: true
+  text: This is how the South region compares with December.
+- id: lst-statement-011
+  kind: statement
+  question: false
+  audio: true
+  text: We asked why sales moved, and the answer was the wholesale customers.
+- id: lst-statement-012
+  kind: statement
+  question: false
+  audio: true
+  text: Here is what happened in the holiday period.
+- id: lst-statement-013
+  kind: statement
+  question: false
+  audio: true
+  text: What we saw was a drop in revenue during the first quarter.
+- id: lst-statement-014
+  kind: statement
+  question: false
+  audio: true
+  text: How we got there is mostly the online channel.
+- id: lst-statement-015
+  kind: statement
+  question: false
+  audio: true
+  text: Why it matters is that Northwind is a big account.
+- id: lst-statement-016
+  kind: statement
+  question: false
+  audio: true
+  text: That is why we looked at the wholesale customers first.
+- id: lst-statement-017
+  kind: statement
+  question: false
+  audio: true
+  text: When the new pricing slowed down, the average order value followed.
+- id: lst-statement-018
+  kind: statement
+  question: false
+  audio: true
+  text: Whatever the cause, the average order value is back on track.
+- id: lst-statement-019
+  kind: statement
+  question: false
+  audio: true
+  text: This is how the big retail accounts compares with December.
+- id: lst-statement-020
+  kind: statement
+  question: false
+  audio: true
+  text: We asked why order volume moved, and the answer was the big retail accounts.
+- id: lst-statement-021
+  kind: statement
+  question: false
+  audio: true
+  text: Here is what happened in December.
+- id: lst-statement-022
+  kind: statement
+  question: false
+  audio: true
+  text: What we saw was a change in sales during January.
+- id: lst-statement-023
+  kind: statement
+  question: false
+  audio: true
+  text: How we got there is mostly the new pricing.
+- id: lst-statement-024
+  kind: statement
+  question: false
+  audio: true
+  text: That is why we looked at the online channel first.
+- id: lst-statement-025
+  kind: statement
+  question: false
+  audio: true
+  text: Which is what the chart for the first quarter shows.
+- id: lst-statement-026
+  kind: statement
+  question: false
+  audio: true
+  text: When product K-400 slowed down, sales followed.
+- id: lst-statement-027
+  kind: statement
+  question: false
+  audio: true
+  text: This is how the online channel compares with the first quarter.
+- id: lst-statement-028
+  kind: statement
+  question: false
+  audio: true
+  text: We asked why revenue moved, and the answer was the stock shortage.
+- id: lst-statement-029
+  kind: statement
+  question: false
+  audio: true
+  text: Here is what happened in January.
+- id: lst-statement-030
+  kind: statement
+  question: false
+  audio: true
+  text: What we saw was a go up in order volume during January.
+- id: lst-statement-031
+  kind: statement
+  question: false
+  audio: false
+  text: How we got there is mostly product K-400.
+- id: lst-statement-032
+  kind: statement
+  question: false
+  audio: false
+  text: Why it matters is that the new pricing is a big account.
+- id: lst-statement-033
+  kind: statement
+  question: false
+  audio: false
+  text: That is why we looked at the stock shortage first.
+- id: lst-statement-034
+  kind: statement
+  question: false
+  audio: false
+  text: When the new pricing slowed down, sales followed.
+- id: lst-statement-035
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the new pricing compares with January.
+- id: lst-statement-036
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why sales moved, and the answer was the new pricing.
+- id: lst-statement-037
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a go up in the average order value during the holiday period.
+- id: lst-statement-038
+  kind: statement
+  question: false
+  audio: false
+  text: How we got there is mostly the stock shortage.
+- id: lst-statement-039
+  kind: statement
+  question: false
+  audio: false
+  text: Why it matters is that the big retail accounts is a big account.
+- id: lst-statement-040
+  kind: statement
+  question: false
+  audio: false
+  text: Which is what the chart for December shows.
+- id: lst-statement-041
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why order volume moved, and the answer was the wholesale customers.
+- id: lst-statement-042
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a dip in order volume during the first quarter.
+- id: lst-statement-043
+  kind: statement
+  question: false
+  audio: false
+  text: Why it matters is that the online channel is a big account.
+- id: lst-statement-044
+  kind: statement
+  question: false
+  audio: false
+  text: When the South region slowed down, order volume followed.
+- id: lst-statement-045
+  kind: statement
+  question: false
+  audio: false
+  text: Whatever the cause, order volume is back on track.
+- id: lst-statement-046
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the online channel compares with January.
+- id: lst-statement-047
+  kind: statement
+  question: false
+  audio: false
+  text: Here is what happened in the first quarter.
+- id: lst-statement-048
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a go up in the average order value during last month.
+- id: lst-statement-049
+  kind: statement
+  question: false
+  audio: false
+  text: Why it matters is that product K-400 is a big account.
+- id: lst-statement-050
+  kind: statement
+  question: false
+  audio: false
+  text: Which is what the chart for last month shows.
+- id: lst-statement-051
+  kind: statement
+  question: false
+  audio: false
+  text: When the wholesale customers slowed down, the average order value followed.
+- id: lst-statement-052
+  kind: statement
+  question: false
+  audio: false
+  text: Whatever the cause, sales is back on track.
+- id: lst-statement-053
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the stock shortage compares with last month.
+- id: lst-statement-054
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why the average order value moved, and the answer was Northwind.
+- id: lst-statement-055
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a go up in sales during the first quarter.
+- id: lst-statement-056
+  kind: statement
+  question: false
+  audio: false
+  text: Why it matters is that the South region is a big account.
+- id: lst-statement-057
+  kind: statement
+  question: false
+  audio: false
+  text: When product K-400 slowed down, revenue followed.
+- id: lst-statement-058
+  kind: statement
+  question: false
+  audio: false
+  text: This is how Northwind compares with January.
+- id: lst-statement-059
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why revenue moved, and the answer was the big retail accounts.
+- id: lst-statement-060
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a go up in the average order value during January.
+- id: lst-statement-061
+  kind: statement
+  question: false
+  audio: false
+  text: That is why we looked at the new pricing first.
+- id: lst-statement-062
+  kind: statement
+  question: false
+  audio: false
+  text: When product K-400 slowed down, order volume followed.
+- id: lst-statement-063
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the stock shortage compares with the first quarter.
+- id: lst-statement-064
+  kind: statement
+  question: false
+  audio: false
+  text: Here is what happened in last month.
+- id: lst-statement-065
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a dip in order volume during December.
+- id: lst-statement-066
+  kind: statement
+  question: false
+  audio: false
+  text: When the stock shortage slowed down, order volume followed.
+- id: lst-statement-067
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why the average order value moved, and the answer was the stock shortage.
+- id: lst-statement-068
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a go up in order volume during December.
+- id: lst-statement-069
+  kind: statement
+  question: false
+  audio: false
+  text: Which is what the chart for the holiday period shows.
+- id: lst-statement-070
+  kind: statement
+  question: false
+  audio: false
+  text: This is how Northwind compares with December.
+- id: lst-statement-071
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why sales moved, and the answer was the South region.
+- id: lst-statement-072
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a change in revenue during the holiday period.
+- id: lst-statement-073
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the South region compares with last month.
+- id: lst-statement-074
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why sales moved, and the answer was the big retail accounts.
+- id: lst-statement-075
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a dip in the average order value during January.
+- id: lst-statement-076
+  kind: statement
+  question: false
+  audio: false
+  text: That is why we looked at product K-400 first.
+- id: lst-statement-077
+  kind: statement
+  question: false
+  audio: false
+  text: When the big retail accounts slowed down, order volume followed.
+- id: lst-statement-078
+  kind: statement
+  question: false
+  audio: false
+  text: This is how product K-400 compares with the holiday period.
+- id: lst-statement-079
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why sales moved, and the answer was Northwind.
+- id: lst-statement-080
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a go up in order volume during the first quarter.
+- id: lst-statement-081
+  kind: statement
+  question: false
+  audio: false
+  text: That is why we looked at the South region first.
+- id: lst-statement-082
+  kind: statement
+  question: false
+  audio: false
+  text: When the new pricing slowed down, order volume followed.
+- id: lst-statement-083
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why revenue moved, and the answer was the wholesale customers.
+- id: lst-statement-084
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a fall in sales during January.
+- id: lst-statement-085
+  kind: statement
+  question: false
+  audio: false
+  text: How we got there is mostly the South region.
+- id: lst-statement-086
+  kind: statement
+  question: false
+  audio: false
+  text: This is how product K-400 compares with last month.
+- id: lst-statement-087
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why order volume moved, and the answer was Northwind.
+- id: lst-statement-088
+  kind: statement
+  question: false
+  audio: false
+  text: When the online channel slowed down, sales followed.
+- id: lst-statement-089
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a fall in order volume during January.
+- id: lst-statement-090
+  kind: statement
+  question: false
+  audio: false
+  text: When the South region slowed down, the average order value followed.
+- id: lst-statement-091
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the wholesale customers compares with the first quarter.
+- id: lst-statement-092
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why the average order value moved, and the answer was the South region.
+- id: lst-statement-093
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a recover in revenue during the holiday period.
+- id: lst-statement-094
+  kind: statement
+  question: false
+  audio: false
+  text: Why it matters is that the wholesale customers is a big account.
+- id: lst-statement-095
+  kind: statement
+  question: false
+  audio: false
+  text: That is why we looked at the big retail accounts first.
+- id: lst-statement-096
+  kind: statement
+  question: false
+  audio: false
+  text: When the South region slowed down, sales followed.
+- id: lst-statement-097
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the online channel compares with December.
+- id: lst-statement-098
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why the average order value moved, and the answer was the big retail accounts.
+- id: lst-statement-099
+  kind: statement
+  question: false
+  audio: false
+  text: How we got there is mostly the big retail accounts.
+- id: lst-statement-100
+  kind: statement
+  question: false
+  audio: false
+  text: When the big retail accounts slowed down, the average order value followed.
+- id: lst-statement-101
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the stock shortage compares with the holiday period.
+- id: lst-statement-102
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a dip in sales during the holiday period.
+- id: lst-statement-103
+  kind: statement
+  question: false
+  audio: false
+  text: When the online channel slowed down, revenue followed.
+- id: lst-statement-104
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why the average order value moved, and the answer was the new pricing.
+- id: lst-statement-105
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a dip in the average order value during last month.
+- id: lst-statement-106
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the South region compares with the first quarter.
+- id: lst-statement-107
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why the average order value moved, and the answer was product K-400.
+- id: lst-statement-108
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a recover in the average order value during last month.
+- id: lst-statement-109
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the new pricing compares with last month.
+- id: lst-statement-110
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why order volume moved, and the answer was the stock shortage.
+- id: lst-statement-111
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a recover in the average order value during the first quarter.
+- id: lst-statement-112
+  kind: statement
+  question: false
+  audio: false
+  text: When the stock shortage slowed down, sales followed.
+- id: lst-statement-113
+  kind: statement
+  question: false
+  audio: false
+  text: This is how Northwind compares with last month.
+- id: lst-statement-114
+  kind: statement
+  question: false
+  audio: false
+  text: We asked why sales moved, and the answer was product K-400.
+- id: lst-statement-115
+  kind: statement
+  question: false
+  audio: false
+  text: This is how Northwind compares with the first quarter.
+- id: lst-statement-116
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a drop in the average order value during the holiday period.
+- id: lst-statement-117
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the stock shortage compares with December.
+- id: lst-statement-118
+  kind: statement
+  question: false
+  audio: false
+  text: This is how the wholesale customers compares with last month.
+- id: lst-statement-119
+  kind: statement
+  question: false
+  audio: false
+  text: What we saw was a go up in sales during the holiday period.
+- id: lst-statement-120
+  kind: statement
+  question: false
+  audio: false
+  text: When the wholesale customers slowed down, revenue followed.

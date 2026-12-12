@@ -40,6 +40,8 @@ from kestrel.tracing import Tracer
 
 PARKING = "parking.jsonl"
 SUMMARY = "summary.md"
+TRANSCRIPT = "transcript.txt"  # stage 3, only with --keep-transcript (design 8.2.2)
+SPOKEN = "spoken question"  # what stands for a spoken question's text when it isn't kept
 _STOP_WORDS = (
     "a an the is it this that was were be been are of in on at to for from by with and or so just did do does what "
     "which who why how much many than then there their our we you i me my about"
@@ -129,6 +131,7 @@ class Shown:
     label: str | None
     source: str  # prepared | live | parked
     reason: str = ""
+    spoken: bool = False
 
 
 @dataclass
@@ -149,19 +152,28 @@ class LiveSession:
         self.store = EvidenceStore(self.data_folder, "L")  # one per session: L-E ids never repeat
         self.registry = build_registry(self.store, Path(self.sheet["brief"]["folder"]))
 
+    def prepared(self, question: str) -> cards.Card | None:
+        """The prepared card the matcher picks (code, no model), showing the question it was prepared for; or None."""
+        m = match(question, self.cards, self.values)
+        if m.index is None:
+            return None
+        card = cards.Card.from_json(self.cards[m.index].to_json())
+        card.prepared_for, card.question = card.question, question
+        return card
+
     def ask(self, question: str) -> cards.Card:
         question = question.strip()[:500]
-        m = match(question, self.cards, self.values)
-        if m.index is not None:
-            card = cards.Card.from_json(self.cards[m.index].to_json())
-            card.prepared_for, card.question = card.question, question
+        card = self.prepared(question)
+        if card is not None:
             self._record(card, "prepared")
             return card
         card = self.live(question)
         self._record(card, "live" if card.status != cards.PARKED else "parked")
         return card
 
-    def live(self, question: str) -> cards.Card:
+    def live(self, question: str, reason: str = "question", tracer: Tracer | None = None) -> cards.Card:
+        """One bounded live run. reason is the session's taint source: question (typed) or speech (stage 3, after
+        your tap); tracer replaces the session's for that run (spoken text: length and hash only, design 8.2.2)."""
         b = self.sheet["brief"]
         pack = "\n".join(f"{e.id}: {e.tool}({json.dumps(e.args, sort_keys=True)})" for e in self.pack.values())
         prompt = (
@@ -169,7 +181,7 @@ class LiveSession:
             f"{b['period_b']}. Prepared evidence you may cite by id:\n{pack}\n\nThe question:\n"
             f"{wrap('question', question)}"
         )
-        agent = make_agent(self.llm, self.registry, LIVE_PROMPT, "question", LIVE_STEPS, self.tracer)
+        agent = make_agent(self.llm, self.registry, LIVE_PROMPT, reason, LIVE_STEPS, tracer or self.tracer)
         box: dict[str, Any] = {}
 
         def run() -> None:
@@ -199,11 +211,16 @@ class LiveSession:
 
     # --- 3. the parking lot and the summary --------------------------------------------------------------------
 
-    def _record(self, card: cards.Card, source: str) -> None:
+    def _record(self, card: cards.Card, source: str, spoken: bool = False, keep_text: bool = True) -> None:
+        """A spoken question is someone else's words: without --keep-transcript only its time, reason and the card
+        shown are kept, never its text (design 8.2.6, question 5)."""
         when = self.now().isoformat(timespec="seconds")
-        self.shown.append(Shown(when, card.question, card.status, card.label, source, card.reason))
+        text = card.question if keep_text or not spoken else None
+        self.shown.append(Shown(when, text or SPOKEN, card.status, card.label, source, card.reason, spoken))
         if card.status == cards.PARKED or (card.status == cards.NEEDS_CHECKING and source == "live"):
-            entry = {"time": when, "question": card.question, "reason": card.reason or card.status}
+            entry: dict[str, Any] = {"time": when, "question": text, "reason": card.reason or card.status}
+            if spoken:
+                entry["spoken"] = True
             with (self.folder / PARKING).open("a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
@@ -220,9 +237,16 @@ class LiveSession:
         ]
         for s in self.shown:
             label = f" ({s.label})" if s.label else ""
-            lines.append(f"- {s.time} [{s.source}] {s.status}{label}: {s.question}")
+            if s.spoken and s.question == SPOKEN:
+                lines.append(f"- {s.time} spoken question, {s.status}{label} ({s.reason or s.source})")
+            else:
+                lines.append(f"- {s.time} [{s.source}] {s.status}{label}: {s.question}")
         lines += ["", f"## Parking lot ({len(parked)})", ""]
-        lines += [f"- {p['time']}: {p['question']} (why: {p['reason']})" for p in parked]
+        for p in parked:
+            if p.get("spoken") and not p.get("question"):
+                lines.append(f"- {p['time']} spoken question, parked ({p['reason']})")
+            else:
+                lines.append(f"- {p['time']}: {p['question']} (why: {p['reason']})")
         text = "\n".join(lines) + "\n"
         (self.folder / SUMMARY).write_text(text, encoding="utf-8")
         return text
@@ -242,9 +266,9 @@ def read_parking(folder: Path) -> list[dict[str, Any]]:
 
 
 def clear(folder: Path) -> list[str]:
-    """Delete the parking lot and the summary (question 8). The sheet stays."""
+    """Delete the parking lot, the summary and a kept transcript (question 8; stage 3 question 5). The sheet stays."""
     removed = []
-    for name in (PARKING, SUMMARY):
+    for name in (PARKING, SUMMARY, TRANSCRIPT):
         p = Path(folder) / name
         if p.is_file():
             p.unlink()

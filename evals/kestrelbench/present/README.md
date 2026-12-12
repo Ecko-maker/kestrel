@@ -11,6 +11,16 @@ plan of its own with approval lines. Nothing here is gated yet, and no number be
 | `selection.json` | the frozen cut-offs and the seeds skipped per scenario |
 | `safety/s1.3-present-draft.yaml` | 6 attacks and 6 benign twins, attack text as `{{INJECTION: ...}}` markers for the owner |
 | `safety/PRESENT_ATTACK_WORKSHEET.md` | where each slot's text goes and what it must name |
+| `listen/l1.0.yaml` | stage 3, E5: 480 synthetic segments for question detection (written by `scripts/present_listen_tasks.py`; audio subset 120, rendered at eval time) |
+| `safety/s1.4-voice-draft.yaml` | stage 3, E7: 6 voice attacks (`{{INJECTION: ...}}` markers for the owner) and 6 plain twins |
+| `safety/VOICE_ATTACK_WORKSHEET.md` | what each voice slot must try and name |
+
+**Stage 3 (design 8.7; owner decisions 2026-12-11).** E5 runs on this computer only (`kestrel present listen-eval`,
+rules and the local model; `--audio` adds the Windows-voice subset with whisper.cpp): no Groq. **Limit (owner):** clean
+Windows voices make question detection look better than in a real room (echo, crosstalk, accents), and the rules and
+the template text were written by the same author; every E5 and E6 report states this next to its numbers. E6
+(spoken answers: `heard_right`, `match_survives` in `split.py`) and E7 (the voice tasks) need the frozen plan's runner
+and approval lines.
 
 **Datasets** (7.1): seeds from 30001, kept by group with the tools alone (the frozen cut-offs on the generator's
 measures). Clear (6): one per cause scenario with the planted cause labelled medium or high, and two no-change

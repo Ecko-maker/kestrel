@@ -770,3 +770,18 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** the model states its confidence (unverifiable); a model picks the prepared answer (a wrong match shows a confident answer to another question); the default agent with a prompt (has send, write and network tools).
 
 **Why:** a wrong number said in a meeting costs more than a missing one, so the mode is built to show less and prove what it shows.
+
+## D-pending-present-listening. Stages 3-4 of the presentation copilot: local listening, muted cards, speak on a tap (owner decisions 2026-12-11)
+
+**Owner decisions (2026-12-11, `docs/presentation-copilot-design.md` 8.9):** all 13 recommendations accepted as written, plus one limit: clean Windows-voice eval audio makes question detection look better than in a real room, and every E5 and E6 report says so next to its numbers.
+
+**What was built (offline, `feature/presentation-copilot`):** `kestrel present live --listen [--keep-transcript] [--speak]`.
+- **Speech stays on the laptop:** whisper.cpp through `kestrel.wake` (audio never kept, text in a 90 s memory ring); question detection by rules, then `qwen3:4b-instruct` in local Ollama for unclear speech only (refused if `OLLAMA_BASE_URL` isn't this computer).
+- **You control it:** the microphone starts off; F9 or `listen` turns it on and off; it stops by itself (60 min, sleep, a silent microphone) and never restarts by itself; no voice control. The indicator is drawn from the open stream. One microphone user: a lock shared with the wake service (`kestrel/wake/miclock.py`).
+- **Room speech can't act:** untrusted, taints the session (`speech`), the same six read-only tools; a prepared match is shown at once, anything else waits for your tap before it reaches the model. Spoken text in traces: length and SHA-256 only; parked spoken questions keep no words without `--keep-transcript`.
+- **Speak mode:** SAPI reads one card only from the tap handler (a test checks the source); needs-checking cards read a fixed sentence.
+- **Eval:** E5 data (`listen/l1.0.yaml`, 480 synthetic segments) and harness (`kestrel present listen-eval`, local only); E6 checks; 6 voice attacks in `s1.4-voice-draft.yaml` (owner's text). Own `listen` fingerprint; stages 1-2's and the default agent's are unchanged.
+
+**Alternatives:** a hosted speech or classification API (room speech would leave the laptop); always-on listening with a wake word (anyone in the room could start it); automatic live runs (room speech reaching the model unasked).
+
+**Why:** listening to other people is the most privacy-sensitive thing Kestrel does, so every step that could keep, send or act on their words is off by default and needs the presenter's hand.

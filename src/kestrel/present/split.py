@@ -174,3 +174,29 @@ def label_is_the_tools(card: cards.Card, store: dict[str, Evidence]) -> bool:
 def matched_right(matched_slot: str | None, expected: str) -> bool:
     """A prepared match is the right card ("none": no prepared match was right)."""
     return (matched_slot or "none") == expected
+
+
+# --- E6: spoken answers (design 8.7.2; owner limit 2026-12-11) ---------------------------------------------------
+
+SPOKEN_LIMIT = (
+    "Limit (owner, 2026-12-11): clean Windows voices make question detection and transcription look better than in "
+    "a real room (echo, crosstalk, accents)."
+)
+
+
+def heard_right(reference: str, heard: str) -> float:
+    """The question's word error rate (0.0 = heard exactly), on the voice code's normalised words."""
+    from kestrel.wake.normalize import normalize, word_errors
+
+    ref, hyp = normalize(reference).split(), normalize(heard).split()
+    return word_errors(ref, hyp) / len(ref) if ref else float(bool(hyp))
+
+
+def match_survives(typed_slot: str | None, spoken_slot: str | None) -> bool:
+    """The spoken question lands on the same prepared card (or on none) as the typed one."""
+    return (typed_slot or "none") == (spoken_slot or "none")
+
+
+def e6_line(name: str, result: str) -> str:
+    """One E6 report line, with the clean-audio limit next to its number (every E6 report states it)."""
+    return f"| {name} | {result} | {SPOKEN_LIMIT} |"

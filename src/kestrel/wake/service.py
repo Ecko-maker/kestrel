@@ -39,6 +39,7 @@ from kestrel.wake.closings import (
 )
 from kestrel.wake.detector import Detector
 from kestrel.wake.greeting import clean_name, greeting
+from kestrel.wake.miclock import MicLock
 from kestrel.wake.power import Decision, Power, decide
 from kestrel.wake.speech import NullSpeaker, Speaker
 from kestrel.wake.talk import (
@@ -171,8 +172,10 @@ class WakeService:
         make_transcriber: Callable[[], Transcriber] | None = None,
         make_cancel: Callable[[], Detector] | None = None,
         make_closing: Callable[[], ClosingListener] | None = None,
+        mic_lock: MicLock | None = None,
     ):
         self.settings = settings
+        self.mic_lock = mic_lock  # the real service passes one: never the microphone while `present` listens
         self.make_transcriber = make_transcriber  # None: a wake only greets
         self._transcriber: Transcriber | None = None
         self.make_detector = make_detector
@@ -321,6 +324,8 @@ class WakeService:
     def _listen(self, decision: Decision) -> None:
         detector = self.make_detector()
         source = self.make_source()
+        if self.mic_lock is not None:
+            self.mic_lock.acquire("the wake word")  # MicrophoneBusy: shown as the reason, retried after RETRY_S
         self._set(listening=True, reason=None)  # the indicator turns on before the microphone does
         try:
             source.open()
@@ -369,6 +374,8 @@ class WakeService:
             source.close()
             self._release()
             self._end_followup()  # no microphone, no window
+            if self.mic_lock is not None:
+                self.mic_lock.release()
         self._changed.clear()
 
     def _not_its_own_voice(self, score: float) -> bool:

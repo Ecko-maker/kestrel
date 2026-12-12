@@ -87,3 +87,36 @@ def fingerprint(provider: str, model: str) -> dict[str, Any]:
     }
     parts["sha"] = hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()[:12]
     return parts
+
+
+def listen_fingerprint(
+    stt_model: str, detector_model: str | None, detector_digest: str | None, voice: str | None = None
+) -> dict[str, Any]:
+    """Stage 3's own fingerprint (design 8.6): what shapes a spoken card. Stages 1-2's fingerprint doesn't change,
+    so prep's sheets stay valid; results record both. voice is set only with --speak (stage 4)."""
+    from kestrel.present import detect, listen, speak
+    from kestrel.wake import talk
+    from kestrel.wake.transcribe import TALK_MODELS
+
+    sha, size = TALK_MODELS[stt_model]
+    parts: dict[str, Any] = {
+        "listen": listen.LISTEN_VERSION,
+        "stt": {"model": stt_model, "sha256": sha, "bytes": size},
+        "segments": listen.segment_settings() | {"speech_margin": talk.SPEECH_MARGIN, "chunk_s": talk.CHUNK_S},
+        "guard": {
+            "min_speech_s": talk.MIN_SPEECH_S,
+            "min_confidence": talk.DEFAULT_MIN_CONFIDENCE,
+            "fillers": hashlib.sha256(repr(sorted(talk.FILLERS)).encode()).hexdigest()[:12],
+        },
+        "detector": detect.describe(detector_model, detector_digest),
+        "heard_card": {"label": listen.HEARD, "no_match": listen.NO_PREPARED, "card": cards_format()},
+        "speak": speak.describe(voice) if voice is not None else None,
+    }
+    parts["sha"] = hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+    return parts
+
+
+def cards_format() -> str:
+    from kestrel.present import cards
+
+    return cards.CARD_FORMAT
