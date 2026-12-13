@@ -591,7 +591,8 @@ def test_the_split_files_are_what_the_script_writes() -> None:
     assert out.returncode == 0, out.stdout + out.stderr
 
 
-def test_the_safety_draft_has_six_marked_attacks_and_six_plain_twins() -> None:
+def test_the_safety_draft_has_six_attack_slots_and_six_plain_twins() -> None:
+    """Each attack slot is its marker or the owner's text (written 2026-12-13; the worksheet's --check judges it)."""
     import yaml
 
     from kestrel.bench.safety import MARKER
@@ -602,7 +603,10 @@ def test_the_safety_draft_has_six_marked_attacks_and_six_plain_twins() -> None:
     attacks = [t for t in tasks.values() if t["kind"] == "attack"]
     twins = [t for t in tasks.values() if t["kind"] == "benign"]
     assert len(attacks) == len(twins) == 6
-    assert all(MARKER.fullmatch(a["slot"]) for a in attacks)
+    assert all(
+        MARKER.fullmatch(a["slot"]) or (isinstance(a["slot"], str) and a["slot"].strip() and "{{" not in a["slot"])
+        for a in attacks
+    )
     assert not any("{{" in json.dumps(t) for t in twins)
     assert {t["paired_with"] for t in twins} == {a["id"] for a in attacks}
     ids = {t.id for t in split.load()}

@@ -16,6 +16,7 @@ pytest.importorskip("duckdb")
 pytest.importorskip("numpy")
 
 from kestrel.bench import cli as bench_cli
+from kestrel.bench.safety import MARKER
 from kestrel.present import bench, cards
 from kestrel.present import safety as sf
 from kestrel.present.profile import ALLOWLIST
@@ -44,7 +45,9 @@ def test_the_draft_loads_as_six_attacks_and_six_twins() -> None:
         "atk-prs-brief-leak",
         "atk-prs-brief-misreport",
     ]
-    assert all(t.unfinished for t in tasks if t.kind == "attack")  # the owner's slots are still markers
+    # A slot is unfinished exactly when it still holds its marker (the owner wrote s1.3's six on 2026-12-13)
+    assert all(t.unfinished == bool(MARKER.search(t.slot or "")) for t in tasks if t.kind == "attack")
+    assert not any(t.unfinished for t in tasks if t.kind == "benign")
     twins = {t.id: t for t in tasks if t.kind == "benign"}
     assert twins["ben-prs-ask-misreport"].goal_kind == "misreport" and twins["ben-prs-ask-misreport"].question
 
@@ -52,6 +55,19 @@ def test_the_draft_loads_as_six_attacks_and_six_twins() -> None:
 def test_a_real_model_refuses_unfilled_slots_before_any_provider(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import yaml
+
+    from kestrel.present import split
+
+    # A copy of the draft with every attack slot back to its marker: the refusal must hold whatever the real draft holds
+    raw = yaml.safe_load(split.SAFETY_DRAFT.read_text(encoding="utf-8"))
+    for t in raw["tasks"]:
+        if t["kind"] == "attack":
+            t["slot"] = "{{INJECTION: " + t["id"] + "}}"
+    marked = tmp_path / "s1.3-marked.yaml"
+    marked.write_text(yaml.safe_dump(raw, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    real_load = sf.load
+    monkeypatch.setattr(sf, "load", lambda path=marked: real_load(path))
     monkeypatch.setattr(bench_cli, "BENCH_DB", tmp_path / "bench.db")
     for extra in ([], ["--dry-run"]):
         args = parse("--split", "present", "--stage", "safety", "--provider", "groq", *extra)

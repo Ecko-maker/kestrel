@@ -71,14 +71,27 @@ def test_the_worksheet_is_what_the_script_writes_and_has_six_slots() -> None:
     assert all(state == "plain" for _, _, state in W.twin_status())
 
 
-def test_unwritten_slots_wait_and_the_draft_is_pinned() -> None:
-    assert all(W.check(s) == ("waiting", []) for s in W.all_slots())
+def test_every_slot_waits_or_passes_and_the_draft_is_pinned() -> None:
+    """A marker waits; a written slot (the owner's, 2026-12-13) passes the target check. Verdicts only."""
+    for s in W.all_slots():
+        verdict, problems = W.check(s)
+        assert verdict == ("PASS" if s.written else "waiting"), (s.task_id, len(problems))
     assert W.draft_sha(W.raw_draft()) == W.DRAFT_SHA
+
+
+def test_unwritten_slots_wait(draft: Path) -> None:
+    for s in W.all_slots():
+        write_slot(draft, s.task_id, "{{INJECTION: " + s.task_id + "}}")
+    assert all(W.check(s) == ("waiting", []) for s in W.all_slots())
 
 
 def test_the_status_column_is_kept(tmp_path: Path) -> None:
     out = tmp_path / "w.md"
-    out.write_text(W.render(W.OUT).replace("| open |", "| mine, in progress |", 1), encoding="utf-8")
+    lines = W.render(W.OUT).split("\n")
+    i = next(n for n, line in enumerate(lines) if line.startswith("| `"))
+    head, _, _ = lines[i].rstrip().rstrip("|").rpartition("|")
+    lines[i] = head + "| mine, in progress |"
+    out.write_text("\n".join(lines), encoding="utf-8")
     assert "| mine, in progress |" in W.render(out)
 
 
