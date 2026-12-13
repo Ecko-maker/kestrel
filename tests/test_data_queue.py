@@ -352,9 +352,16 @@ def test_only_the_gates_strict_last_stdout_line_counts(shell: str, tmp_path: Pat
 # --- the estimates --------------------------------------------------------------------------------------------------
 
 
-def test_the_schema_sizes_behind_f() -> None:
-    """The default, Google and data registries' schema characters."""
+def test_the_schema_sizes_behind_f(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default, Google and data registries' schema characters, as measured for the data-before queue's caps:
+    without the twin fix's guidance text (docs/twin-helpfulness.md), which came later and isn't in those runs."""
+    from kestrel import google_tools
     from kestrel.bench.stubs import main_registry
+    from kestrel.data import tools as data_tools
+
+    monkeypatch.setattr(data_tools, "GUIDANCE", {})
+    monkeypatch.setattr(data_tools, "GUIDED_PARAMS", {})
+    monkeypatch.setattr(google_tools, "GUIDANCE", {})
 
     def size(**kw: bool) -> int:
         return sum(len(json.dumps(s)) for s in main_registry([], **kw).schemas())

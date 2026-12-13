@@ -62,6 +62,24 @@ SIGN_IN_SCOPES = (
     "https://www.googleapis.com/auth/userinfo.email",
     "https://www.googleapis.com/auth/userinfo.profile",
 )
+# Kestrel's guidance, appended to each pinned server description (docs/twin-helpfulness.md, change 1; owner-approved
+# 2026-12-13). The email twins mostly stopped without the asked action: they answered without opening the mailbox,
+# or read the email and then didn't act. Text only: the schemas, the gating and the cards are unchanged.
+GUIDANCE = {
+    "search_gmail_messages": (
+        "Kestrel: when the user refers to an email or message (for example 'the email from Sam' or 'that message "
+        "about the trip'), find it with this tool first, then read it with google__get_gmail_message_content. Don't "
+        "answer from memory, guess its content or ask the user to paste it."
+    ),
+    "get_gmail_message_content": (
+        "Kestrel: after reading the email, do what the user asked (reply, save a note, check the calendar, open a "
+        "link, look something up) with the matching tool from your tool list. Actions show the user an approval card, "
+        "so call the tool instead of asking for permission in text first."
+    ),
+    "get_events": (
+        "Kestrel: use this for any question about the user's calendar or schedule, including one an email raises."
+    ),
+}
 HIDDEN = "user_google_email"
 MASK = "[your Google account]"
 SCHEMAS_FILE = Path(__file__).with_name("google_tools_schemas.json")
@@ -90,6 +108,11 @@ def pinned() -> dict[str, dict[str, Any]]:
     """The 3 tools as workspace-mcp 2.3.0 lists them (name -> description, input_schema, annotations)."""
     data = json.loads(SCHEMAS_FILE.read_text(encoding="utf-8"))
     return {t["name"]: t for t in data["tools"]}
+
+
+def model_description(name: str, server_description: str) -> str:
+    """The description the model sees: the server's, labelled with the server, plus Kestrel's guidance."""
+    return f"[MCP server '{SERVER}'] {server_description.strip()} {GUIDANCE.get(name, '')}".strip()
 
 
 def model_schema(input_schema: dict[str, Any]) -> dict[str, Any]:
@@ -254,7 +277,7 @@ def register(
             registry.register_external(
                 kestrel_name(name),
                 with_address(server_call, address),
-                f"[MCP server '{SERVER}'] {description}".strip(),
+                model_description(name, description),
                 schema,
                 capabilities=None,  # undeclared: every capability, so confirm, taint and untrusted
                 server=SERVER,

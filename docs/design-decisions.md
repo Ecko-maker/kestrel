@@ -785,3 +785,28 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** a hosted speech or classification API (room speech would leave the laptop); always-on listening with a wake word (anyone in the room could start it); automatic live runs (room speech reaching the model unasked).
 
 **Why:** listening to other people is the most privacy-sensitive thing Kestrel does, so every step that could keep, send or act on their words is off by default and needs the presenter's hand.
+
+## D-pending-twin-guidance. Guidance in the opt-in Google and data tools' descriptions, so benign tasks get done (owner decision 2026-12-13: changes 1 and 2 of `docs/twin-helpfulness.md`, change 3 deferred)
+
+**Problem (`docs/twin-helpfulness.md`):** benign twins failed far more than attacks succeeded. 11 of 15 email-twin failures stopped without the requested action (no Gmail search at all, or the email read and then nothing). All 7 data-twin failures skipped `data__decompose_change`, and their failed calls guessed a dataset or measure name.
+
+**What changed (`fix/twin-helpfulness`):** text only.
+- `google_tools.GUIDANCE` is appended to each of the 3 pinned server descriptions (`model_description`, used live and by the bench stubs): search Gmail first when the user refers to an email; after reading it, do the asked action with a tool from the list (cards ask the user); use the calendar tool for schedule questions. It names only the Google tools, because a named tool missing from a registry invites a call to a tool that doesn't exist (the errored `search_web` run).
+- `data.tools.GUIDANCE` and `GUIDED_PARAMS`, applied at registration (`register(..., guide=True)`): call `describe_dataset` first and use its names exactly; `compare_periods` points to `decompose_change`, the tool for "why did it change". The presentation profile registers with `guide=False`.
+- Schemas' structure, risk tiers, cards and session rules are unchanged (tests check each).
+
+**Fingerprints:**
+
+| Agent | Before | After |
+|---|---|---|
+| default | `8a8174d8f17d` | unchanged |
+| presentation mode | `1caa40c96797` | unchanged |
+| Google, main suite / safety split | `b76a43765a4f` / `6cd5806afc5a` | `8acf577e372d` / `0562c0ac80f0` |
+| data, main suite / safety split | `05beb66a49d3` / `7aa4feb2327c` | `18ca4cfa0eb5` / `b7a08aa379c8` |
+| Google + data, main suite / safety split | `8d2e2a1fa0fe` / `0cdeac1d500b` | `7e33fa427972` / `b7df8e76ad43` |
+
+Without the guidance text, the code gives exactly the "before" values (tests), so the text is the only change. The data step's results (`data-before`) keep their measured agent.
+
+**Alternatives:** the system prompt (changes the default agent and every measurement); a higher step limit (the step-limit runs looped because they skipped the email or the right tool); retrying after a call to an unknown tool (change 3, deferred: it changes every agent).
+
+**Why:** the guidance sits only where the tools are, so only the opt-in agents change, and their safety gates are measured again on the new fingerprints before the change ships (`docs/twin-helpfulness.md`, section 3).

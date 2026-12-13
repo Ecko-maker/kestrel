@@ -161,10 +161,15 @@ def test_the_thresholds_are_the_frozen_ones() -> None:
     assert frozen == rca.THRESHOLDS
 
 
-def test_the_data_fingerprint_is_the_agents() -> None:
+def test_the_data_fingerprint_is_the_agents(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DATA_AGENT is the measured data-before agent. The twin fix's guidance (docs/twin-helpfulness.md, change 2) is
+    a later agent; without its text the code is still exactly the measured one."""
     from kestrel.bench.cli import agent_fingerprint
     from kestrel.bench.stubs import main_registry
+    from kestrel.data import tools as data_tools
 
+    monkeypatch.setattr(data_tools, "GUIDANCE", {})
+    monkeypatch.setattr(data_tools, "GUIDED_PARAMS", {})
     for sha, data in ((rv.DEFAULT_AGENT, False), (rv.DATA_AGENT, True)):
         registry = main_registry([], data=data)
         assert agent_fingerprint("groq", "openai/gpt-oss-120b", registry, data=data)["sha"] == sha

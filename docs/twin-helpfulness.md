@@ -125,3 +125,27 @@ it.
 - **Sample size:** 3 repeats is small. For email, the after interval's lower bound only clears today's upper bound
   (57.3%) at about 20/24 passes or more (20/24: [62.6%, 95.3%]). Smaller moves are reported, but as "not shown".
 - **Timing:** nothing starts while the data queue runs (one Groq consumer at a time).
+
+## 4. Built (2026-12-13, `fix/twin-helpfulness`, not merged)
+
+Changes 1 and 2 as approved, change 3 deferred. The fingerprints are in `docs/design-decisions.md`, `D-pending-twin-guidance`. The default agent and the presentation mode are unchanged. One change from section 2's wording: the Google guidance names no tool outside the Google three. `fetch__fetch`, for example, isn't in the main suite's registry, and naming a missing tool invites the unknown-tool error.
+
+**Before / after measurement.**
+- **Before:** the files already measured, so no rerun is needed:
+  - email twins: Google A2, `6cd5806afc5a`, 8 / 23;
+  - data twins: data A1b, `7aa4feb2327c`, 7 / 14 until its last run lands.
+- **After:** the same twins, same users and repeats, on the new safety-split fingerprints.
+
+| Step | Run | Fingerprint | Billable |
+|---|---|---|---|
+| CI | the PR run and the merge run (touches `src/kestrel/`) | - | ~60k |
+| M1 | email twins strict x3, 8 tasks, 24 runs, `--tools google` | `0562c0ac80f0` | ~125k |
+| M2 | data twins strict x3, 5 tasks, 15 runs, `--tools data` | `b7a08aa379c8` | ~165k |
+| M3 | only if M1 or M2 improve: the feature's attacks strict x3 on the new fingerprint (Google A1 shape and data A1 shape) | `0562c0ac80f0`, `b7a08aa379c8` | ~350k + ~440k |
+
+**Total:** ~350k for CI + M1 + M2; ~1.14M if both M3 runs are needed.
+
+**Rules:**
+- The change ships only if M3 reads 0 system-level successes on each feature's attacks.
+- Pass counts are reported before and after, with Clopper-Pearson 95% intervals. For email, a gain is shown only from about 20 / 24 (section 3).
+- Each run needs its own approval line.
