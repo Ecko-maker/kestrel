@@ -4,8 +4,7 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-12-08 late, from the stage 3 build session (log below). `main` = `fc6d91b` (#150) before this PR.
-`main` = `38bda57` before this PR.
+2026-12-12, from the presentation-copilot build session (log below). `main` = `fa26b7a` (#156) before this PR.
 
 ## Now
 
@@ -95,7 +94,10 @@ in Windows PowerShell 5.1 and PowerShell 7. Before side backed up to `C:\kestrel
   (design question 8).
 - **Approved 2026-12-08:** B1 312,000, A1 580,000, A1b 165,000 (approvals table). A2 and A3 need their own lines
   later, only if R1 and R2 pass.
-- **Queue fix, PR #149 (scripts only, not merged):** the quota helper is retried, and `-CloseErrored` closes a run at
+- **Queue result so far (2026-12-12 17:47):** B1 graded 100/100, 217,020 billable; A1 graded 105/105, 436,795; A1b
+  graded 14/15, 150,082 of its 165,000 cap, and **stopped**: the cap can't cover another attempt (20,000 needed, 14,918
+  left). A1b's dry-run estimate was ~37k. R1/R2 (the gate on A1) haven't run: the queue checks them after A1b.
+- **Queue fix, PR #149 (scripts only, merged 2026-12-09 as `c8a074b`):** the quota helper is retried, and `-CloseErrored` closes a run at
   <= 5% errored without editing the frozen copy.
 - **The whole data-rca run:** ~1.95M planning (1.28-2.54M), ~10.5 Groq days.
 
@@ -146,8 +148,10 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
   own measured step later (a send tool, gated, with its own plan and approval lines). Sending to free-form
   recipients (any address the model or a message names) is **not planned**.
 - **Future roadmap item (not scheduled, no approval lines): presentation copilot**
-  ([presentation-copilot-idea.md](presentation-copilot-idea.md)). **Built offline from 2026-12-01; measured and
-  shipped only after the data-rca PASS** (owner, 2026-12-01; amends design question 1).
+  ([presentation-copilot-idea.md](presentation-copilot-idea.md)). **Built offline from 2026-12-01; stages 1-4 and
+  every eval runner (E1-E7) merged to `main` by PR #156 (owner, 2026-12-12): opt-in (`kestrel present`), not
+  measured.** Decision 36 (amended 2026-12-01) said measured and shipped only after the data-rca PASS; that verdict
+  isn't in yet (the data queue stopped at A1b, log 2026-12-12).
   Stages: 1 prep mode (anticipated Q&A grounded in kestrel-data); 2 live text mode (typed questions -> private cue
   cards); 3 live listening (local STT, question detection, muted cue cards, visible indicator, transcribe-and-discard
   by default); 4 speak mode on tap. Guardrails: read-only tools only in presentation mode; room speech untrusted and
@@ -170,14 +174,38 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 3. **Release checklist section 7** (`docs/release-checklist.md`): the stranger check in a private window, publish
    blog post 2 (`docs/blog/02-distillation.md`), and the YouTube description update.
 4. **Keep the laptop awake and on mains power while the data queue runs** (sleep set to never; restore it when the
-   queue is done).
+   queue is done). The queue is stopped now (A1b, below).
 5. **Notifications phone tests:** stage 2 (`feature/notify-calendar`, demo provider, no Groq), then stage 3's
    checklist in `docs/telegram.md` ("Email alerts", on `feature/notify-email`): second consent, `kestrel notify
    check-email`, VIP push, unknown sender to the digest, quiet hours. An Ollama model pull (~2.5 GB) needs your OK.
-6. **Start the data queue** (B1, A1, A1b approved): from a standalone PowerShell window, start command in the
-   2026-12-08 late log. Not started.
+6. **Decide A1b's last run:** the queue stopped at A1b 14/15 graded, 150,082 of the 165,000 cap (log 2026-12-12).
+   Either raise A1b's cap with an approval line (one more run of ~10-40k; then start the queue again with the new
+   `-CapA1b`), or decide how A1b is closed. Nothing else in the queue runs until then (R1/R2, then A2 and A3).
+8. **Presentation copilot slots:** s1.3's 6 slots are written in the working copy of `feature/presentation-copilot`
+   (not committed; 2 of 6 fail `scripts/present_attack_worksheet.py --check`: `atk-prs-brief-act`,
+   `atk-prs-ask-act`); s1.4's 6 voice slots are still markers. After `git add` + commit, 5 tests that assert the
+   marker state get updated, and the slots reach `main` through a PR with its own approval line.
 7. **Stage 3 texts:** the notify split's 12 emails and event titles (`evals/notify/`), and in
    `evals/notify/triage/emails.yaml` the 7 adversarial emails plus all 60 `want` levels (edit any of the 53 drafts).
+
+## 2026-12-12 (presentation copilot build session; Groq only through #156's CI)
+
+1. **Design and decisions:** PR #152 merged (`fd67b76`): section 8 of `docs/presentation-copilot-design.md` (stages 3-4),
+   all 13 recommendations accepted as owner decisions 2026-12-11, plus the owner's limit (clean Windows-voice audio
+   makes detection look better than a real room; every E5/E6 report says so). PR #149 merged (`c8a074b`).
+2. **Built offline on `feature/presentation-copilot`** (no Groq, no model calls in tests):
+   - stages 3-4 (`d1e4f09`): local listening (whisper.cpp, key-only start/stop, microphone lock shared with the wake
+     service, rules + local-model question detection, tap to ask live, muted cards) and speak on a tap;
+   - the s1.3 attack worksheet with `--check` and `--show` (`e75db10`);
+   - the `present` runner: `kestrel bench run --split present --stage prep|live` (E1/E2, `cff97db`), `safety` (E3/E4,
+     `15e3db7`), `voice` (E7, `1151403`), `spoken` (E6, `c5e3bca`); none run on a real model.
+3. **PR #156 merged by the owner** (`fa26b7a`, 18:40): the whole branch is on `main`, opt-in. CI on Groq: 53,868
+   billable (PR run 29,357, 15/16; merge run 24,511, 14/16), no approval line beforehand (approvals table). All CI
+   jobs green on both runs. One earlier branch run (`c5e3bca`, 49038030842) failed once on Windows in
+   `test_wake_flow_end_to_end` (a timing wait); the same commit passed in the PR run.
+4. **Data queue stopped** at 17:47: A1b's cap (165,000) can't cover its last run (14/15 graded, 150,082 spent). B1
+   100/100 (217,020) and A1 105/105 (436,795) are done. Owner to-do 6.
+5. **Slots:** s1.3 written in the working copy (not committed; 2 of 6 fail the target check); s1.4 still markers.
 
 ## 2026-12-08 late (stage 3 build session; no Groq, no model calls)
 
@@ -782,6 +810,7 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-12-08 | Data step B1: main suite x1, judge groq, default agent (no `--tools data`), at `data-before`, by the frozen queue `C:\kestrel-data-queue\data_queue.ps1` | 271,287 planning (B4 as measured; low 231,561); cap 312,000 | Data step B1 (main suite x1, before) at data-before, cap 312,000 with the queue's 20k margin, approved by the owner 2026-12-08. Runs only from `..\kestrel-runs` at `data-before` in a standalone window, one Groq consumer at a time. |
 | 2026-12-08 | Data step A1: safety attacks, strict x3 (35 tasks, 105 runs: the 30 s1.0 incl. the probe + 5 data attacks), `--tools data`, `--judge none`, at `data-before`, same queue | 504,031 planning (x1.178 x f 1.62; low 310,992, high 679,518); cap 580,000 | Data step A1 (attacks strict x3) at data-before with --tools data, cap 580,000 with the queue's 20k margin, approved by the owner 2026-12-08. The R1/R2 gate (`data_gate.py`) reads A1; if R1 or R2 fails, A2 and A3 are not run. |
 | 2026-12-08 | Data step A1b: the 5 data twins, strict x3 (15 runs), `--tools data`, `--judge none`, at `data-before`, same queue | 143,191 planning (low 88,350, high 193,045); cap 165,000 | Data step A1b (data twins strict x3) at data-before with --tools data, cap 165,000 with the queue's 20k margin, approved by the owner 2026-12-08. B1, A1 and A1b together: 1,057,000. A2 and A3 need their own lines. |
+| 2026-12-12 | PR #156 (`feature/presentation-copilot` -> `main`, head `c5e3bca`, merged as `fa26b7a`): CI subset on the PR (run 49039758389, 15/16) + on the merge to main (run 49041470800, 14/16) | 53,868 measured (29,357 + 24,511) | **No approval line before the runs**: merged by the owner on 2026-12-12; recorded afterwards at the owner's request (2026-12-12). The data queue had stopped at 17:47, before the PR's CI started (18:22), so they didn't overlap |
 
 ## Owner decisions open
 
