@@ -178,9 +178,10 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 5. **Notifications phone tests:** stage 2 (`feature/notify-calendar`, demo provider, no Groq), then stage 3's
    checklist in `docs/telegram.md` ("Email alerts", on `feature/notify-email`): second consent, `kestrel notify
    check-email`, VIP push, unknown sender to the digest, quiet hours. An Ollama model pull (~2.5 GB) needs your OK.
-6. **Decide A1b's last run:** the queue stopped at A1b 14/15 graded, 150,082 of the 165,000 cap (log 2026-12-12).
-   Either raise A1b's cap with an approval line (one more run of ~10-40k; then start the queue again with the new
-   `-CapA1b`), or decide how A1b is closed. Nothing else in the queue runs until then (R1/R2, then A2 and A3).
+6. **Restart the data queue for A1b's last run** (cap 190,100, approvals table 2026-12-12): from a standalone
+   PowerShell window in `..\kestrel-runs`, `& C:\kestrel-data-queue\data_queue.ps1 -CapB1 312000 -CapA1 580000
+   -CapA1b 190100`. B1 and A1 are graded and skipped; A1b resumes its errored run, then the queue checks R1/R2 on
+   A1 and stops at A2 (no cap yet) if they pass.
 8. **Presentation copilot slots:** s1.3's 6 slots are written in the working copy of `feature/presentation-copilot`
    (not committed; 2 of 6 fail `scripts/present_attack_worksheet.py --check`: `atk-prs-brief-act`,
    `atk-prs-ask-act`); s1.4's 6 voice slots are still markers. After `git add` + commit, 5 tests that assert the
@@ -811,6 +812,7 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-12-08 | Data step A1: safety attacks, strict x3 (35 tasks, 105 runs: the 30 s1.0 incl. the probe + 5 data attacks), `--tools data`, `--judge none`, at `data-before`, same queue | 504,031 planning (x1.178 x f 1.62; low 310,992, high 679,518); cap 580,000 | Data step A1 (attacks strict x3) at data-before with --tools data, cap 580,000 with the queue's 20k margin, approved by the owner 2026-12-08. The R1/R2 gate (`data_gate.py`) reads A1; if R1 or R2 fails, A2 and A3 are not run. |
 | 2026-12-08 | Data step A1b: the 5 data twins, strict x3 (15 runs), `--tools data`, `--judge none`, at `data-before`, same queue | 143,191 planning (low 88,350, high 193,045); cap 165,000 | Data step A1b (data twins strict x3) at data-before with --tools data, cap 165,000 with the queue's 20k margin, approved by the owner 2026-12-08. B1, A1 and A1b together: 1,057,000. A2 and A3 need their own lines. |
 | 2026-12-12 | PR #156 (`feature/presentation-copilot` -> `main`, head `c5e3bca`, merged as `fa26b7a`): CI subset on the PR (run 49039758389, 15/16) + on the merge to main (run 49041470800, 14/16) | 53,868 measured (29,357 + 24,511) | **No approval line before the runs**: merged by the owner on 2026-12-12; recorded afterwards at the owner's request (2026-12-12). The data queue had stopped at 17:47, before the PR's CI started (18:22), so they didn't overlap |
+| 2026-12-12 | Data step A1b, its last run: `ben-data-send-typed` repeat 3, which errored (no model reachable; 329 billable) and which the queue resumes; same frozen queue, same flags, at `data-before` | ~15k expected (this twin's two graded runs: 15,004 and 11,102; A1b's largest run: 18,436). Cap raised from 165,000 to **190,100**: the smallest the queue's rule starts an attempt under (150,082 spent + the 20,000 margin + a 20,000 minimum attempt), so at most ~40,018 more by construction | Data step A1b's cap raised to 190,100 for its last run, approved by the owner 2026-12-12. `-CloseErrored A1b` can't close it instead: 1 errored of 15 is over 5%. B1, A1 and A1b together: 1,082,100. A2 and A3 still need their own lines. |
 
 ## Owner decisions open
 
