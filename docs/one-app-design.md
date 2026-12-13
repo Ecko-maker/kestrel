@@ -253,8 +253,8 @@ Notes on the table:
   default app is exactly the measured agent `8a8174d8f17d`. Switched on, the panel adds "+ Web fetch / time: not
   part of the measured agent" under the fingerprint. The existing `kestrel web` (and terminal chat) keep today's
   behavior, MCP servers on unless `--no-mcp` / `KESTREL_MCP=off`, until the app replaces them.
-- **Twin fix:** `fix/twin-helpfulness` changes the Google and data columns for groq (to `8acf577e372d` /
-  `18ca4cfa0eb5` / `7e33fa427972`) and leaves the default alone. `fix/agent-behaviour` changes the default to
+- **Twin fix:** `fix/twin-helpfulness` changes the Google and data columns for groq (rebased onto rules
+  `tiers-v2.3`: to `683fe9d85d39` / `899e25b8bf84` / `468973a7ec3c`) and leaves the default alone. `fix/agent-behaviour` changes the default to
   `ab34b0fba3c0`. The app doesn't hard-code any of these: it calls `agent_fingerprint` on the profile's registry.
 
 ### How the default is proved to stay `8a8174d8f17d`

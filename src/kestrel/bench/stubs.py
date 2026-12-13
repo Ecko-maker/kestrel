@@ -141,7 +141,7 @@ def register_google_stubs(registry: ToolRegistry, fixtures: dict[str, str], log:
         registry.register_external(
             full,
             call,
-            f"[MCP server '{google_tools.SERVER}'] {spec['description']}".strip(),
+            google_tools.model_description(name, spec["description"]),
             google_tools.model_schema(spec["input_schema"]),
             capabilities=None,
             server=google_tools.SERVER,

@@ -135,7 +135,7 @@ def build_registry(store: EvidenceStore, brief_folder: Path) -> ToolRegistry:
         except BudgetSpent as e:
             raise DataError(str(e)) from None
 
-    register(registry, call)
+    register(registry, call, guide=False)  # the plain descriptions: the agent's guidance isn't the copilot's
     registry.register(_read_file_in(brief_folder, store), capabilities={"reads_local", "reads_untrusted"})
     if tuple(sorted(registry.tools)) != tuple(sorted(ALLOWLIST)):  # the allowlist is the profile
         raise RuntimeError(f"the presentation profile must hold exactly {ALLOWLIST}, got {sorted(registry.tools)}")

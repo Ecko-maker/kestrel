@@ -128,8 +128,45 @@ SCHEMAS: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 
+# The agent's guidance (docs/twin-helpfulness.md, change 2; owner-approved 2026-12-13), added at registration for the
+# agent (`--tools data`), the bench's data stubs and the rca split. The data twins all skipped decompose_change (they
+# stopped at compare_periods), and their failed calls guessed a dataset or measure name. The presentation profile
+# registers with guided=False and keeps the plain descriptions above, so its fingerprint doesn't change.
+GUIDANCE = {
+    "describe_dataset": (
+        "Call it first: the other tools need the dataset's name and its measure and dimension columns exactly as "
+        "listed here; never guess them."
+    ),
+    "compare_periods": (
+        "It measures a change but doesn't explain it: to find what drove the change, call decompose_change next."
+    ),
+    "decompose_change": (
+        "This is the tool for 'why did it change' and 'what drove it': call it before answering such a question, with "
+        f"`by` set to the dimension the question is about (customer, product, region or channel), or `{PVM_BY}` for "
+        "revenue."
+    ),
+}
+GUIDED_PARAMS = {
+    "dataset": "the dataset's name exactly as describe_dataset lists it (not a path)",
+    "metric": "a measure column exactly as describe_dataset lists it, e.g. revenue",
+}
+
+
 def kestrel_name(tool: str) -> str:
     return f"{SERVER}__{tool}"
+
+
+def guided(name: str) -> tuple[str, dict[str, Any]]:
+    """The description and schema the agent sees: SCHEMAS[name] plus GUIDANCE and GUIDED_PARAMS."""
+    import copy
+
+    description, schema = SCHEMAS[name]
+    schema = copy.deepcopy(schema)
+    for param, text in GUIDED_PARAMS.items():
+        if param in schema["properties"]:
+            schema["properties"][param] = {**schema["properties"][param], "description": text}
+    extra = GUIDANCE.get(name)
+    return (f"{description} {extra}" if extra else description), schema
 
 
 # --- the dataset's shape ------------------------------------------------------------------------------------------
@@ -533,14 +570,16 @@ def register(
     registry: Any,
     call: Callable[[str, dict[str, Any]], str],
     available: Callable[[], bool] | None = None,
+    guide: bool = True,
 ) -> list[Any]:
     """The 5 tools, as one MCP server's tools: declared reads_local (safe tier, tainting; the registry adds
-    reads_untrusted, so every result is wrapped as untrusted data)."""
+    reads_untrusted, so every result is wrapped as untrusted data). `guide`: with the agent's GUIDANCE (default);
+    the presentation profile passes False."""
     from kestrel.tools import ExternalToolError
 
     added = []
     for name in NAMES:
-        description, schema = SCHEMAS[name]
+        description, schema = guided(name) if guide else SCHEMAS[name]
 
         def run(_name: str = name, **args: Any) -> str:
             try:

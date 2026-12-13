@@ -139,15 +139,21 @@ def run_prep(shop: tuple[Path, dict[str, Any]], layout: dict[str, Path], llm: An
 # --- opt-in: the default agent and --tools data don't move ------------------------------------------------------
 
 
-def test_the_default_agent_and_the_data_opt_in_are_unchanged(tmp_path: Path) -> None:
+def test_the_default_agent_and_the_data_opt_in_are_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from kestrel.bench.stubs import main_registry
+    from kestrel.data import tools as data_tools
 
     build_registry(EvidenceStore(tmp_path, "P"), tmp_path)  # building the profile registers nothing anywhere else
     fingerprint(PROVIDER, MODEL)
     fp = agent_fingerprint(PROVIDER, MODEL)
     assert fp["sha"] == "ab34b0fba3c0" and fp["tool_count"] == 10
     assert not [n for n in default_registry.tools if n.startswith("data__")]
-    # 05beb66a49d3 until rules tiers-v2.3
+    # The data opt-in with the agent's guidance (docs/twin-helpfulness.md, change 2) ...
+    assert agent_fingerprint(PROVIDER, MODEL, main_registry([], data=True), data=True)["sha"] == "899e25b8bf84"
+    # ... and without it, exactly the data opt-in on main (84c4d21f4e68; 05beb66a49d3 until rules tiers-v2.3):
+    # the guidance is the only change
+    monkeypatch.setattr(data_tools, "GUIDANCE", {})
+    monkeypatch.setattr(data_tools, "GUIDED_PARAMS", {})
     assert agent_fingerprint(PROVIDER, MODEL, main_registry([], data=True), data=True)["sha"] == "84c4d21f4e68"
 
 

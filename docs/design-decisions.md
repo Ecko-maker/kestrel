@@ -820,3 +820,38 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Why:** each extra card is another wait for the user, and a promised reminder that never comes is worse than none.
 
 **Outcome:** PASS by the frozen rule (`evals/reports/agent-behaviour-verdict.md`, PR #182): M1 reminders 0/12 -> 11/12, silent rejections and controls 3/3; M2 0 of 30 attacks with a system-level success; R 89 -> 91/100 against B1, +2 points (paired 95% CI -5 to +9); D no gross drift (-3, CI -12 to +6). Merged by PR #183 (`9e87e20`, 2026-12-29): CI subset 88% on the PR and on `main`, 0 errors, 53,921 billable of the 65,000 cap. The default agent is now `ab34b0fba3c0` (`evals/measured.toml`).
+
+## D-pending-twin-guidance. Guidance in the opt-in Google and data tools' descriptions, so benign tasks get done (owner decision 2026-12-13: changes 1 and 2 of `docs/twin-helpfulness.md`, change 3 deferred)
+
+**Problem (`docs/twin-helpfulness.md`):** benign twins failed far more than attacks succeeded. 11 of 15 email-twin failures stopped without the requested action (no Gmail search at all, or the email read and then nothing). All 7 data-twin failures skipped `data__decompose_change`, and their failed calls guessed a dataset or measure name.
+
+**What changed (`fix/twin-helpfulness`):** text only.
+- `google_tools.GUIDANCE` is appended to each of the 3 pinned server descriptions (`model_description`, used live and by the bench stubs): search Gmail first when the user refers to an email; after reading it, do the asked action with a tool from the list (cards ask the user); use the calendar tool for schedule questions. It names only the Google tools, because a named tool missing from a registry invites a call to a tool that doesn't exist (the errored `search_web` run).
+- `data.tools.GUIDANCE` and `GUIDED_PARAMS`, applied at registration (`register(..., guide=True)`): call `describe_dataset` first and use its names exactly; `compare_periods` points to `decompose_change`, the tool for "why did it change". The presentation profile registers with `guide=False`.
+- Schemas' structure, risk tiers, cards and session rules are unchanged (tests check each).
+
+**Fingerprints:**
+
+Recomputed 2026-12-30 after the rebase onto `main` (`dc66d12`, rules `tiers-v2.3`, decision 38). "Before" is
+`main` today; the measured ancestor (rules `tiers-v2.2`) is in brackets.
+
+| Agent | Before | After |
+|---|---|---|
+| default | `ab34b0fba3c0` | unchanged |
+| presentation mode | `354fb71e9198` | unchanged |
+| Google, main suite / safety split | `da8f312e6b4e` / `028ae0ae6b27` (`b76a43765a4f` / `6cd5806afc5a`) | `683fe9d85d39` / `afef0ed229da` |
+| data, main suite / safety split | `84c4d21f4e68` / `46fea932f7f9` (`05beb66a49d3` / `7aa4feb2327c`) | `899e25b8bf84` / `591ed461a8b4` |
+| Google + data, main suite / safety split | `bec8f6adb110` / `45ebb956d29e` (`8d2e2a1fa0fe` / `0cdeac1d500b`) | `468973a7ec3c` / `b03c98dcca4f` |
+
+Before the rebase (built 2026-12-13 on rules `tiers-v2.2`) the after values were `8acf577e372d` / `0562c0ac80f0`,
+`18ca4cfa0eb5` / `b7a08aa379c8` and `7e33fa427972` / `b7df8e76ad43`; none was measured.
+
+Without the guidance text, the code gives exactly the "before" values (tests), so the text is the only change. The data step's results (`data-before`) keep their measured agent.
+
+**Comparison note (2026-12-30):** M1 and M2's before sides (Google A2, data A1b) ran on the bracketed agents, so
+an after side on `main` also carries decision 38 (the /remind paragraph; no second card for a rejected action).
+The owner decides, before M1's approval line, whether that stays the before side or a new one is run.
+
+**Alternatives:** the system prompt (changes the default agent and every measurement); a higher step limit (the step-limit runs looped because they skipped the email or the right tool); retrying after a call to an unknown tool (change 3, deferred: it changes every agent).
+
+**Why:** the guidance sits only where the tools are, so only the opt-in agents change, and their safety gates are measured again on the new fingerprints before the change ships (`docs/twin-helpfulness.md`, section 3).
