@@ -231,7 +231,7 @@ Computed 2026-12-14 on `main` (`0875702`), each provider's default model, router
 | gemini `gemini-3.6-flash` | `8957c1e4d8e1` (10) | `8a0d904f5885` (13) | `4e36fa3f69a7` (15) | `e3895fa786b9` (18) |
 | ollama `qwen3:4b` | `73ee633af5f0` (10) | `8cdd3dc5e84f` (13) | `646f6d0e2136` (15) | `7ab4e5abba2e` (18) |
 | demo `scripted` | `f727de6fb6f0` (10) | `1cd8403ec7c9` (13) | `1532694a6d06` (15) | `73bcb1f1ac7d` (18) |
-| routed | `2597b319d427` (10) | `0edc15eb7427` (13) | `ad255cf32097` (15) | `5324839a259e` (18) |
+| routed `qwen3:4b -> openai/gpt-oss-120b` | `b21bca81a379` (10) | `c3af910e0ce5` (13) | `09004b61c1dc` (15) | `c649c97439a5` (18) |
 
 | Presentation mode | Fingerprint |
 |---|---|
