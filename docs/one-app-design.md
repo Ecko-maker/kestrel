@@ -1,7 +1,8 @@
 # One app: `kestrel` opens the console
 
-Status: design (2026-12-14), for the owner. Nothing here is built or approved. No Groq was used to write it: the
-fingerprints in section 4 were computed from schemas only (no model, no network, no MCP server).
+Status: design (2026-12-14), **answered by the owner 2026-12-14** (section 9); PRs A and B are built together on
+`feature/one-app`. No Groq was used to write it: the fingerprints in section 4 were computed from schemas only
+(no model, no network, no MCP server).
 
 ## 1. What it is
 
@@ -34,8 +35,6 @@ once at start. To change the model or switch on the data tools, you stop the pro
 +-- Kestrel ------------------------------------------------ [Chat] [Traces] [Stats] [Settings] --+
 |                                                                                                  |
 |  SETTINGS                                          Agent: 8a8174d8f17d  (measured: main v1.1)    |
-|                                                    + MCP: fetch, time (not part of the measured  |
-|                                                      agent)                                      |
 |  Model                                                                                           |
 |   ( ) demo     no key needed, scripted replies                                                   |
 |   ( ) gemini   GEMINI_API_KEY: set        20 requests/day on the free tier                       |
@@ -47,7 +46,7 @@ once at start. To change the model or switch on the data tools, you stop the pro
 |   [ ] Gmail and Calendar (read only)   GOOGLE_OAUTH_CLIENT_ID: set, ..._SECRET: set,             |
 |                                        USER_GOOGLE_EMAIL: set                                    |
 |   [ ] Data tools (read only)           KESTREL_DATA_DIR: set (3 datasets)                         |
-|   [x] MCP servers from kestrel.mcp.json  fetch, time                                             |
+|   [ ] Web fetch / time: not part of the measured agent   (kestrel.mcp.json: fetch, time)        |
 |                                                                                                  |
 |  Channels and alerts                                                                             |
 |   [ ] Telegram                         TELEGRAM_BOT_TOKEN: set, TELEGRAM_ALLOWED_USER_ID: set    |
@@ -70,7 +69,7 @@ When a switch is turned on, one line appears under it before Apply:
 |---|---|
 | Gmail and Calendar | "Kestrel can read your mail and calendar; every call shows a card first, and nothing is sent." |
 | Data tools | "Kestrel can run read-only queries on the datasets in KESTREL_DATA_DIR; nothing leaves this computer." |
-| MCP servers | "Starts the servers in kestrel.mcp.json; fetch can read web pages you or Kestrel name." |
+| Web fetch / time | "Starts the servers in kestrel.mcp.json; fetch can read web pages you or Kestrel name. Not part of the measured agent." |
 | Telegram | "Your bot answers only TELEGRAM_ALLOWED_USER_ID; Telegram's servers see the text (not end-to-end)." |
 | Reminders | "Reminders arrive in Telegram only while this laptop is awake." |
 | Wake word | "The microphone listens for 'Kestrel'; audio stays in memory, never on disk." |
@@ -172,7 +171,8 @@ The UI's "set" check returns booleans only. The API (`GET /api/settings`) is tes
 sets every secret env var to a canary and checks the canary is absent from every response.
 
 A missing or unreadable file means **defaults**: model from `.env` (`KESTREL_PROVIDERS`, default gemini), every
-opt-in off, MCP on (as `kestrel web` today), Telegram, reminders and wake off. An unknown key or value is refused
+opt-in off, **Web fetch / time off** (owner, Q2: so the default app is exactly the measured agent), Telegram,
+reminders and wake off. An unknown key or value is refused
 with a message, never guessed.
 
 ### 3.5 Telegram in the same process
@@ -247,10 +247,11 @@ Notes on the table:
 
   The panel shows "measured" with the report's name only for fingerprints listed in a small checked-in table
   (`evals/measured.toml`, new). Every other combination says "not measured".
-- **MCP servers (fetch, time):** not in any fingerprint. The bench never starts MCP servers, so the measured agent
-  has none. With the switch on (the default, as `kestrel web` today), the live agent has those tools as well. The
-  panel shows them on a separate line, "+ MCP: fetch, time (not part of the measured agent)", so the fingerprint
-  shown is always the measured agent's core (question Q2).
+- **Web fetch / time (the `kestrel.mcp.json` servers):** not in any fingerprint. The bench never starts MCP
+  servers, so the measured agent has none. In the app they are one toggle, **off by default** (owner, Q2), so the
+  default app is exactly the measured agent `8a8174d8f17d`. Switched on, the panel adds "+ Web fetch / time: not
+  part of the measured agent" under the fingerprint. The existing `kestrel web` (and terminal chat) keep today's
+  behavior, MCP servers on unless `--no-mcp` / `KESTREL_MCP=off`, until the app replaces them.
 - **Twin fix:** `fix/twin-helpfulness` changes the Google and data columns for groq (to `8acf577e372d` /
   `18ca4cfa0eb5` / `7e33fa427972`) and leaves the default alone. `fix/agent-behaviour` changes the default to
   `ed8105600ef4`. The app doesn't hard-code any of these: it calls `agent_fingerprint` on the profile's registry.
@@ -380,3 +381,18 @@ finish on groq?**
 
 *Recommendation: refuse.* A conversation can go on for hours. The queue's estimates assume nothing else uses the
 quota, and the refusal names the lock and says how to switch.
+
+## 9. Owner decisions (2026-12-14)
+
+| Q | Decision |
+|---|---|
+| Q1 | **Yes:** a bare `kestrel` opens the app; any flag keeps terminal chat; `kestrel chat` added; launch.json's "Kestrel (Gemini)" uses `chat`. |
+| Q2 | **Off:** the app's default has no MCP servers, so the default app is exactly the measured agent `8a8174d8f17d`. fetch and time are one toggle, "Web fetch / time: not part of the measured agent", off by default. The existing `kestrel web` keeps today's behavior (MCP on unless `--no-mcp` / `KESTREL_MCP=off`) until the app replaces it. |
+| Q3 | **`.kestrel/settings.json`**, git-ignored, never secrets. |
+| Q4 | **Refuse** Apply while a request or an approval card is open. |
+| Q5 | **A and B together** in one PR. |
+| Q6 | **Later:** the Present page after the presentation measurement. |
+| Q7 | **No:** gemini isn't paused by the guard. |
+| Q8 | **Refuse** the next groq turn when a lock appears mid-conversation. |
+
+Build: A + B on `feature/one-app` from `main`, offline; no PR while the data queue uses Groq.
