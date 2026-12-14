@@ -396,3 +396,16 @@ quota, and the refusal names the lock and says how to switch.
 | Q8 | **Refuse** the next groq turn when a lock appears mid-conversation. |
 
 Build: A + B on `feature/one-app` from `main`, offline; no PR while the data queue uses Groq.
+
+## 10. Built (`feature/one-app`, 2026-12-14, offline)
+
+A and B are built together (Q5); the Present page is not (Q6). Design decision `D-pending-one-app` lists what each
+piece is. Differences from the text above:
+- **`--no-open`** belongs to `kestrel app` (a bare `kestrel` has no flags by definition): `kestrel app --no-open`
+  prints the link without opening the browser.
+- **Presentation mode** shows a one-line pointer to `kestrel present live` until the Present page is built.
+- **Calendar and email alerts** show as "not on main yet".
+- **A Telegram or wake switch that fails to start** (a missing `.env` line, the wake model not installed) is turned
+  back off and its reason is shown; the rest of Apply still happens.
+- **`tests/test_cli.py`:** its "no usable provider" check now runs `kestrel chat`, since a bare `kestrel` opens the
+  app (Q1). The check itself is unchanged.
