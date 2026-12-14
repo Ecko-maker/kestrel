@@ -785,3 +785,20 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** a hosted speech or classification API (room speech would leave the laptop); always-on listening with a wake word (anyone in the room could start it); automatic live runs (room speech reaching the model unasked).
 
 **Why:** listening to other people is the most privacy-sensitive thing Kestrel does, so every step that could keep, send or act on their words is off by default and needs the presenter's hand.
+
+## D-pending-one-app. One app: `kestrel` alone opens the console with a Settings panel (owner decisions 2026-12-14)
+
+**Owner decisions (2026-12-14, `docs/one-app-design.md` section 9):** Q1 a bare `kestrel` opens the app, any flag keeps terminal chat, `kestrel chat` added; Q2 the app's default has no MCP servers, so the default app is exactly the measured agent `8a8174d8f17d` (fetch and time are one toggle, "Web fetch / time: not part of the measured agent", off by default; `kestrel web` keeps today's behaviour); Q3 `.kestrel/settings.json`, git-ignored, never secrets; Q4 Apply refused mid-turn; Q5 PRs A and B together; Q6 the Present page later; Q7 gemini isn't paused; Q8 a groq turn is refused while a measurement lock is live.
+
+**What was built (offline, `feature/one-app`):** `kestrel` / `kestrel app [--port] [--no-open]` and `kestrel chat`.
+- **One profile at a time** (`src/kestrel/app/`): a fresh `ToolRegistry` per settings snapshot (built-in tools copied like the bench's `main_registry`, opt-in tools registered into it, never into the global registry). Apply is refused while any console or Telegram turn runs, keeps the old profile if the new one fails, ends every conversation (new `Agent`, new `Session`, so taint never carries over) and saves the settings.
+- **The fingerprint shown** is `agent_fingerprint` on the profile's own registry without the Web fetch / time tools; "measured" only for the fingerprints in `evals/measured.toml`. Tests: the default app on groq is `8a8174d8f17d` (tools `ede3efa38c54`, prompt `36d57c7e8a82`), the opt-ins equal the bench's `b76a43765a4f` / `05beb66a49d3` / `8d2e2a1fa0fe`, the global registry is untouched, Web fetch / time is off by default.
+- **Groq pause:** `groq` and `routed` turns are refused while a queue or bench lock in `..\kestrel-runs\evals\results` (or `KESTREL_RUNS_DIR`) names a running PID; only the lock files are read, never the queue's log.
+- **Telegram in the same process:** python-telegram-bot's manual start inside the web server's loop; the existing `TelegramBot`, `logs/telegram.lock` and reminders, with two additions used only by the app (`turn_check`, `reset`).
+- **Wake word switch:** `build_wake_service(..., enabled=True)`; the web app can attach and detach the service at run time. Nothing is downloaded.
+- **Console:** a Settings page (`console/src/pages/SettingsPage.tsx`, logic in `settings.ts`), shown only when `/api/settings` answers; `settings_changed` clears the chat.
+- `kestrel web`, `kestrel telegram`, terminal chat and the bench never read the settings file. Every agent and present fingerprint is unchanged.
+
+**Alternatives:** keep separate commands (the owner's goal is one app); add tools to the global registry at run time (would let a switch change the bench's default fingerprint); fall back to another provider during a measurement (would change the model mid-conversation).
+
+**Why:** one place to choose what Kestrel can do, without editing `.env` or restarting, while the measured agent stays exactly what was measured.

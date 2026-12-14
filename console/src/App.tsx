@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, AuthError, getWake, setWake, type SessionInfo, type Stats } from "./api";
+import { api, AuthError, getSettings, getWake, setWake, type SessionInfo, type Stats } from "./api";
 import { listeningToApply, readListening, rememberListening } from "./listening";
 import { Sidebar, type Theme } from "./components/Sidebar";
 import { Caption, greetingCaption } from "./components/WakeChip";
 import { BootSequence } from "./hud/BootSequence";
 import { storageGet, storageSet, useLook, type Look } from "./hud/useLook";
 import { ChatPage } from "./pages/ChatPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { StatsPage } from "./pages/StatsPage";
 import { TracesPage } from "./pages/TracesPage";
 import { useChat } from "./useChat";
@@ -79,10 +80,22 @@ export function App() {
     [setWakeStatus],
   );
 
+  const [hasSettings, setHasSettings] = useState(false); // the one app (`kestrel` alone); `kestrel web` has none
   useEffect(() => {
+    getSettings()
+      .then(() => setHasSettings(true))
+      .catch(() => setHasSettings(false));
+  }, []);
+  const refreshSession = useCallback(() => {
     api<SessionInfo>("/api/session").then(setSession).catch((e) => e instanceof AuthError && setAuthError(true));
+  }, []);
+  useEffect(() => {
+    refreshSession();
     refreshStats();
-  }, [refreshStats]);
+  }, [refreshSession, refreshStats]);
+  useEffect(() => {
+    if (chat.settingsVersion > 0) refreshSession(); // Apply: new model and tools in the sidebar
+  }, [chat.settingsVersion, refreshSession]);
   useEffect(() => {
     if (route[0] === "stats") refreshStats();
   }, [route, refreshStats]);
@@ -119,6 +132,7 @@ export function App() {
         onToggleWake={toggleWake}
         speakAnswers={chat.speakAnswers}
         onSpeakAnswers={chat.setSpeakAnswers}
+        showSettings={hasSettings}
       />
 
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -126,6 +140,8 @@ export function App() {
           <TracesPage traceId={route[1]} navigate={navigate} />
         ) : page === "stats" ? (
           <StatsPage stats={stats} />
+        ) : page === "settings" && hasSettings ? (
+          <SettingsPage chatRunning={chat.running} onApplied={refreshSession} />
         ) : (
           <ChatPage chat={chat} session={session} stats={stats} onRated={refreshStats} look={look} />
         )}

@@ -6,6 +6,7 @@
             "type": "debugpy",
             "request": "launch",
             "module": "kestrel",
+            "args": ["chat"],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"
         },

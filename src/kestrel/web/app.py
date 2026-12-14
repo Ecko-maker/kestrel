@@ -7,6 +7,8 @@
     POST /api/traces/{id}/rating      {"rating": "good"|"bad", "note": "..."}
     GET  /api/wake                    the wake word's status (docs/voice-wake.md)
     POST /api/wake                    {"enabled": true|false}: the console's listening toggle
+    GET  /api/settings                the one app only: settings, profile, fingerprint, .env set/not set
+    POST /api/settings                the one app only: {changes}; Apply (docs/one-app-design.md)
     WS   /ws                          chat: the browser sends messages, approval answers and
                                       voice_cancel (a spoken request's send countdown), speaker
                                       (the Speaker switch, for every console); the
@@ -27,6 +29,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -40,6 +43,9 @@ from kestrel.tracing import Tracer
 from kestrel.wake import WakeService
 from kestrel.wake.talk import APPROVAL_SENTENCE, NO_CONSOLE, spoken_answer
 from kestrel.web.approver import APPROVAL_TIMEOUT, WebApprover
+
+if TYPE_CHECKING:
+    from kestrel.app.runtime import AppRuntime
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 STATIC_DIR = PROJECT_ROOT / "console" / "dist"
@@ -98,7 +104,15 @@ UNAUTHORIZED_PAGE = """<!doctype html><meta charset="utf-8"><title>Kestrel</titl
 It contains a one-time access token, so only you can use this console.</p></body>"""
 
 
-def create_app(make_agent: AgentFactory, tracer: Tracer, config: WebConfig, wake: WakeService | None = None) -> FastAPI:
+def create_app(
+    make_agent: AgentFactory,
+    tracer: Tracer,
+    config: WebConfig,
+    wake: WakeService | None = None,
+    runtime: AppRuntime | None = None,
+) -> FastAPI:
+    """`runtime` is the one app's (kestrel.app): settings endpoints, Apply, the Groq pause. `kestrel web`
+    passes none, and everything below behaves exactly as before."""
     # Every open console's event sender; the wake service broadcasts to all of them.
     clients: set[Callable[[dict], None]] = set()
 
@@ -145,18 +159,44 @@ def create_app(make_agent: AgentFactory, tracer: Tracer, config: WebConfig, wake
             return
         target({"type": "voice_check", "text": text})
 
+    def wire_wake(service: WakeService) -> None:
+        service.emit = broadcast
+        service.on_request = deliver_request
+        service.on_check = deliver_check
+        service.on_pending = deliver_pending
+        service.on_cancelled = deliver_cancelled
+        service.start()
+
+    def attach_wake(service: WakeService) -> None:
+        """The one app's wake switch, on: every closure below reads `wake`, so they all see the new one."""
+        nonlocal wake
+        detach_wake()
+        wake = service
+        wire_wake(service)
+        broadcast(service.status())
+
+    def detach_wake() -> None:
+        nonlocal wake
+        if wake is None:
+            return
+        service, wake = wake, None
+        service.stop()  # closes the microphone and clears the keep-awake request
+        broadcast({"type": "wake_status", "available": False})
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if wake is not None:
-            wake.emit = broadcast
-            wake.on_request = deliver_request
-            wake.on_check = deliver_check
-            wake.on_pending = deliver_pending
-            wake.on_cancelled = deliver_cancelled
-            wake.start()
+            wire_wake(wake)
+        if runtime is not None:
+            runtime.on_applied = broadcast
+            runtime.attach_wake = attach_wake
+            runtime.detach_wake = detach_wake
+            await runtime.start()
         try:
             yield
         finally:
+            if runtime is not None:
+                await runtime.stop()
             if wake is not None:
                 wake.stop()  # closes the microphone and clears the keep-awake request
 
@@ -218,7 +258,39 @@ def create_app(make_agent: AgentFactory, tracer: Tracer, config: WebConfig, wake
 
     @app.get("/api/session")
     def session() -> dict:
-        return {"ok": True, **config.session_info, "image_allowlist": list(config.image_allowlist)}
+        info = dict(config.session_info)
+        if runtime is not None:  # the current profile's model and tools, not the ones at startup
+            described = runtime.profile.describe() if runtime.profile is not None else None
+            info["chat_available"] = described is not None
+            info["problem"] = runtime.problem
+            info["models"] = described["models"] if described else []
+            info["tools"] = described["tools"] if described else []
+            demo = any(m["provider"] == "demo" for m in info["models"])
+            info["demo"] = demo
+            if not demo:
+                info["demo_notice"], info["demo_prompts"] = None, []
+        return {"ok": True, **info, "image_allowlist": list(config.image_allowlist)}
+
+    @app.get("/api/settings")
+    def settings_state() -> dict:
+        if runtime is None:
+            raise HTTPException(404, "settings are part of the app: run `kestrel` with no arguments")
+        return runtime.state()
+
+    @app.post("/api/settings")
+    async def settings_apply(request: Request) -> Any:
+        if runtime is None:
+            raise HTTPException(404, "settings are part of the app: run `kestrel` with no arguments")
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HTTPException(422, "send the changes as a JSON object") from None
+        if not isinstance(body, dict):
+            raise HTTPException(422, "send the changes as a JSON object")
+        result = await runtime.apply(body)
+        if not result["ok"]:
+            return JSONResponse(result, status_code=409)
+        return result
 
     @app.get("/api/traces")
     def traces(q: str | None = None, limit: int = 50) -> list[dict]:
@@ -304,14 +376,27 @@ def create_app(make_agent: AgentFactory, tracer: Tracer, config: WebConfig, wake
         if wake is not None:
             emit(wake.status())  # so the console shows "Listening" from the start if it is
         approver = WebApprover(timeout=config.approval_timeout)
-        try:
-            agent = make_agent(emit, approver)
-        except Exception as e:  # e.g. no model configured: the console still shows traces and stats
-            agent = None
-            await ws.send_json({"type": "error", "message": f"Kestrel can't chat right now: {e}"})
-        if agent is not None:
-            approver.emit = agent.emit  # approval events carry the run's trace id too
-            await ws.send_json({"type": "ready", "session_id": agent.session_id})
+        conversation: dict[str, Any] = {"version": runtime.version if runtime is not None else 0}
+
+        async def new_agent() -> Agent | None:
+            if runtime is not None:
+                conversation["version"] = runtime.version
+            try:
+                made = make_agent(emit, approver)
+            except Exception as e:  # e.g. no model configured: the console still shows traces and stats
+                await ws.send_json({"type": "error", "message": f"Kestrel can't chat right now: {e}"})
+                return None
+            if made is None:  # as before: a factory may return no agent (the console then just doesn't chat)
+                return None
+            approver.emit = made.emit  # approval events carry the run's trace id too
+            await ws.send_json({"type": "ready", "session_id": made.session_id})
+            return made
+
+        agent = await new_agent()
+
+        def turn_done(_task: asyncio.Task) -> None:
+            if runtime is not None:
+                runtime.end_turn()
 
         async def forward_events():
             while True:
@@ -328,6 +413,13 @@ def create_app(make_agent: AgentFactory, tracer: Tracer, config: WebConfig, wake
                 active.append(emit)  # this console is now the most recently active one
                 if kind in ("user_message", "wake_dismiss") and wake is not None:
                     wake.end_attention()  # typing or sending ends the wake's Listening window
+                if (
+                    kind == "user_message"
+                    and runtime is not None
+                    and conversation["version"] != runtime.version
+                    and not (running and not running.done())
+                ):
+                    agent = await new_agent()  # Apply ended this conversation: a new Agent, a fresh Session
                 if kind == "user_message" and agent is not None:
                     text = str(message.get("text", "")).strip()[:MAX_MESSAGE_CHARS]
                     if not text:
@@ -335,9 +427,15 @@ def create_app(make_agent: AgentFactory, tracer: Tracer, config: WebConfig, wake
                     if running and not running.done():
                         emit({"type": "error", "message": "Kestrel is still working on your last message."})
                         continue
+                    if runtime is not None and (refusal := runtime.turn_refusal()) is not None:
+                        emit({"type": "error", "message": refusal})  # Groq paused during a measurement (Q8)
+                        continue
                     voice["on"] = bool(message.get("voice"))
                     voice["speak"] = message.get("speak", True) is not False
+                    if runtime is not None:
+                        runtime.begin_turn()
                     running = asyncio.create_task(asyncio.to_thread(agent.run, text))
+                    running.add_done_callback(turn_done)
                 elif kind == "voice_cancel" and wake is not None:
                     # Esc or the Cancel button during "Sending: ...". It can only stop a spoken request
                     # in its countdown; it never touches an approval (those need approval_response).

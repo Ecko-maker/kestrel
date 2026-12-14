@@ -280,6 +280,7 @@ export function useChat(onTurnDone?: () => void) {
   const [turns, dispatch] = useReducer(reduce, []);
   const [state, setState] = useState<ConnectionState>("connecting");
   const [notice, setNotice] = useState<string | null>(null);
+  const [settingsVersion, setSettingsVersion] = useState(0);
   const [wake, setWakeEvent] = useState<Wake | null>(null);
   const [wakeStatus, setWakeStatus] = useState<WakeStatus>({ available: false });
   const [dismissedWake, setDismissedWake] = useState<string | null>(null); // a wake ended by typing
@@ -316,6 +317,12 @@ export function useChat(onTurnDone?: () => void) {
     ws.addEventListener("message", (msg) => {
       const event = JSON.parse(msg.data) as ServerEvent;
       if (event.type === "ready") return setNotice(null);
+      if (event.type === "settings_changed") {
+        // Apply (the one app): the server ends every conversation; the next message gets a new agent.
+        dispatch({ kind: "reset" });
+        setSettingsVersion(event.version as number);
+        return setNotice("Settings changed: this is a new conversation.");
+      }
       if (event.type === "wake_status") {
         const status = event as unknown as WakeStatus;
         if (typeof status.speaker === "boolean") {
@@ -465,6 +472,7 @@ export function useChat(onTurnDone?: () => void) {
     answerApproval,
     reconnect: connect,
     newConversation,
+    settingsVersion,
     wake,
     wakeStatus,
     setWakeStatus,
