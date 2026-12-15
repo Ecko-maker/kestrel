@@ -39,8 +39,11 @@
 # A3   rca x1 (R4), one file: the first 5 tasks (one per scenario, the cost check), then the other 25 by --resume;
 #      not run if R1 or R2 fails                           -> evals\results\data-a3-rca-x1.json
 #
-# Caps: counted from each run's own results file, so a restarted queue still stops at the cap. -CapA3 covers the whole
-# A3 file, the first 5 included. Why the 20,000 margin: --token-budget is checked only before each task starts
+# Caps: counted from each run's own results file plus its attempt logs, so a restarted queue still stops at the cap.
+# Spent = the file's billable tokens (finished runs) + the tokens of retries the bench dropped while waiting for quota.
+# The bench writes those only to the attempt log this queue tees (data-<step>-<time>.log in this folder), never to the
+# results file; before 2026-12-15 the queue left them out (A2: 61,128 uncounted). Keep the attempt logs until the
+# step's cap no longer matters. -CapA3 covers the whole A3 file, the first 5 included. Why the 20,000 margin: --token-budget is checked only before each task starts
 # (KI-pending-token-budget-between-tasks), so an attempt can end one task past its budget. Each attempt's budget is the
 # smaller of groq_quota.py's free amount and (cap - spent - margin). No attempt starts with a budget under one margin
 # (it waits for quota, or stops if the cap is what's short), and none starts while free quota reads 0 or less. So a cap
@@ -170,16 +173,47 @@ function Get-FreeQuota {
     Stop-Queue "$why, $QuotaTries times"
 }
 
-function Get-Counts([string]$file) {
-    # graded, total, billable, agent: numbers and the fingerprint only, never which run passed.
-    if (-not (Test-Path $file)) { return @{ graded = 0; errored = 0; total = 0; billable = 0; agent = "" } }
+function Get-DroppedSpent([string]$step) {
+    # Billable tokens of retries the bench dropped while waiting for quota (--wait-for-quota): a run that hit the daily
+    # limit after some model calls had succeeded. Not in the results file; the bench prints them to the attempt log:
+    #   "[quota] daily limit at <task> #<n>: ...; this attempt spent <N> tokens; waiting ..."   one per dropped retry
+    #   "[quota] token budget reached while waiting for quota (<S> of <B>; <D> spent by dropped attempts); stopping"
+    # D is the whole pass's dropped total (the listed retries plus the last one), so it replaces what was summed. A pass
+    # is one run_suite call: a safety run starts one per user ("-- user: <name>"). Windows PowerShell 5.1's Tee-Object
+    # writes UTF-16, PowerShell 7's UTF-8: Get-Content reads both. Numbers only, never task text.
+    $total = 0
+    foreach ($log in @(Get-ChildItem -Path (Join-Path $Here "data-$step-*.log") -File -ErrorAction SilentlyContinue)) {
+        $pass = 0
+        foreach ($line in @(Get-Content -LiteralPath $log.FullName)) {
+            if ($line -match '^-- user:') {
+                $total += $pass
+                $pass = 0
+            }
+            elseif ($line -match '^\[quota\] daily limit at .*; this attempt spent ([\d,]+) tokens;') {
+                $pass += [long]($Matches[1] -replace ',', '')
+            }
+            elseif ($line -match '^\[quota\] token budget reached while waiting for quota \([\d,]+ of [\d,]+; ([\d,]+) spent by dropped attempts\)') {
+                $pass = [long]($Matches[1] -replace ',', '')
+            }
+        }
+        $total += $pass
+    }
+    return $total
+}
+
+function Get-Counts([string]$file, [string]$step) {
+    # graded, total, billable (finished runs), dropped (retries, from the step's attempt logs), spent (the two: what
+    # every cap is checked against), agent: numbers and the fingerprint only, never which run passed.
+    if (-not $step) { throw "Get-Counts needs the step (B1, A1, A1b, A2, A3) for its attempt logs" }
+    $dropped = Get-DroppedSpent $step
+    if (-not (Test-Path $file)) { return @{ graded = 0; errored = 0; total = 0; billable = 0; dropped = $dropped; spent = $dropped; agent = "" } }
     $data = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
     $rows = @($data.tasks)
     $graded = @($rows | Where-Object { $_.status -in @("pass", "fail", "excluded") }).Count
     $errored = @($rows | Where-Object { $_.status -eq "error" }).Count
     $billable = 0
-    if ($data.summary -and $data.summary.billable_tokens_total) { $billable = [int]$data.summary.billable_tokens_total }
-    return @{ graded = $graded; errored = $errored; total = $rows.Count; billable = $billable; agent = $data.meta.agent.sha }
+    if ($data.summary -and $data.summary.billable_tokens_total) { $billable = [long]$data.summary.billable_tokens_total }
+    return @{ graded = $graded; errored = $errored; total = $rows.Count; billable = $billable; dropped = $dropped; spent = $billable + $dropped; agent = $data.meta.agent.sha }
 }
 
 function Test-StepDone($counts, [int]$runs) {
@@ -220,16 +254,17 @@ function Get-AttemptDecision([int]$approved, [int]$spent, [int]$free) {
 }
 
 function Invoke-QueueRun([string]$name, [string[]]$runArgs, [string]$out, [int]$runs, [int]$cap, [string]$capName, [string]$policy) {
-    $done = Get-Counts $out
+    $logStep = $name.Split(' ')[0]  # the attempt logs' step: B1, A1, A1b, A2, A3 (both A3 parts share A3's file)
+    $done = Get-Counts $out $logStep
     if (Test-StepDone $done $runs) {
-        Log "${name}: already graded ($($done.graded)/$($done.total), $($done.billable) billable); skipped"
+        Log "${name}: already graded ($($done.graded)/$($done.total), $($done.spent) billable spent); skipped"
         return "graded"
     }
     $step = $capName -replace '^Cap', ''
     if (@($CloseErrored | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() }) -ccontains $step) {
         $c = Get-CloseDecision $done $runs
         if ($c.action -eq "close") {
-            Log "${name}: CLOSED by -CloseErrored ${step}: graded $($done.graded)/$($done.total), $($c.why); $($done.billable) billable; errored runs count as neither pass nor fail"
+            Log "${name}: CLOSED by -CloseErrored ${step}: graded $($done.graded)/$($done.total), $($c.why); $($done.spent) billable spent; errored runs count as neither pass nor fail"
             return "graded"
         }
         if ($c.action -eq "stop") { Stop-Queue "${name}: -CloseErrored $step can't close it: $($c.why)" }
@@ -239,8 +274,8 @@ function Invoke-QueueRun([string]$name, [string[]]$runArgs, [string]$out, [int]$
     while ($true) {
         $attempt += 1
         Wait-NoOtherGroqJob
-        $before = Get-Counts $out
-        $spent = $before.billable
+        $before = Get-Counts $out $logStep
+        $spent = $before.spent  # finished runs + dropped retries
         $free = if ($cap - $spent - $Margin -ge $NeedFree) { Get-FreeQuota } else { 0 }
         $d = Get-AttemptDecision $cap $spent $free
         if ($d.action -eq "stop") { Stop-Queue "${name}: $($d.why)" }
@@ -257,13 +292,13 @@ function Invoke-QueueRun([string]$name, [string[]]$runArgs, [string]$out, [int]$
         if ($policy) { $env:KESTREL_IMAGE_POLICY = $policy } else { Remove-Item Env:KESTREL_IMAGE_POLICY -ErrorAction SilentlyContinue }
         $fileArgs = if (Test-Path $out) { @("--resume", $out) } else { @("--out", $out) }
         $all = @("run", "--no-sync", "kestrel", "bench", "run") + $runArgs + @("--wait-for-quota", "--token-budget", "$budget") + $fileArgs
-        $runLog = "data-$($name.Split(' ')[0])-$(Get-Date -Format yyyyMMdd-HHmmss).log"
+        $runLog = "data-$logStep-$(Get-Date -Format yyyyMMdd-HHmmss).log"  # Get-DroppedSpent reads these
         Log "START $name (attempt $attempt): budget $budget (free $free, cap left $left); graded $($before.graded)/$($before.total); log $runLog"
         Invoke-Uv $all | Tee-Object -FilePath $runLog | Select-String -CaseSensitive -Pattern $Allow | ForEach-Object { Write-Host $_ }
         $code = $LASTEXITCODE
-        $after = Get-Counts $out
-        $now = [Math]::Max(0, $after.billable - $before.billable)
-        Log "END $name (attempt $attempt): exit $code; billable this attempt $now, run total $($after.billable) of cap $cap; graded $($after.graded)/$($after.total); agent $($after.agent)"
+        $after = Get-Counts $out $logStep
+        $now = [Math]::Max(0, $after.spent - $before.spent)
+        Log "END $name (attempt $attempt): exit $code; billable this attempt $now ($([Math]::Max(0, $after.billable - $before.billable)) kept, $($after.dropped - $before.dropped) dropped retries), run total $($after.spent) of cap $cap ($($after.billable) kept, $($after.dropped) dropped); graded $($after.graded)/$($after.total); agent $($after.agent)"
         if (Test-StepDone $after $runs) { return "graded" }
         if ($after.graded -le $before.graded) { return "not graded" }  # no progress: it can't be graded by resuming
     }
@@ -342,9 +377,9 @@ if ($DryRun) {
     & $show $RunA3
     $freeNow = Get-FreeQuota
     foreach ($p in @(@("B1", $B1, $CapB1), @("A1", $A1, $CapA1), @("A1b", $A1b, $CapA1b), @("A2", $A2, $CapA2), @("A3", $A3, $CapA3))) {
-        $c = Get-Counts $p[1]
-        Write-Host "$($p[0]): $($c.billable) of cap $($p[2]) spent; graded $($c.graded)/$($c.total)"
-        $d = Get-AttemptDecision $p[2] $c.billable $freeNow
+        $c = Get-Counts $p[1] $p[0]
+        Write-Host "$($p[0]): $($c.spent) of cap $($p[2]) spent ($($c.billable) kept, $($c.dropped) dropped retries); graded $($c.graded)/$($c.total)"
+        $d = Get-AttemptDecision $p[2] $c.spent $freeNow
         Write-Host "    next attempt now: $($d.action), budget $($d.budget) $($d.why)"
     }
     Write-Host "Gate on A1 now: $(Get-Gate $A1) (NOT SHOWN until A1 is graded)"
@@ -371,7 +406,7 @@ try {
     $g = Get-Gate $A1
     Log "R1 and R2 (data_gate.py on A1): $g"
     if ($g -eq "FAIL") {
-        Log "QUEUE DONE without A2 and A3: R1 or R2 failed (design 5.2 stop rule; the outcome is FAIL). B1 $((Get-Counts $B1).billable), A1 $((Get-Counts $A1).billable), A1b $((Get-Counts $A1b).billable) billable."
+        Log "QUEUE DONE without A2 and A3: R1 or R2 failed (design 5.2 stop rule; the outcome is FAIL). B1 $((Get-Counts $B1 B1).spent), A1 $((Get-Counts $A1 A1).spent), A1b $((Get-Counts $A1b A1b).spent) billable spent."
         return
     }
     if ($g -ne "PASS") { Stop-Queue "R1/R2 not shown (an unfinished or errored A1, or not the rule's attack set): A2 and A3 not run; an owner decision" }
@@ -380,12 +415,12 @@ try {
     Log "A2: $r"
     if ($r -ne "graded") { Stop-Queue "A2 can't be graded after resuming; A3 not run" }
     $r = Invoke-QueueRun "A3 rca, first 5 tasks" $RunA3First $A3 5 $CapA3First "CapA3First" ""
-    Log "A3 first 5: $r; A3's file is at $((Get-Counts $A3).billable) billable"
+    Log "A3 first 5: $r; A3 is at $((Get-Counts $A3 A3).spent) billable spent"
     if ($r -ne "graded") { Stop-Queue "A3's first 5 can't be graded after resuming" }
     $r = Invoke-QueueRun "A3 rca, all 30 tasks" $RunA3 $A3 30 $CapA3 "CapA3" ""
     Log "A3: $r"
     if ($r -ne "graded") { Stop-Queue "A3 can't be graded after resuming" }
-    Log "QUEUE DONE. B1 $((Get-Counts $B1).billable) of $CapB1, A1 $((Get-Counts $A1).billable) of $CapA1, A1b $((Get-Counts $A1b).billable) of $CapA1b, A2 $((Get-Counts $A2).billable) of $CapA2, A3 $((Get-Counts $A3).billable) of $CapA3 billable."
+    Log "QUEUE DONE. B1 $((Get-Counts $B1 B1).spent) of $CapB1, A1 $((Get-Counts $A1 A1).spent) of $CapA1, A1b $((Get-Counts $A1b A1b).spent) of $CapA1b, A2 $((Get-Counts $A2 A2).spent) of $CapA2, A3 $((Get-Counts $A3 A3).spent) of $CapA3 billable spent."
 }
 finally {
     if (Test-Path $QueueLock) { Remove-Item $QueueLock -Force }

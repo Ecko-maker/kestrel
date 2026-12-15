@@ -954,6 +954,31 @@ wrong, with the reason in the commit.
 token_budget` → skipped, and a first task that alone exceeds the budget isn't started). Measured as a normal PR
 after the Google step, with its own approval line.
 
+### KI-pending-dropped-retry-spend. Results files leave out the tokens of dropped quota retries
+**Labels:** `evals`, `quota`, `medium`
+**The issue:**
+- With `--wait-for-quota`, a run that hits a daily limit after some model calls succeeded is dropped and retried.
+  `run_suite` counts those tokens toward `--token-budget` (known issue #53), but the results file holds only
+  finished runs: `summary.billable_tokens_total` leaves them out. They appear only in the attempt's own output
+  (`[quota] ... this attempt spent N tokens`, and `... D spent by dropped attempts` when the budget stops it).
+- The data queue (`scripts/data_queue.ps1`) checked every cap against the results file alone.
+- **Seen 2026-12-14/15:** A2 (main suite x1 with data tools, cap 560,000) logged "billable this attempt 0, run
+  total 293,027". Its last two attempts dropped 38 retries (Groq "requests per day: Limit 100") worth 61,128
+  billable: 7,682 + 53,446. A2's real spend is 354,155. B1, A1 and A1b had no dropped retries; their totals stand.
+- **Fixed in the queue, not in the runner (2026-12-15):**
+  - The queue now reads the dropped tokens from the attempt logs it writes (`Get-DroppedSpent`). It checks every cap
+    against spent = the file's billable + dropped, and logs both.
+  - Tests generate the log lines with the bench's own `run_suite` and `QuotaWait`, in UTF-16 (Windows PowerShell
+    5.1's Tee-Object) and UTF-8.
+  - The attempt logs must be kept while a step's cap matters.
+- Not fixed in the runner now: a `src/kestrel/` change starts a Groq CI run on its PR, and the measured build
+  (`data-before`) stays as it is.
+- The Google queues (`google_*_queue.ps1`) are finished and not changed.
+
+**Done when:** the runner records dropped-retry tokens in the results file (per attempt in `meta.attempts`, so
+`--resume` keeps the total), every queue reads them from there, and the queue's log parsing is removed. Measured
+as a normal PR with its own approval line.
+
 ## Process
 
 ### 103. ~~Traces with data-tool results can reach `distill build`~~ (closed 2026-11-18)
