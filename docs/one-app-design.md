@@ -1,7 +1,7 @@
 # One app: `kestrel` opens the console
 
 Status: design (2026-12-14), **answered by the owner 2026-12-14** (section 9); PRs A and B are built together on
-`feature/one-app`. **The data tools were removed from the app on 2026-12-15** (section 11), so sections 1-5 describe a
+`feature/one-app`, **merged 2026-12-16** (PR #169, `333630d`). **The data tools were removed from the app on 2026-12-15** (section 11), so sections 1-5 describe a
 switch that no longer exists. No Groq was used to write it: the fingerprints in section 4 were computed from schemas only
 (no model, no network, no MCP server).
 
@@ -400,7 +400,7 @@ Build: A + B on `feature/one-app` from `main`, offline; no PR while the data que
 
 ## 10. Built (`feature/one-app`, 2026-12-14, offline)
 
-A and B are built together (Q5); the Present page is not (Q6). Design decision `D-pending-one-app` lists what each
+A and B are built together (Q5); the Present page is not (Q6). Design decision 37 lists what each
 piece is. Differences from the text above:
 - **`--no-open`** belongs to `kestrel app` (a bare `kestrel` has no flags by definition): `kestrel app --no-open`
   prints the link without opening the browser.

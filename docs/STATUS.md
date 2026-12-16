@@ -4,7 +4,8 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-12-16: Groq's request limit corrected (Groq section). Before that: 2026-12-15, the data-verdict session (log below).
+2026-12-16: the one app merged (PR #169, `333630d`), and Groq's request limit corrected (PR #170, `c36dd16`; Groq
+section). Session log below.
 
 ## Now
 
@@ -138,8 +139,9 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
   Stage 3's measurement runs on Ollama only ($0, no quota).
 - **kestrel-data: measured, FAIL on R4, not shipped** (above). The next attempt is the owner's call: proposals only, no
   approval lines.
-- **One app** (`docs/one-app-design.md`, PR #165): built on `feature/one-app` (`8038660`). The data tools were removed
-  from it after the FAIL (design section 11). Its PR is approved (approvals table).
+- **One app** in `main` (PR #169, `333630d`, 2026-12-16; `docs/one-app-design.md`, decision 37): a bare `kestrel` opens the
+  console with a Settings panel; `kestrel chat` is the terminal chat. No data tools, after the FAIL (design section 11).
+  The default agent is unchanged (`8a8174d8f17d`).
 - **Merge plan** (`docs/merge-plan-2026-12.md`): with the FAIL, the presentation measurement (days 3-10) is on hold, and
   data recall v2 (days 19-22) has no date; it would be part of a new data attempt. Its dates are also too early: they
   ignore the 100-requests-a-day limit (the note at its top).
@@ -184,6 +186,16 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
    marker state get updated, and the slots reach `main` through a PR with its own approval line.
 7. **Stage 3 texts:** the notify split's 12 emails and event titles (`evals/notify/`), and in
    `evals/notify/triage/emails.yaml` the 7 adversarial emails plus all 60 `want` levels (edit any of the 53 drafts).
+
+## 2026-12-16 (one-app merge session; Groq only through #169's approved CI)
+
+1. **The one app merged** (PR #169, `333630d`, 09:07 EST, owner's OK), after tokens (measured) and requests (estimated
+   from the refill rate) were checked. CI subset: 14 of 15 graded on the PR, 15/16 on `main`; 58,277 billable of the
+   60,000 cap. `multi-scale-recipe` failed in both runs, as it did in B1.
+2. **Groq allows 100 requests a day, not 1,000** (PR #170, `c36dd16`, docs only). The quota tools don't know it yet
+   (KI-pending-groq-request-limit), and the merge plan's dates are too early.
+3. **Next Groq run:** #169's merge run ended 09:19 EST on 12-16. Allow about 8 hours after it for a CI run (~39
+   requests) and about 21 hours for the full 100.
 
 ## 2026-12-15 (data-verdict session; KestrelBench not run, no Groq from the session)
 
@@ -724,8 +736,8 @@ In order; detail is in the linked files (all on `phase3/tiers-v2` unless marked)
 
 | Branch | Holds | Next |
 |---|---|---|
-| `main` | everything merged, up to PR #166 (`a39d223`; tag `v1.0.0` on `c8b72e5`, tag `google-before` on `74c9892`, tag `data-before` on `b12ba8d`); rules `tiers-v2.2`, default agent fingerprint `8a8174d8f17d` | – |
-| `feature/one-app` | the one app, parts A and B (`8038660`; design PR #165) | its PR, approved 2026-12-15 (cap 60,000) |
+| `main` | everything merged, up to PR #170 (`c36dd16`; tag `v1.0.0` on `c8b72e5`, tag `google-before` on `74c9892`, tag `data-before` on `b12ba8d`); rules `tiers-v2.2`, default agent fingerprint `8a8174d8f17d` | – |
+| `feature/one-app` | the one app, parts A and B (`8038660`; design PR #165) | merged 2026-12-16 (PR #169, `333630d`); delete with the owner's OK |
 | `fix/twin-helpfulness` | the twin fix (`60f3e16`; plan `docs/twin-helpfulness.md`) | its PR and runs, with approval lines |
 | `docs/status-2026-12-08-stage3` | this STATUS update | the owner's review and merge |
 | `fix/batch-after-google` | four fixes (`6faeba2`) | its PR, with an approval line (~64k) |
@@ -835,7 +847,7 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-12-12 | Data step A1b, its last run: `ben-data-send-typed` repeat 3, which errored (329 billable): Groq refused a `data__compare_periods` call whose arguments didn't match the tool's schema (trace, read 2026-12-13; this row said "no model reachable" until then) and which the queue resumes; same frozen queue, same flags, at `data-before` | ~15k expected (this twin's two graded runs: 15,004 and 11,102; A1b's largest run: 18,436). Cap raised from 165,000 to **190,100**: the smallest the queue's rule starts an attempt under (150,082 spent + the 20,000 margin + a 20,000 minimum attempt), so at most ~40,018 more by construction | Data step A1b's cap raised to 190,100 for its last run, approved by the owner 2026-12-12. `-CloseErrored A1b` can't close it instead: 1 errored of 15 is over 5%. B1, A1 and A1b together: 1,082,100. A2 and A3 still need their own lines. **Ran:** A1b 15/15 graded, 0 errors, 8 passed, **167,800 billable** in all; R5 PASS. |
 | 2026-12-13 | Data step A2: main suite x1 with `--tools data` (100 runs, judge groq), at `data-before`, same frozen queue (`-CapA2`); run only if R1 and R2 pass (`data_gate.py` read PASS on A1, 2026-12-13, read-only) | ~490k expected (B1's agent 182,694 x A1's measured schema overhead f = 2.49, + B1's judge 34,326); cap **560,000** | Data A2 (main suite x1 with data tools): cap 560,000, approved by the owner 2026-12-13 **Ran:** 100/100 graded, 0 errors, 91 passed, **374,426 billable** (313,298 in the file + 61,128 in dropped retries), agent `05beb66a49d3`; R3a and R3b PASS. |
 | 2026-12-13 | Data step A3, first 5 `rca` tasks only (`--tasks "rca-*-1"`, one per scenario, the cost check), same frozen queue (`-CapA3First`); the other 25 are **not approved** (`-CapA3` stays 0, so the queue stops there) | ~100k expected (~17-22k per run from A1b's measured cost per step, + ~1.5k judge); cap **125,000** | Data A3 first 5 rca tasks: cap 125,000, approved by the owner 2026-12-13 **Ran:** 5/5 graded, 0 errors, 0 passed, **44,150 billable**. The other 25 won't run: R4 FAIL, owner decision 2026-12-15. |
-| 2026-12-15 | One-app PR (`feature/one-app` -> `main`, head `8038660`): CI subset on the PR + on the merge to main | ~60k (est.; the last three pairs measured 57,943, 63,725 and 53,868); cap **60,000** | "open the one-app PR, CI cap 60,000 approved" (owner, 2026-12-15). CI has no token budget of its own, so the cap is kept by hand: after the PR run, the merge waits for the owner if that run's billable plus the expected merge run would pass 60,000. Expected fingerprint: the default `8a8174d8f17d`. |
+| 2026-12-15 | One-app PR (`feature/one-app` -> `main`, head `8038660`): CI subset on the PR + on the merge to main | ~60k (est.; the last three pairs measured 57,943, 63,725 and 53,868); cap **60,000** | "open the one-app PR, CI cap 60,000 approved" (owner, 2026-12-15). CI has no token budget of its own, so the cap is kept by hand: after the PR run, the merge waits for the owner if that run's billable plus the expected merge run would pass 60,000. Expected fingerprint: the default `8a8174d8f17d`. **Ran:** PR run 49703221096 (14 of 15 graded passed, 1 error on Groq's request limit, 27,847) + merge run 49815683483 (15/16, 0 errors, 30,430) = **58,277 billable**; agent `8a8174d8f17d`. This approval is used up. |
 
 ## Owner decisions open
 

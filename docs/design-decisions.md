@@ -788,7 +788,7 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 
 **Why:** listening to other people is the most privacy-sensitive thing Kestrel does, so every step that could keep, send or act on their words is off by default and needs the presenter's hand.
 
-## D-pending-one-app. One app: `kestrel` alone opens the console with a Settings panel (owner decisions 2026-12-14)
+## 37. One app: `kestrel` alone opens the console with a Settings panel (owner decisions 2026-12-14)
 
 **Owner decisions (2026-12-14, `docs/one-app-design.md` section 9):** Q1 a bare `kestrel` opens the app, any flag keeps terminal chat, `kestrel chat` added; Q2 the app's default has no MCP servers, so the default app is exactly the measured agent `8a8174d8f17d` (fetch and time are one toggle, "Web fetch / time: not part of the measured agent", off by default; `kestrel web` keeps today's behaviour); Q3 `.kestrel/settings.json`, git-ignored, never secrets; Q4 Apply refused mid-turn; Q5 PRs A and B together; Q6 the Present page later; Q7 gemini isn't paused; Q8 a groq turn is refused while a measurement lock is live.
 
