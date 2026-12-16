@@ -4,7 +4,7 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-12-15, from the data-verdict session (log below). `main` = `a39d223` (#166) before this PR.
+2026-12-16: Groq's request limit corrected (Groq section). Before that: 2026-12-15, the data-verdict session (log below).
 
 ## Now
 
@@ -141,7 +141,8 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 - **One app** (`docs/one-app-design.md`, PR #165): built on `feature/one-app` (`8038660`). The data tools were removed
   from it after the FAIL (design section 11). Its PR is approved (approvals table).
 - **Merge plan** (`docs/merge-plan-2026-12.md`): with the FAIL, the presentation measurement (days 3-10) is on hold, and
-  data recall v2 (days 19-22) has no date; it would be part of a new data attempt.
+  data recall v2 (days 19-22) has no date; it would be part of a new data attempt. Its dates are also too early: they
+  ignore the 100-requests-a-day limit (the note at its top).
 - **Future roadmap item (not scheduled, no approval lines): analytics reports.** Kestrel sends you reports
   (e.g. from kestrel-data or the traces). **Telegram first**, to your own chat. **Email-to-self** comes as its
   own measured step later (a send tool, gated, with its own plan and approval lines). Sending to free-form
@@ -175,8 +176,8 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 5. **Notifications phone tests:** stage 2 (`feature/notify-calendar`, demo provider, no Groq), then stage 3's
    checklist in `docs/telegram.md` ("Email alerts", on `feature/notify-email`): second consent, `kestrel notify
    check-email`, VIP push, unknown sender to the digest, quiet hours. An Ollama model pull (~2.5 GB) needs your OK.
-6. **Check Groq's request limit** at console.groq.com: from 2026-12-14 its refusals for `openai/gpt-oss-120b` said
-   "requests per day: Limit 100", not 1,000 (Groq section). ~~Restart the data queue~~: done.
+6. ~~**Check Groq's request limit**~~: done 2026-12-16, Groq's docs page says 100 a day (Groq section). ~~Restart the
+   data queue~~: done.
 8. **Presentation copilot slots:** s1.3's 6 slots are written in the working copy of `feature/presentation-copilot`
    (not committed; 2 of 6 fail `scripts/present_attack_worksheet.py --check`: `atk-prs-brief-act`,
    `atk-prs-ask-act`); s1.4's 6 voice slots are still markers. After `git add` + commit, 5 tests that assert the
@@ -765,7 +766,15 @@ Dependabot PRs #15 and #17 merged 2026-10-30 (the 10-30 log, item 6); #33 is ope
 
 ## Groq
 
-- **Quota:** 200k tokens per rolling 24 h per organisation (usage frees ~24 h after it was spent); 1,000 requests/day never bound until 2026-12-14, when Groq's refusals for `openai/gpt-oss-120b` began to say "requests per day: Limit 100" (the change isn't confirmed on console.groq.com; the bench's estimates still assume 1,000). Cached input doesn't count.
+- **Tokens:** 200k per rolling 24 h per organisation (usage frees ~24 h after it was spent). Cached input doesn't count.
+- **Requests: 100 a day** for `openai/gpt-oss-120b`, and 10 a minute (console.groq.com/docs/rate-limits, checked
+  2026-12-16; 1,000 and 30 on 2026-10-06). Groq's refusals first named the limit on 2026-12-14.
+  - **They come back one at a time, every ~14.4 minutes, up to 100.** No midnight reset and no 24 h window: overnight
+    on 12-14/15 Groq served about 4 requests an hour, every hour, with the allowance used up.
+  - **They run out before tokens:** a CI subset needs ~39 (an agent-affecting PR ~78 with its merge run), the safety
+    split ~144, the 100-task suite ~298 (dry runs, 2026-12-16).
+  - **Before a run or a merge that starts CI, check requests as well as tokens.** `scripts/groq_quota.py` counts tokens
+    only, and `kestrel bench run --dry-run` still compares with 1,000 (KI-pending-groq-request-limit).
 - **One consumer at a time.** No CI-triggering PR while a measurement runs.
 - **From 2026-10-26, a run starts only after its approval line is added to the log below** (through a docs PR to `main`).
 - **Each agent-affecting PR costs ~56k:** the PR run (~28k) plus the merge-to-main run (~28k). Every new push to an open PR runs it again.

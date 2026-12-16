@@ -27,7 +27,7 @@ A voice-first personal AI agent, built as a flagship portfolio project for AI/LL
 ## Environment
 
 - Windows laptop, VS Code, PowerShell, `uv` for Python, Git + GitHub.
-- Free providers: Gemini API (free tier), Groq (free tier, ~1,000 requests/day), Ollama (local).
+- Free providers: Gemini API (free tier), Groq (free tier, 100 requests/day for gpt-oss-120b since December 2026), Ollama (local).
 - Free GPUs for fine-tuning: Kaggle (~30 h/week), Google Colab.
 
 ## Roadmap (about 12 weeks at ~15 h/week)

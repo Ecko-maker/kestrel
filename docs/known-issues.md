@@ -979,6 +979,25 @@ after the Google step, with its own approval line.
 `--resume` keeps the total), every queue reads them from there, and the queue's log parsing is removed. Measured
 as a normal PR with its own approval line.
 
+### KI-pending-groq-request-limit. The quota tools don't know Groq's limit of 100 requests a day
+**Labels:** `evals`, `quota`, `medium`
+**The issue:** Groq's free tier allows `openai/gpt-oss-120b` 100 requests a day (1,000 when the bench was written), and
+one comes back about every 14.4 minutes. Three places don't account for it:
+- `kestrel bench run --dry-run` compares with 1,000 (`GROQ_FREE_DAILY`, `src/kestrel/bench/cli.py`), so it can say "fits
+  in one day" for a run that doesn't: the safety split, ~144 requests.
+- `scripts/groq_quota.py` counts tokens only, so its "OK" says nothing about requests.
+- `--wait-for-quota` retries after about 15 minutes, when only about one request is back. A task that needs two or more
+  is refused again, and the retry's tokens are lost. **Seen 2026-12-14/15:** 38 dropped retries of one task, 61,128
+  billable (KI-pending-dropped-retry-spend).
+- **Seen in CI 2026-12-15** (PR #169, run 49703221096): 1 of 16 tasks errored on the limit. CI allows 2 errors.
+- Not fixed with the docs: a `src/kestrel/` change starts a Groq CI run on its PR.
+
+**Until then:** compare the dry run's request count with 100 by hand, and leave enough time before a run for its
+requests to come back.
+
+**Done when:** the dry run uses 100, `groq_quota.py` reports free requests too, and `--wait-for-quota` waits until the
+task's expected requests are back. The `src/kestrel/` part is a normal PR with its own approval line.
+
 ## Process
 
 ### 103. ~~Traces with data-tool results can reach `distill build`~~ (closed 2026-11-18)
