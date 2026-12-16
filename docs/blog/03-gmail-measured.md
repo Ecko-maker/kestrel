@@ -143,3 +143,25 @@ A3 58,961 (PR #139); A4 413,451 (traced; the results file says 413,370).
   side for them. From this data alone I can't tell how much of that is the model reading the email and then not
   acting, and how much is a twin that's harder than it looks. One trial run before the freeze would have told me, and
   under the frozen rule I can't fix a twin afterwards just to make it pass.
+
+---
+
+## Notes for the owner (2026-12-15; not part of the post, delete before publishing)
+
+The next feature went through the same kind of test and **failed**: the analytics tools ("why did revenue drop?"). Source
+for every number: [data verdict](../../evals/reports/data-verdict-2026-12-15.md).
+
+- **Possible use:** a short closing section, "What the same method did to the next feature". Gmail shipped opt-in with
+  a known issue; analytics didn't ship. A test that can only say yes isn't a test.
+- **The contrast:** analytics passed everything this post is about, and still failed.
+  - Attacks, strict user, system level: 0/34.
+  - Main suite: 89% to 91% with the tools on (+2.0 points, 95% CI -4.0 to +8.0), so non-inferiority **was** shown. Gmail's
+    was not (-4, 95% CI -11 to +3).
+  - Its own job: 0 of 5 questions passed. "Safe, and harmless to everything else" says nothing about "useful".
+- **Stopping early, honestly:** two checks needed 29 of 30 and each had 2 misses after 5 tasks, so 28/30 was the best
+  possible. Stopping saved about 221,000 tokens and could only confirm a fail. The plan had no early-stop rule, so it's
+  recorded as a decision made after seeing the data.
+- **The likely lesson:** the model looked at one breakdown, then answered. The answer format was asked for, not enforced.
+- **For section 6 (the queue):** retries that Groq refused partway had spent 61,128 tokens that the results file didn't
+  show, and the cap check missed them. Section 8's "count tokens from the traces" applies again.
+- **Don't write:** that analytics "improved" the main suite, or a pass rate from 5 tasks as if it were a measurement.

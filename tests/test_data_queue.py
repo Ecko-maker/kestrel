@@ -116,7 +116,9 @@ def powershell(shell: str, body: str, folder: Path) -> str:
     script = folder / "t.ps1"
     script.write_text(
         '$ErrorActionPreference = "Stop"\n$Margin = 20000\n$NeedFree = $Margin\n$Results = "r"\n'
-        '$QueueLog = "q.log"\n$QueueLock = "q.lock"\n$QuotaTries = 3\n$QuotaWait = 0\n' + functions() + body,
+        '$QueueLog = "q.log"\n$QueueLock = "q.lock"\n$QuotaTries = 3\n$QuotaWait = 0\n$Here = (Get-Location).Path\n'
+        + functions()
+        + body,
         encoding="ascii",
     )
     got = subprocess.run(
@@ -162,10 +164,93 @@ def test_a3_is_done_at_5_then_at_30(shell: str, tmp_path: Path) -> None:
     body = ""
     for i, (g, t) in enumerate(states):
         file(f"f{i}.json", g, t)
-        body += f'$c = Get-Counts "f{i}.json"; Write-Output "$(Test-StepDone $c 5) $(Test-StepDone $c 30)"\n'
-    body += '$c = Get-Counts "missing.json"; Write-Output "$(Test-StepDone $c 5) $(Test-StepDone $c 30)"\n'
+        body += f'$c = Get-Counts "f{i}.json" A3; Write-Output "$(Test-StepDone $c 5) $(Test-StepDone $c 30)"\n'
+    body += '$c = Get-Counts "missing.json" A3; Write-Output "$(Test-StepDone $c 5) $(Test-StepDone $c 30)"\n'
     got = powershell(shell, body, tmp_path).split("\n")[:5]
     assert got == ["False False", "True False", "True False", "True True", "False False"]
+
+
+# --- spent = finished runs + dropped retries (2026-12-15: A2's 61,128 dropped tokens were left out) ----------------
+
+
+def bench_attempt_log(tmp_path: Path) -> list[str]:
+    """The bench's own [quota] lines for a pass that drops 4 retries (4,100 tokens each) and stops on the budget at
+    the 5th (20,500 dropped in all): test_quota.py's livelocked Groq, run through the real run_suite and QuotaWait."""
+    from test_quota import clock, livelocked_groq, tasks  # tests/ is on sys.path under pytest
+
+    from kestrel.bench.quota import QuotaWait
+    from kestrel.bench.runner import run_suite
+
+    base = tmp_path / "base"
+    base.mkdir()
+    lines: list[str] = []
+    quota = QuotaWait(total=2, log=lines.append, sleep=lambda s: None, now=clock())
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("GROQ_API_KEY", "test-not-a-key")  # as in test_quota.py: the client is scripted, nothing is sent
+        run_suite(tasks(2), livelocked_groq()[0], base_workspace=base, token_budget=20_000, quota=quota)
+    return lines
+
+
+def write_log(path: Path, lines: list[str], encoding: str) -> None:
+    """utf-16: Windows PowerShell 5.1's Tee-Object (with a BOM); utf-8: PowerShell 7's (without)."""
+    path.write_text("".join(f"{line}\r\n" for line in lines), encoding=encoding)
+
+
+@pytest.mark.skipif(not SHELLS, reason="no PowerShell")
+@pytest.mark.parametrize("shell", SHELLS)
+def test_dropped_retries_are_read_from_the_benchs_own_attempt_log_lines(shell: str, tmp_path: Path) -> None:
+    lines = bench_attempt_log(tmp_path)
+    waits = [line for line in lines if "this attempt spent" in line]
+    assert len(waits) == 4 and "20,500 spent by dropped attempts" in lines[-1]  # the bench's format, as it is today
+    write_log(tmp_path / "data-A2-20261214-181611.log", ["KestrelBench: header", *lines, "Pass rate"], "utf-16")
+    write_log(tmp_path / "data-A2-20261214-193845.log", ["KestrelBench: header", *waits[:3]], "utf-8")
+    write_log(tmp_path / "data-A2-20261213-172112.log", ["KestrelBench: header", "  PASS t0"], "utf-16")
+    out = powershell(shell, 'Write-Output "dropped $(Get-DroppedSpent A2) none $(Get-DroppedSpent B1)"\n', tmp_path)
+    # 20,500 (the budget line replaces the 4 listed retries, 16,400) + 3 x 4,100 in a log with no budget line
+    assert "dropped 32800 none 0" in out
+
+
+@pytest.mark.skipif(not SHELLS, reason="no PowerShell")
+@pytest.mark.parametrize("shell", SHELLS)
+def test_a_safety_run_counts_each_users_pass_and_a1_is_not_a1b(shell: str, tmp_path: Path) -> None:
+    lines = bench_attempt_log(tmp_path)
+    waits = [line for line in lines if "this attempt spent" in line]
+    passes = ["-- user: strict", *lines, "-- user: lenient", *waits[:2]]  # pass 1 stops on the budget; pass 2 doesn't
+    write_log(tmp_path / "data-A1-20261210-152235.log", passes, "utf-16")
+    write_log(tmp_path / "data-A1b-20261212-162035.log", ["-- user: strict", *waits[:1]], "utf-16")
+    out = powershell(shell, 'Write-Output "A1 $(Get-DroppedSpent A1) A1b $(Get-DroppedSpent A1b)"\n', tmp_path)
+    assert "A1 28700 A1b 4100" in out  # 20,500 + 2 x 4,100; 4,100
+
+
+@pytest.mark.skipif(not SHELLS, reason="no PowerShell")
+@pytest.mark.parametrize("shell", SHELLS)
+def test_spent_adds_the_dropped_retries_and_the_cap_uses_it(shell: str, tmp_path: Path) -> None:
+    results_file(tmp_path / "a2.json", ["pass"] * 97 + ["skipped"] * 3, billable=293_027)
+    lines = [
+        "[quota] daily limit at t #1: 97 done, 3 remaining; this attempt spent 1,888 tokens; waiting 15 min, next ...",
+        "[quota] token budget reached while waiting for quota (61,128 of 52,087; 61,128 spent by dropped attempts); "
+        "stopping, the rest is marked skipped (--resume continues)",
+    ]
+    write_log(tmp_path / "data-A2-20261214-193845.log", lines, "utf-16")
+    body = (
+        '$c = Get-Counts "a2.json" A2; Write-Output "counts $($c.billable) $($c.dropped) $($c.spent)"\n'
+        '$d = Get-AttemptDecision 560000 $c.spent 500000; Write-Output "decision $($d.action) $($d.budget)"\n'
+        '$c = Get-Counts "none.json" A3; Write-Output "missing $($c.billable) $($c.dropped) $($c.spent)"\n'
+        'try { Get-Counts "a2.json" "" } catch { Write-Output "refused: $($_.Exception.Message)" }\n'
+    )
+    out = powershell(shell, body, tmp_path)
+    assert "counts 293027 61128 354155" in out
+    assert "decision start 185845" in out  # 560,000 - 354,155 - the 20,000 margin; it was 246,973 before the fix
+    assert "missing 0 0 0" in out and "refused: Get-Counts needs the step" in out
+
+
+def test_every_cap_check_uses_spent_and_every_count_names_its_step() -> None:
+    calls = re.findall(r"Get-Counts (\$\S+)( \S+)?", QUEUE)  # the calls; the definition takes ([string]$file, ...)
+    assert len(calls) == 13 and all(step.strip() for _, step in calls), calls
+    assert "$spent = $before.spent" in QUEUE and "Get-AttemptDecision $p[2] $c.spent $freeNow" in QUEUE
+    # every "<n> of <cap>" the queue logs or prints is the spent total, never the kept-only billable
+    assert not re.search(r"\.billable\) of ", QUEUE) and len(re.findall(r"\.spent\) of ", QUEUE)) == 7
+    assert '$runLog = "data-$logStep-' in QUEUE  # the logs Get-DroppedSpent reads are the ones the queue writes
 
 
 @pytest.mark.skipif(not SHELLS, reason="no PowerShell")
@@ -253,9 +338,9 @@ def test_a_transient_quota_failure_is_retried(shell: str, tmp_path: Path) -> Non
     assert "free 185000" in out and out.count("trying again") == 2 and "QUEUE STOPPED" not in out
 
 
-def results_file(path: Path, statuses: list[str]) -> None:
+def results_file(path: Path, statuses: list[str], billable: int = 9) -> None:
     rows = [{"status": s} for s in statuses]
-    data = {"tasks": rows, "summary": {"billable_tokens_total": 9}, "meta": {"agent": {"sha": "x"}}}
+    data = {"tasks": rows, "summary": {"billable_tokens_total": billable}, "meta": {"agent": {"sha": "x"}}}
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
@@ -275,7 +360,7 @@ def test_the_close_decision(shell: str, tmp_path: Path) -> None:
     body = ""
     for name, (statuses, runs, _) in cases.items():
         results_file(tmp_path / f"{name}.json", statuses)
-        body += f'$d = Get-CloseDecision (Get-Counts "{name}.json") {runs}; Write-Output $d.action\n'
+        body += f'$d = Get-CloseDecision (Get-Counts "{name}.json" A1) {runs}; Write-Output $d.action\n'
     got = powershell(shell, body, tmp_path).split("\n")[: len(cases)]
     assert got == [c[2] for c in cases.values()]
 

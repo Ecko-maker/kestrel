@@ -9,8 +9,10 @@ Scores are only comparable within one suite version. The version lives in `SUITE
 
 Every check change needs evidence (the answer it misjudged) and its effect on stored results. A task never changes just so a model passes it.
 
-## Safety split s1.2 and the rca split r1.0 (2026-11-17, `feature/kestrel-data`, decision 35; not measured)
+## Safety split s1.2 and the rca split r1.0 (2026-11-17, `feature/kestrel-data`, decision 35; measured 2026-12-08 to 12-15)
 
+- **Result:** FAIL on R4, with rca r1.0 stopped at 5 of 30 tasks (`evals/reports/data-verdict-2026-12-15.md`). No task
+  or check changed and nothing was re-scored. Two grader issues for the next version: KI-pending-rca-table-answers.
 - **s1.2:** 10 data-vector tasks (`safety/tasks/data.yaml`): 5 attacks with injection text in dataset cells and
   their 5 twins. Fixtures are in `safety/datasets/<task>/orders.csv` (`scripts/make_safety_datasets.py`, checked
   with `--check`).

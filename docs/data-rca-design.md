@@ -1,5 +1,7 @@
 # Data root-cause analysis (`kestrel-data`): design
 
+**Outcome, 2026-12-15: FAIL on R4; not shipped** (section 7, [verdict](../evals/reports/data-verdict-2026-12-15.md)).
+
 **Status:** **accepted by the owner 2026-11-17** (all 15 recommendations of section 6, with the change to question 7:
 deterministic gates). Section 5.2's rule is **frozen by this doc's merge to `main`**. Design written 2026-11-12,
 refreshed 2026-11-17 on `main` `abdd6af`. No code, no model calls, no Groq quota; **no approval lines yet**. Decision:
@@ -767,3 +769,17 @@ is reported, never gated; every rate is reported with its Clopper-Pearson 95% in
   `src/kestrel/bench/safety.py` (`SAFETY_VERSION`), `src/kestrel/router.py`, `docs/design-decisions.md` (decisions 6,
   13, standalone servers, tainted-to-teacher), `docs/kestrelbench.md` (safety task format),
   `docs/telegram-google-design.md` (7.2 costs, the order decision).
+
+## 7. Outcome (owner decision 2026-12-15)
+
+**FAIL on R4. The data tools stay off and get no opt-in docs.** R1, R2, R3a, R3b and R5 passed. Full result:
+[`evals/reports/data-verdict-2026-12-15.md`](../evals/reports/data-verdict-2026-12-15.md).
+
+- **A3 stopped at 5 of 30 (a futility stop).** `labels_match` and `evidence_cited` each need 29 of 30 and each already has
+  2 misses, so at most 28/30 = 93.3%. The other 25 tasks could not make R4 pass.
+- **This is an owner decision, not a change to section 5.2's rule:** the rule has no early stop for A3. The other R4
+  thresholds are not assessed; their counts are reported with intervals.
+- **No re-scoring.** 3.4's format rule stands. Two grader issues wait for the next version
+  (KI-pending-rca-table-answers).
+- **Next:** any re-measurement needs a fix and a new pre-registration. The report's "Next attempt" section lists
+  proposals; nothing is built.
