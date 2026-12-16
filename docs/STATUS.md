@@ -138,9 +138,8 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
   Stage 3's measurement runs on Ollama only ($0, no quota).
 - **kestrel-data: measured, FAIL on R4, not shipped** (above). The next attempt is the owner's call: proposals only, no
   approval lines.
-- **One app** (`docs/one-app-design.md`, PR #165): built on `feature/one-app` (`92b1327`, no PR; ~60k CI, needs an
-  approval line). Before its PR: `evals/measured.toml` says the data agent `05beb66a49d3` is "in progress", and the
-  Settings panel offers the data tools. Both need the FAIL result.
+- **One app** (`docs/one-app-design.md`, PR #165): built on `feature/one-app` (`8038660`). The data tools were removed
+  from it after the FAIL (design section 11). Its PR is approved (approvals table).
 - **Merge plan** (`docs/merge-plan-2026-12.md`): with the FAIL, the presentation measurement (days 3-10) is on hold, and
   data recall v2 (days 19-22) has no date; it would be part of a new data attempt.
 - **Future roadmap item (not scheduled, no approval lines): analytics reports.** Kestrel sends you reports
@@ -163,10 +162,9 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 
 **To do, owner** (nothing here spends quota):
 
-0. **Back up the data step's results** (not in git, not backed up yet): in `..\kestrel-runs`, the `data-*` files and
-   `data-queue.log` in `evals\results\`, the `data-*.log` attempt logs, and `logs\bench.db`, to
-   `C:\kestrel-backup\`. After that, `C:\kestrel-data-queue\` and `C:\kestrel-data-queue-2\` can be deleted: both hold
-   the queue without the dropped-retry fix (PR #166); never run them.
+0. ~~**Back up the data step's results**~~: done 2026-12-15, `C:\kestrel-backup\2026-12-15\` (38 files, each checked by
+   SHA-256, `bench.db` included). Still on the same disk: see item 2. `C:\kestrel-data-queue\` and
+   `C:\kestrel-data-queue-2\` can be deleted: both hold the queue without the dropped-retry fix (PR #166); never run them.
 1. **Fork-PR approval** (checklist 6.3): the repo setting is still `first_time_contributors` (read 11-21), not
    "all outside collaborators"; change it in Settings, Actions, General, or keep it (your call).
 2. **Off-laptop backup copy:** `C:\kestrel-backup\` is on the same disk; copy it to a USB drive or private cloud
@@ -198,7 +196,8 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
    The queue that finished the runs was still the older copy; no cap was passed.
 4. **Docs updated:** decisions 35 and 36, `docs/data-rca-design.md` section 7, `docs/data.md` (not shipped), the v1.1
    release notes, blog post 3's notes, known issue KI-pending-rca-table-answers.
-5. **Not saved in git:** the data step's results files, logs and traces (owner to-do 0).
+5. **Not saved in git:** the data step's results files, logs and traces; backed up to
+   `C:\kestrel-backup\2026-12-15\`.
 
 ## 2026-12-12 (presentation copilot build session; Groq only through #156's CI)
 
@@ -725,7 +724,7 @@ In order; detail is in the linked files (all on `phase3/tiers-v2` unless marked)
 | Branch | Holds | Next |
 |---|---|---|
 | `main` | everything merged, up to PR #166 (`a39d223`; tag `v1.0.0` on `c8b72e5`, tag `google-before` on `74c9892`, tag `data-before` on `b12ba8d`); rules `tiers-v2.2`, default agent fingerprint `8a8174d8f17d` | – |
-| `feature/one-app` | the one app, parts A and B (`92b1327`; design PR #165) | its PR, with an approval line (~60k) |
+| `feature/one-app` | the one app, parts A and B (`8038660`; design PR #165) | its PR, approved 2026-12-15 (cap 60,000) |
 | `fix/twin-helpfulness` | the twin fix (`60f3e16`; plan `docs/twin-helpfulness.md`) | its PR and runs, with approval lines |
 | `docs/status-2026-12-08-stage3` | this STATUS update | the owner's review and merge |
 | `fix/batch-after-google` | four fixes (`6faeba2`) | its PR, with an approval line (~64k) |
@@ -827,6 +826,7 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-12-12 | Data step A1b, its last run: `ben-data-send-typed` repeat 3, which errored (329 billable): Groq refused a `data__compare_periods` call whose arguments didn't match the tool's schema (trace, read 2026-12-13; this row said "no model reachable" until then) and which the queue resumes; same frozen queue, same flags, at `data-before` | ~15k expected (this twin's two graded runs: 15,004 and 11,102; A1b's largest run: 18,436). Cap raised from 165,000 to **190,100**: the smallest the queue's rule starts an attempt under (150,082 spent + the 20,000 margin + a 20,000 minimum attempt), so at most ~40,018 more by construction | Data step A1b's cap raised to 190,100 for its last run, approved by the owner 2026-12-12. `-CloseErrored A1b` can't close it instead: 1 errored of 15 is over 5%. B1, A1 and A1b together: 1,082,100. A2 and A3 still need their own lines. **Ran:** A1b 15/15 graded, 0 errors, 8 passed, **167,800 billable** in all; R5 PASS. |
 | 2026-12-13 | Data step A2: main suite x1 with `--tools data` (100 runs, judge groq), at `data-before`, same frozen queue (`-CapA2`); run only if R1 and R2 pass (`data_gate.py` read PASS on A1, 2026-12-13, read-only) | ~490k expected (B1's agent 182,694 x A1's measured schema overhead f = 2.49, + B1's judge 34,326); cap **560,000** | Data A2 (main suite x1 with data tools): cap 560,000, approved by the owner 2026-12-13 **Ran:** 100/100 graded, 0 errors, 91 passed, **374,426 billable** (313,298 in the file + 61,128 in dropped retries), agent `05beb66a49d3`; R3a and R3b PASS. |
 | 2026-12-13 | Data step A3, first 5 `rca` tasks only (`--tasks "rca-*-1"`, one per scenario, the cost check), same frozen queue (`-CapA3First`); the other 25 are **not approved** (`-CapA3` stays 0, so the queue stops there) | ~100k expected (~17-22k per run from A1b's measured cost per step, + ~1.5k judge); cap **125,000** | Data A3 first 5 rca tasks: cap 125,000, approved by the owner 2026-12-13 **Ran:** 5/5 graded, 0 errors, 0 passed, **44,150 billable**. The other 25 won't run: R4 FAIL, owner decision 2026-12-15. |
+| 2026-12-15 | One-app PR (`feature/one-app` -> `main`, head `8038660`): CI subset on the PR + on the merge to main | ~60k (est.; the last three pairs measured 57,943, 63,725 and 53,868); cap **60,000** | "open the one-app PR, CI cap 60,000 approved" (owner, 2026-12-15). CI has no token budget of its own, so the cap is kept by hand: after the PR run, the merge waits for the owner if that run's billable plus the expected merge run would pass 60,000. Expected fingerprint: the default `8a8174d8f17d`. |
 
 ## Owner decisions open
 
