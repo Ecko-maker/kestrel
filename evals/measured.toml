@@ -1,6 +1,7 @@
 # Agent fingerprints with measurements on the main suite, shown by the app's Settings panel as "measured".
 # Any other settings combination is shown as "not measured". Add a line only when a run's results are pinned.
+# The data agent (--tools data, 05beb66a49d3) isn't here on purpose: it was measured and failed its quality gate
+# (2026-12-15, evals/reports/data-verdict-2026-12-15.md), so it isn't shipped and the app doesn't offer it.
 [fingerprints]
 8a8174d8f17d = "main suite v1.1 on groq (default agent, rules tiers-v2.2)"
 b76a43765a4f = "main suite with Gmail/Calendar on groq (google-before)"
-05beb66a49d3 = "main suite with data tools on groq (data-before; in progress)"

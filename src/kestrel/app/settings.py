@@ -17,7 +17,13 @@ from typing import Any
 SETTINGS_FILE = Path(".kestrel") / "settings.json"
 VERSION = 1
 MODELS = ("demo", "gemini", "groq", "ollama", "routed")
-TOOL_SETS = ("google", "data")
+TOOL_SETS = ("google",)
+# The data tools failed their quality gate (owner decision 2026-12-15, evals/reports/data-verdict-2026-12-15.md):
+# not shipped, so the app doesn't offer them, and a settings file or request that names them is refused.
+DATA_NOT_SHIPPED = (
+    "the data tools aren't offered in the app: they were measured and failed their quality gate (2026-12-15); "
+    'remove "data" from tools'
+)
 FIELDS = ("version", "model", "tools", "web_fetch", "telegram", "reminders", "wake")
 
 # Names of the .env lines each switch needs. The panel shows only whether each is set, never a value.
@@ -26,7 +32,6 @@ ENV_NEEDS: dict[str, tuple[str, ...]] = {
     "groq": ("GROQ_API_KEY",),
     "routed": ("GROQ_API_KEY",),  # the teacher; the student is local
     "google": ("GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "USER_GOOGLE_EMAIL"),
-    "data": ("KESTREL_DATA_DIR",),
     "telegram": ("TELEGRAM_BOT_TOKEN", "TELEGRAM_ALLOWED_USER_ID"),
 }
 
@@ -73,6 +78,8 @@ def parse(data: Any) -> AppSettings:
     if model not in MODELS:
         raise SettingsError(f"model must be one of {', '.join(MODELS)}, not {model!r}")
     tools = data.get("tools", [])
+    if isinstance(tools, list) and "data" in tools:
+        raise SettingsError(DATA_NOT_SHIPPED)
     if not isinstance(tools, list) or any(t not in TOOL_SETS for t in tools):
         raise SettingsError(f"tools must be a list of {', '.join(TOOL_SETS)}")
     flags = {}

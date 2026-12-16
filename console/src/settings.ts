@@ -2,7 +2,7 @@
 // Settings hold switch positions only; the server reports each .env line as set / not set, never a value.
 
 export type ModelName = "demo" | "gemini" | "groq" | "ollama" | "routed";
-export type ToolSet = "google" | "data";
+export type ToolSet = "google"; // no data tools: measured, failed, not shipped (2026-12-15)
 
 export interface AppSettings {
   version: number;
@@ -44,7 +44,6 @@ export const MODELS: { id: ModelName; note: string }[] = [
 // The one line shown under a switch when it's turned on (design section 2).
 export const EXPLAIN: Record<string, string> = {
   google: "Kestrel can read your mail and calendar; every call shows a card first, and nothing is sent.",
-  data: "Kestrel can run read-only queries on the datasets in KESTREL_DATA_DIR; nothing leaves this computer.",
   web_fetch: "Starts the servers in kestrel.mcp.json; fetch can read web pages you or Kestrel name. Not part of the measured agent.",
   telegram: "Your bot answers only TELEGRAM_ALLOWED_USER_ID; Telegram's servers see the text (not end-to-end).",
   reminders: "Reminders arrive in Telegram only while this laptop is awake.",

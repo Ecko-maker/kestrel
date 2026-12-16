@@ -1,7 +1,8 @@
 # One app: `kestrel` opens the console
 
 Status: design (2026-12-14), **answered by the owner 2026-12-14** (section 9); PRs A and B are built together on
-`feature/one-app`. No Groq was used to write it: the fingerprints in section 4 were computed from schemas only
+`feature/one-app`. **The data tools were removed from the app on 2026-12-15** (section 11), so sections 1-5 describe a
+switch that no longer exists. No Groq was used to write it: the fingerprints in section 4 were computed from schemas only
 (no model, no network, no MCP server).
 
 ## 1. What it is
@@ -409,3 +410,19 @@ piece is. Differences from the text above:
   back off and its reason is shown; the rest of Apply still happens.
 - **`tests/test_cli.py`:** its "no usable provider" check now runs `kestrel chat`, since a bare `kestrel` opens the
   app (Q1). The check itself is unchanged.
+
+## 11. Data tools removed (2026-12-15)
+
+The data tools were measured and **failed their quality gate** (R4,
+[verdict](../evals/reports/data-verdict-2026-12-15.md)). Under the frozen rule they stay off and undocumented, so the app
+doesn't offer them:
+
+- **No switch** in Settings, no `KESTREL_DATA_DIR` line, and no data code in `src/kestrel/app/`.
+- **A settings file or request that names `data` is refused** with the reason. Nothing is dropped silently.
+- **`evals/measured.toml`** no longer lists `05beb66a49d3`, which it called "in progress".
+- **Section 4's Data and Both columns** can't be reached from the app. The default (`8a8174d8f17d`) and Google
+  (`b76a43765a4f`) fingerprints are unchanged.
+- **Presentation mode** shows "On hold": it builds on the data tools (decision 36).
+- **Unchanged:** `kestrel --tools data` still runs them in the terminal, for development only.
+
+If a later version passes a new pre-registered measurement, the switch can come back with its own label.

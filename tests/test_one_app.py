@@ -23,6 +23,7 @@ import kestrel
 from kestrel import tools as tools_module
 from kestrel.agent import Agent
 from kestrel.app import guard
+from kestrel.app import profile as profile_module
 from kestrel.app import settings as app_settings
 from kestrel.app.profile import Profile, ProfileError, base_registry, build_profile
 from kestrel.app.runtime import BUSY, AppRuntime
@@ -35,7 +36,7 @@ from kestrel.tracing import Tracer
 from kestrel.web.app import WebConfig, create_app
 
 DEFAULT = {"sha": "8a8174d8f17d", "tools": "ede3efa38c54", "system_prompt": "36d57c7e8a82", "tool_count": 10}
-OPT_IN = {("google",): "b76a43765a4f", ("data",): "05beb66a49d3", ("google", "data"): "8d2e2a1fa0fe"}
+GOOGLE = "b76a43765a4f"  # the data agent's fingerprints are pinned in test_data_optin.py: the app has no data switch
 TOKEN = "test-token"
 BASE = "http://127.0.0.1:8765"
 CANARY = "KCAN-one-app-canary-7f3a"
@@ -45,7 +46,6 @@ SECRET_VARS = (
     "GOOGLE_OAUTH_CLIENT_ID",
     "GOOGLE_OAUTH_CLIENT_SECRET",
     "USER_GOOGLE_EMAIL",
-    "KESTREL_DATA_DIR",
     "TELEGRAM_BOT_TOKEN",
     "TELEGRAM_ALLOWED_USER_ID",
 )
@@ -88,10 +88,6 @@ class Recorder:
             from kestrel.bench.stubs import register_google_stubs
 
             register_google_stubs(registry, {}, [])
-        elif name == "data":
-            from kestrel.bench.stubs import _register_data
-
-            _register_data(registry, {})
         elif name == "web_fetch":
             registry.register_external(
                 "fetch__fetch",
@@ -143,19 +139,30 @@ def test_web_fetch_on_is_listed_apart_and_left_out_of_the_fingerprint() -> None:
     assert profile.describe()["web_fetch_tools"] == ["fetch__fetch"]
 
 
-@pytest.mark.parametrize(("tool_sets", "sha"), list(OPT_IN.items()))
-def test_opt_in_profiles_match_the_bench_fingerprints(tool_sets: tuple[str, ...], sha: str) -> None:
-    if "data" in tool_sets:
-        pytest.importorskip("duckdb")
-    profile = build_profile(AppSettings(model="groq", tools=tool_sets), fake_llm_builder, Recorder())
-    assert profile.fingerprint()["sha"] == sha
+def test_the_google_profile_matches_the_bench_fingerprint() -> None:
+    profile = build_profile(AppSettings(model="groq", tools=("google",)), fake_llm_builder, Recorder())
+    assert profile.fingerprint()["sha"] == GOOGLE
+
+
+def test_the_data_tools_are_not_offered(tmp_path: Path) -> None:
+    """Measured, failed R4, not shipped (owner decision 2026-12-15): no switch, no .env line, no "measured" label,
+    and a settings file or a request that names them is refused with the reason."""
+    assert app_settings.TOOL_SETS == ("google",) and "data" not in app_settings.env_status()
+    assert "05beb66a49d3" not in profile_module.measured()
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"model": "groq", "tools": ["google", "data"]}), encoding="utf-8")
+    with pytest.raises(SettingsError, match=r"failed their quality gate.*fix or delete it"):
+        app_settings.load(path)
+    with pytest.raises(SettingsError, match="aren't offered in the app"):
+        AppSettings().with_changes({"tools": ["data"]})
+    with pytest.raises(ValueError, match="data"):
+        profile_module.default_starter("data", ToolRegistry(), lambda message: None)
 
 
 def test_the_global_registry_is_untouched() -> None:
-    pytest.importorskip("duckdb")
     before = dict(tools_module.registry.tools)
     for settings in (
-        AppSettings(model="groq", tools=("google", "data"), web_fetch=True),
+        AppSettings(model="groq", tools=("google",), web_fetch=True),
         AppSettings(model="groq"),
     ):
         build_profile(settings, fake_llm_builder, Recorder()).close()
@@ -173,12 +180,12 @@ def test_a_failed_opt_in_closes_what_started_and_raises() -> None:
     recorder = Recorder()
 
     def starter(name: str, registry: ToolRegistry, problem: Any) -> Any:
-        if name == "data":
-            raise ProfileError("Data tools: KESTREL_DATA_DIR is missing")
+        if name == "web_fetch":
+            raise ProfileError("Web fetch / time: the server didn't start")
         return recorder(name, registry, problem)
 
-    with pytest.raises(ProfileError, match="Data tools"):
-        build_profile(AppSettings(model="groq", tools=("google", "data")), fake_llm_builder, starter)
+    with pytest.raises(ProfileError, match="Web fetch"):
+        build_profile(AppSettings(model="groq", tools=("google",), web_fetch=True), fake_llm_builder, starter)
     assert recorder.closed == ["google"]
 
 
@@ -189,7 +196,7 @@ def test_settings_round_trip_and_hold_no_secret(tmp_path: Path, monkeypatch: pyt
     for name in SECRET_VARS:
         monkeypatch.setenv(name, CANARY)
     path = tmp_path / ".kestrel" / "settings.json"
-    settings = AppSettings(model="groq", tools=("data",), telegram=True, reminders=True)
+    settings = AppSettings(model="groq", tools=("google",), telegram=True, reminders=True)
     app_settings.save(settings, path)
     assert app_settings.load(path) == settings
     text = path.read_text(encoding="utf-8")
@@ -202,6 +209,7 @@ def test_settings_round_trip_and_hold_no_secret(tmp_path: Path, monkeypatch: pyt
     [
         ({"model": "gpt"}, "model must be one of"),
         ({"tools": ["shell"]}, "tools must be a list"),
+        ({"tools": ["data"]}, "failed their quality gate"),
         ({"api_key": "x"}, "unknown setting"),
         ({"wake": "yes"}, "wake must be true or false"),
         ({"reminders": True}, "switch Telegram on first"),

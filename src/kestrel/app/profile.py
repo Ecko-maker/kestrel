@@ -75,8 +75,8 @@ class Profile:
     def fingerprint(self) -> dict[str, Any]:
         core = ToolRegistry(self.registry.timeout, self.registry.max_result_chars)
         core.tools.update({n: t for n, t in self.registry.tools.items() if n not in self.web_fetch_tools})
-        google, data = "google" in self.settings.tools, "data" in self.settings.tools
-        return agent_fingerprint(self.settings.model, model_name(self.settings.model), core, google=google, data=data)
+        google = "google" in self.settings.tools
+        return agent_fingerprint(self.settings.model, model_name(self.settings.model), core, google=google)
 
     def describe(self) -> dict[str, Any]:
         fp = self.fingerprint()
@@ -104,10 +104,8 @@ def default_llm_builder(provider: str) -> tuple[Any, list[str]]:
 
 
 def default_starter(name: str, registry: ToolRegistry, problem: Callable[[str], None]) -> Any:
-    """The real servers: Google and data as the CLI starts them, and kestrel.mcp.json's servers for web_fetch."""
+    """The real servers: Google as the CLI starts it, and kestrel.mcp.json's servers for web_fetch."""
     from kestrel import google_tools
-    from kestrel.data import load_settings as data_settings
-    from kestrel.data import start as start_data
 
     if name == "google":
         try:
@@ -115,14 +113,6 @@ def default_starter(name: str, registry: ToolRegistry, problem: Callable[[str], 
         except google_tools.GoogleConfigError as e:
             raise ProfileError(f"Gmail and Calendar: {e}") from None
         return google_tools.start(google, registry, lambda server, msg: problem(google_tools.mask(msg, google.address)))
-    if name == "data":
-        from kestrel.data import DataConfigError
-
-        try:
-            data = data_settings(workspace=tools_module.WORKSPACE)
-        except DataConfigError as e:
-            raise ProfileError(f"Data tools: {e}") from None
-        return start_data(data, registry, lambda server, msg: problem(msg))
     if name == "web_fetch":
         from kestrel.mcp_client import MCPManager, load_config
 

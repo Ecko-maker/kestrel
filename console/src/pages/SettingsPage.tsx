@@ -132,7 +132,6 @@ export function SettingsPage({ chatRunning, onApplied }: { chatRunning: boolean;
 
       <Section title="Tools">
         <Switch label="Gmail and Calendar (read only)" k="google" state={state} checked={draft.tools.includes("google")} onChange={(v) => toggleTool("google", v)} />
-        <Switch label="Data tools (read only)" k="data" state={state} checked={draft.tools.includes("data")} onChange={(v) => toggleTool("data", v)} />
         <Switch label="Web fetch / time: not part of the measured agent" k="web_fetch" state={state} note="kestrel.mcp.json" checked={draft.web_fetch} onChange={(v) => set({ web_fetch: v })} />
       </Section>
 
@@ -147,7 +146,7 @@ export function SettingsPage({ chatRunning, onApplied }: { chatRunning: boolean;
       </Section>
 
       <Section title="Presentation mode">
-        <p className="text-sm text-stone-500">Later: for now, run <code>uv run kestrel present live --sheet …</code> in a terminal.</p>
+        <p className="text-sm text-stone-500">On hold: it builds on the data tools, which failed their quality test (2026-12-15).</p>
       </Section>
 
       {explain.length > 0 && (
