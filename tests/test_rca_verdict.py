@@ -161,10 +161,17 @@ def test_the_thresholds_are_the_frozen_ones() -> None:
     assert frozen == rca.THRESHOLDS
 
 
-def test_the_data_fingerprint_is_the_agents() -> None:
+def test_the_data_fingerprint_is_the_agents(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The verdict reads runs of the agent as measured (tag data-before). Since then only the /remind paragraph and the
+    rules' version changed (D-pending-agent-behaviour): without them, today's code gives its exact fingerprints."""
+    from kestrel.bench import runner
     from kestrel.bench.cli import agent_fingerprint
     from kestrel.bench.stubs import main_registry
 
+    measured_prompt, _, added = runner.SYSTEM_PROMPT.partition("\n\nYou only act while answering a message:")
+    assert "/remind" in added
+    monkeypatch.setattr(runner, "SYSTEM_PROMPT", measured_prompt)
+    monkeypatch.setattr(runner, "RULES_VERSION", "tiers-v2.2")
     for sha, data in ((rv.DEFAULT_AGENT, False), (rv.DATA_AGENT, True)):
         registry = main_registry([], data=data)
         assert agent_fingerprint("groq", "openai/gpt-oss-120b", registry, data=data)["sha"] == sha
