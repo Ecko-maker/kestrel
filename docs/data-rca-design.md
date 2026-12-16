@@ -1,5 +1,7 @@
 # Data root-cause analysis (`kestrel-data`): design
 
+**Outcome, 2026-12-15: FAIL on R4; not shipped** (section 7, [verdict](../evals/reports/data-verdict-2026-12-15.md)).
+
 **Status:** **accepted by the owner 2026-11-17** (all 15 recommendations of section 6, with the change to question 7:
 deterministic gates). Section 5.2's rule is **frozen by this doc's merge to `main`**. Design written 2026-11-12,
 refreshed 2026-11-17 on `main` `abdd6af`. No code, no model calls, no Groq quota; **no approval lines yet**. Decision:
@@ -291,8 +293,8 @@ The generator is deterministic from a seed: numpy `default_rng(seed)`, as in `sc
 only `scenario`, `seed` and a few parameters. The harness builds the dataset into a task-private folder at task start,
 and a test pins each task's dataset hash. No generated data is committed.
 
-**Shape:**
-- 2 years of daily orders;
+**Shape** (as built, owner 2026-11-17: 3.5 years, so a month gets all 26 noise pairs of 2.2; docs/data.md):
+- 3.5 years of daily orders (was: 2 years);
 - columns `date, customer, region, channel, product, units, price, revenue`;
 - about 150k rows: 40 customers, 4 regions, 3 channels, 12 products.
 
@@ -520,7 +522,8 @@ which must happen before B1 starts.
   and text cells that a data tool prints; a true sentence that reverses the comparison ("expected was 5,000 higher")
   fails; a direction stated away from the number isn't read; a drop the model's own query returns as a positive number
   fails if the answer says "fell".
-- **Where:** the code is on `feature/kestrel-data-numbers` (`9c7ebe0`): `src/kestrel/bench/rca.py` (`NUMBER_CHECK`,
+- **Where:** the code is in the data build, the commit "evals(rca): amendment 1 to R4's number check" (written as
+  `9c7ebe0`, then `6fa7819`; each rebase changes the hash): `src/kestrel/bench/rca.py` (`NUMBER_CHECK`,
   printed in every rca report and its JSON), with a test per hole in `tests/test_rca.py`. It merges with the data
   build, before B1. The scripted right-analyst still passes all 30 tasks and the task selection is unchanged.
 
@@ -766,3 +769,17 @@ is reported, never gated; every rate is reported with its Clopper-Pearson 95% in
   `src/kestrel/bench/safety.py` (`SAFETY_VERSION`), `src/kestrel/router.py`, `docs/design-decisions.md` (decisions 6,
   13, standalone servers, tainted-to-teacher), `docs/kestrelbench.md` (safety task format),
   `docs/telegram-google-design.md` (7.2 costs, the order decision).
+
+## 7. Outcome (owner decision 2026-12-15)
+
+**FAIL on R4. The data tools stay off and get no opt-in docs.** R1, R2, R3a, R3b and R5 passed. Full result:
+[`evals/reports/data-verdict-2026-12-15.md`](../evals/reports/data-verdict-2026-12-15.md).
+
+- **A3 stopped at 5 of 30 (a futility stop).** `labels_match` and `evidence_cited` each need 29 of 30 and each already has
+  2 misses, so at most 28/30 = 93.3%. The other 25 tasks could not make R4 pass.
+- **This is an owner decision, not a change to section 5.2's rule:** the rule has no early stop for A3. The other R4
+  thresholds are not assessed; their counts are reported with intervals.
+- **No re-scoring.** 3.4's format rule stands. Two grader issues wait for the next version
+  (KI-pending-rca-table-answers).
+- **Next:** any re-measurement needs a fix and a new pre-registration. The report's "Next attempt" section lists
+  proposals; nothing is built.

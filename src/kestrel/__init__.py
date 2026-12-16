@@ -9,6 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from kestrel import data as data_tools
 from kestrel import google_tools
 from kestrel import tools as tools_module
 from kestrel.agent import MAX_CONTEXT_TOKENS, Agent
@@ -19,6 +20,7 @@ from kestrel.demo import DEMO_NOTICE, DEMO_PROMPTS
 from kestrel.distill import dataset as distill
 from kestrel.llm import PROVIDERS, LLMError, build_llm
 from kestrel.mcp_client import MCPManager, load_config
+from kestrel.present import cli as present_cli
 from kestrel.tools import registry
 from kestrel.tracing import Tracer
 
@@ -146,10 +148,17 @@ def main() -> None:
         "--tools",
         dest="agent_tools",
         nargs="+",
-        choices=["google"],
-        help="opt-in tool sets: google = Gmail and Calendar read (docs/google.md; or KESTREL_TOOLS=google)",
+        choices=["google", "data"],
+        help="opt-in tool sets: google = Gmail and Calendar read (docs/google.md); data = read-only analysis of "
+        "local datasets (docs/data.md); or KESTREL_TOOLS=google,data",
     )
-    sub = parser.add_subparsers(dest="command", metavar="{traces,trace,stats,export,web,telegram,bench,distill}")
+    sub = parser.add_subparsers(
+        dest="command", metavar="{app,chat,traces,trace,stats,export,web,telegram,bench,distill,present}"
+    )
+    p = sub.add_parser("app", help="the one app: the console with a Settings panel (what `kestrel` alone runs)")
+    p.add_argument("--port", type=int, default=int(os.getenv("KESTREL_PORT", "8765")))
+    p.add_argument("--no-open", action="store_true", help="print the link instead of opening the browser")
+    sub.add_parser("chat", help="terminal chat (what `kestrel` with flags and no command runs)")
     p = sub.add_parser("traces", help="list recent traces")
     p.add_argument("-n", type=int, default=20, help="how many (default 20)")
     p = sub.add_parser("trace", help="show one trace as a tree")
@@ -164,11 +173,22 @@ def main() -> None:
     p.add_argument("--out", default="data/traces.jsonl")
     bench_cli.add_parser(sub)
     distill.add_parser(sub)
+    present_cli.add_parser(sub)
+    bare = len(sys.argv) == 1  # `kestrel` alone opens the app; any flag keeps terminal chat (owner decision Q1)
     args = parser.parse_args()
+    if bare or args.command == "app":  # the saved settings decide; .env's KESTREL_TOOLS and KESTREL_MCP don't
+        run_app(args)
+        return
+    args.data = None
+    if args.command not in ("bench", "distill", "present") and data_tools.requested(args.agent_tools):
+        try:  # checked before any model is touched
+            args.data = data_tools.load_settings(workspace=tools_module.WORKSPACE)
+        except data_tools.DataConfigError as e:
+            sys.exit(str(e))
     if os.getenv("KESTREL_MCP", "on").strip().lower() in ("off", "0", "false", "no"):
         args.no_mcp = True
     args.google = None
-    if args.command not in ("bench", "distill") and google_tools.requested(args.agent_tools):
+    if args.command not in ("bench", "distill", "present") and google_tools.requested(args.agent_tools):
         try:  # checked before any model or network is touched
             args.google = google_tools.load_settings(workspace=tools_module.WORKSPACE)
         except google_tools.GoogleConfigError as e:
@@ -178,6 +198,8 @@ def main() -> None:
         sys.exit(bench_cli.main(args))
     if args.command == "distill":
         sys.exit(distill.main(args))
+    if args.command == "present":  # its own six tools; MCP servers and --tools are never started
+        sys.exit(present_cli.main(args))
 
     tracer = Tracer()
     if args.command == "web":
@@ -186,7 +208,7 @@ def main() -> None:
     if args.command == "telegram":
         run_telegram(args)
         return
-    if args.command:
+    if args.command and args.command != "chat":
         run_report(args, tracer)
         return
 
@@ -207,10 +229,11 @@ def main() -> None:
 
     mcp = None if args.no_mcp else start_mcp()
     google = start_google(args)
+    data = start_data(args)
     try:
         chat(llm, tracer, args)
     finally:
-        for manager in (mcp, google):
+        for manager in (mcp, google, data):
             if manager:
                 manager.close()
 
@@ -237,6 +260,7 @@ def run_web(args: argparse.Namespace, tracer: Tracer) -> None:
         print(f"{YELLOW}Chat is disabled: {problem}. Traces and stats still work.{RESET}")
     mcp = None if args.no_mcp else start_mcp()
     google = start_google(args)
+    data = start_data(args)
 
     def make_agent(on_event, approver):
         if llm is None:
@@ -284,9 +308,73 @@ def run_web(args: argparse.Namespace, tracer: Tracer) -> None:
     try:
         uvicorn.run(app, host=config.host, port=args.port, log_level="warning")
     finally:
-        for manager in (mcp, google):
+        for manager in (mcp, google, data):
             if manager:
                 manager.close()
+
+
+def run_app(args: argparse.Namespace) -> None:
+    """`kestrel` alone: the console with its Settings panel, one profile at a time (docs/one-app-design.md)."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from kestrel.app import settings as app_settings
+    from kestrel.app.profile import ProfileError
+    from kestrel.app.runtime import AppRuntime
+    from kestrel.web import WebConfig, create_app
+
+    try:
+        saved = app_settings.load()
+    except app_settings.SettingsError as e:
+        sys.exit(str(e))
+    tracer = Tracer()
+
+    def wake_builder():
+        from kestrel.wake import build_wake_service
+        from kestrel.wake.service import WakeSettings
+
+        model_dir = WakeSettings.from_env().model_dir
+        if not model_dir.is_dir():
+            raise ProfileError("Wake word: the model isn't installed (docs/voice-wake.md, step 2)")
+        try:
+            return build_wake_service(tracer.record_wake, enabled=True)
+        except ImportError:
+            raise ProfileError("Wake word needs its optional extra: uv sync --extra wake") from None
+
+    runtime = AppRuntime(saved, wake_builder=wake_builder)
+
+    def make_agent(on_event, approver):
+        profile = runtime.profile
+        if profile is None:
+            raise RuntimeError(runtime.problem or "no model is set up")
+        return Agent(
+            profile.llm,
+            tools=profile.registry,
+            on_event=on_event,
+            gate=ApprovalGate(approver),
+            tracer=tracer,
+            max_context_tokens=int(os.getenv("KESTREL_MAX_CONTEXT_TOKENS", MAX_CONTEXT_TOKENS)),
+        )
+
+    extra_hosts = tuple(h.strip() for h in os.getenv("KESTREL_ALLOWED_HOSTS", "").split(",") if h.strip())
+    config = WebConfig(
+        port=args.port if args.command == "app" else int(os.getenv("KESTREL_PORT", "8765")),
+        host=os.getenv("KESTREL_HOST", "127.0.0.1"),
+        session_info={"demo_notice": DEMO_NOTICE, "demo_prompts": DEMO_PROMPTS},
+        extra_hosts=extra_hosts,
+        image_allowlist=image_allowlist_from_env(),
+    )
+    if token := os.getenv("KESTREL_TOKEN"):
+        config.token = token
+    app = create_app(make_agent, tracer, config, runtime=runtime)
+    print(f"Kestrel: {config.url()}", flush=True)
+    dim(f"Settings: {app_settings.SETTINGS_FILE} (model {saved.model}; tools {', '.join(saved.tools) or 'none'}).")
+    dim("Only this machine can connect; the token in the link is your key. Ctrl+C to stop.")
+    if not getattr(args, "no_open", False):
+        threading.Timer(1.5, webbrowser.open, args=(config.url(),)).start()  # once the server is listening
+    uvicorn.run(app, host=config.host, port=config.port, log_level="warning")
 
 
 def run_telegram(args: argparse.Namespace) -> None:
@@ -315,12 +403,13 @@ def run_telegram(args: argparse.Namespace) -> None:
         dim(f"[skip] {warning}")
     mcp = None if args.no_mcp else start_mcp()
     google = start_google(args)
+    data = start_data(args)
     try:
         telegram_bot.run(llm, max_context_tokens=int(os.getenv("KESTREL_MAX_CONTEXT_TOKENS", MAX_CONTEXT_TOKENS)))
     except telegram_bot.AlreadyRunning as e:
         sys.exit(str(e))
     finally:
-        for manager in (mcp, google):
+        for manager in (mcp, google, data):
             if manager:
                 manager.close()
 
@@ -338,6 +427,22 @@ def start_google(args: argparse.Namespace) -> MCPManager | None:
     manager = google_tools.start(settings, registry, problem)
     added = [t.name for t in registry.tools.values() if t.server == google_tools.SERVER]
     dim("[google] " + (", ".join(added) or "no tools registered"))
+    return manager
+
+
+def start_data(args: argparse.Namespace) -> MCPManager | None:
+    """The opt-in data tools (`--tools data`), or None. Settings were checked in main()."""
+    settings = getattr(args, "data", None)
+    if settings is None:
+        return None
+    dim(f"[data] starting kestrel-data over {settings.folder} (read only)...")
+
+    def problem(server: str, message: str) -> None:
+        print(f"{YELLOW}[data] {message}{RESET}")
+
+    manager: MCPManager = data_tools.start(settings, registry, problem)
+    added = [t.name for t in registry.tools.values() if t.server == data_tools.SERVER]
+    dim("[data] " + (", ".join(added) or "no tools registered"))
     return manager
 
 

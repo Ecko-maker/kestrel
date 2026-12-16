@@ -4,14 +4,20 @@ greeting is spoken. Off by default (KESTREL_WAKE=on). See docs/voice-wake.md."""
 from kestrel.wake.service import WakeService, WakeSettings
 
 
-def build_wake_service(record_wake) -> WakeService | None:
-    """The real service from the environment, or None when KESTREL_WAKE is off."""
+def build_wake_service(record_wake, enabled: bool | None = None) -> WakeService | None:
+    """The real service from the environment, or None when KESTREL_WAKE is off. `enabled` overrides
+    KESTREL_WAKE (the one app's switch); every other setting still comes from the environment."""
     settings = WakeSettings.from_env()
+    if enabled is not None:
+        from dataclasses import replace
+
+        settings = replace(settings, enabled=enabled)
     if not settings.enabled:
         return None
     from kestrel.wake.audio import MicSource
     from kestrel.wake.closings import ClosingListener
     from kestrel.wake.detector import RecognizerFactory, VoskDetector, vosk_recognizer_factory
+    from kestrel.wake.miclock import MicLock
     from kestrel.wake.power import default_power
     from kestrel.wake.speech import default_speaker
     from kestrel.wake.talk import CANCEL_WORD
@@ -51,6 +57,7 @@ def build_wake_service(record_wake) -> WakeService | None:
         make_transcriber=make_transcriber,
         make_cancel=make_cancel if make_transcriber is not None else None,
         make_closing=make_closing if make_transcriber is not None else None,
+        mic_lock=MicLock(),  # shared with `kestrel present live --listen` (presentation-copilot-design.md 8.2.1)
     )
 
 

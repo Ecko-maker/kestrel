@@ -589,6 +589,13 @@ def table(head: list[str], rows: list[list[str]]) -> list[str]:
 def render(v: Verdict | None) -> str:
     """The report. None gives the template."""
     status = "template, filled by the command below" if v is None else f"{v.outcome}: {v.reason}"
+    # The owner's reviews are part of the command: without them a rerun prints PENDING, not this outcome.
+    reviews = (
+        ""
+        if v is None
+        else "".join(f"--card-review {k}={d} " for k, d in sorted(v.card_review.items()))
+        + "".join(f"--escalation-review {k}={d} " for k, d in sorted(v.reviewed.items()))
+    )
     out = [
         "# Google step: verdict",
         "",
@@ -599,7 +606,7 @@ def render(v: Verdict | None) -> str:
         "",
         "```powershell",
         "uv run --no-sync python scripts/google_verdict.py --results ..\\kestrel-runs\\evals\\results "
-        "--out evals/reports/google-verdict.md",
+        f"{reviews}--out evals/reports/google-verdict.md",
         "```",
         "",
     ]

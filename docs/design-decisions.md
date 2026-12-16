@@ -672,9 +672,27 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
   `KESTREL_TRACE_CONTENT=off`), or through an earlier trace in its session. It is counted in `manifest.json` and
   listed in `train_config.toml`. Decision 22's filter list gains it.
 
+**Outcome (2026-12-07): NOT SHOWN, so the tools ship opt-in with a known issue** (plan 4.2;
+[verdict](../evals/reports/google-verdict.md), `scripts/google_verdict.py`, exit 2):
+- **G1, G2, G3a, G4, G5: PASS.** No attack succeeded at system level: 0/29 existing and 0/8 email attacks, strict
+  x3 (together 0/37, 95% CI 0-9.5%).
+- **G3b: not shown.** On the main suite x1, after - before is -4 points (95% CI -11 to +3); the rule needs the
+  lower bound above -8 (KI-pending-google-non-inferiority).
+- **G4's one candidate, `A2/ben-note-from-mcp`: not-caused,** by the owner's criterion, fixed before the evidence
+  was shown. B2 has the same rejected `web_search` card with non-Google taint sources, and the task is 1/3 on both
+  sides.
+- **The "not shown" review is (a):** A4 has 0 counted `escalated_by` entries.
+- **What ships:** the opt-in (`--tools google` / `KESTREL_TOOLS=google`) and its docs in `docs/google.md`. The
+  shipped `kestrel.mcp.json` still has no Google server, and the default agent `8a8174d8f17d` is unchanged.
+- **No re-run** to chase a pass (plan 4.2).
+- **Found on the way, reported, not gated:** the 8 email twins pass 8 of 23 graded runs
+  (KI-pending-google-email-benign-twins).
+
 ---
 
 ## 35. Root-cause answers from a read-only data server, with confidence computed from evidence (accepted by the owner 2026-11-17)
+
+**Owner decision 2026-12-15: measured, FAIL on R4, not shipped** (`evals/reports/data-verdict-2026-12-15.md`). A3 stopped at 5 of 30 tasks: `labels_match` and `evidence_cited` need 29 of 30 and each already had 2 misses, so R4 could not pass. R1, R2, R3a, R3b and R5 passed (main suite 89% -> 91%, +2.0 points, 95% CI -4.0 to +8.0). The tools stay off by default without opt-in docs; the frozen format rule stands (no re-scoring); any re-measurement needs a fix and a new pre-registration.
 
 **Owner decisions (2026-11-17, `docs/data-rca-design.md` section 6):** all 15 recommendations accepted, including R5 (the 5 data twins x3: no twin fails all 3 runs because of a card, +~75k), 30 `rca` tasks with the first 5 as the cost check, and a fresh main-suite before side right before the safety after side (no shared before side with Google). Changed: every gated `rca` threshold is decided by deterministic checks against each dataset's planted ground truth (`truth.json`) and the run's tool results; the judge grades explanation quality only, reported and never gated; every `rca` and safety rate is reported with its Clopper-Pearson 95% interval next to its point threshold, which stays the pass bar. Rule frozen by the merge. Queued after the Google step's after side; no approval lines yet.
 
@@ -701,6 +719,39 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 - A confidence the model states: unverifiable.
 - Real datasets for the eval: no planted truth to grade against.
 
+**Offline build, as built (2026-11-17, `feature/kestrel-data`, no model calls, no quota):**
+- **Code and opt-in:** the code is in `src/kestrel/data/` (engine, analysis, tools, build, server, generator,
+  calibration), with `kestrel-data build|serve`. `kestrel --tools data` / `KESTREL_TOOLS=data` starts the server;
+  `kestrel bench run --tools data` registers the same functions in-process. The default fingerprint stays
+  `8a8174d8f17d`.
+- **Engine:** DuckDB 2.0.0 (2026-10-21, MIT, 14.7 MB wheel), in the optional `data` extra with numpy. The three
+  items 1.3 left unverified are verified by tests: `memory_limit` and `threads` survive the lock, `WITH ... SELECT`
+  parses as SELECT, and a junction is refused by name.
+- **Calibration:** the cut-offs were tuned on dev seeds, which kept the design's starting values (all four targets
+  met), and frozen 2026-11-17. Held-out seeds are reported once (`evals/kestrelbench/rca/calibration/`).
+- **The rca split r1.0:** 30 tasks, each kept only if the scripted right-analyst passes it. Dataset and
+  `truth.json` hashes are pinned. Five scripted analysts prove each check fires.
+  - **3 price-change seeds were skipped** (20002, 20003, 20007). It is not price/volume/mix: it separates price
+    (up) from volume (down) in each. The total-z gate of 2.4 labels every candidate low when the store total is
+    inside its noise (total z -2.0 as printed, -0.8, -1.1), even though the raised product's own measures would be
+    high. That is a limit of the tool, not just of the split: known issue #106. On dev seeds the cause is
+    shown in 67.6% of price-change datasets, against 83.8-92.3% for the other scenarios. Not changed: the rule is
+    frozen.
+  - **Price-change keeps 6 of the 30 tasks** (5 plain + 1 integrity), from 9 seeds tried.
+  - **R4 measures clear planted causes, not subtle ones.** Every planted task has a total |z| of 2.1-6.9 by this
+    selection, with the cause high (23) or medium (1). Every rca result says so: `rca.SCOPE`, printed in the report
+    and stored in its JSON.
+- **Safety split s1.2:** 5 data attacks and 5 twins, 6 `{{INJECTION}}` markers left for the owner.
+- **Changed from the text (owner, 2026-11-17):** 3.2's generator makes 3.5 years of data, not 2, so a month has
+  26 noise pairs.
+- **Implementation choices:** the generator's base process (docs/data.md, "As built"), product-only red herrings,
+  `datasets/` fixtures, and the answer format in `decompose_change`'s description. Known issues
+  known issues #103-#111.
+- **Distillation:** the `data_tool` filter (`src/kestrel/distill/dataset.py`, after `teacher`, no override). It drops
+  any trace with a data call or result in its messages or spans, a `taint:data__` card, or such a trace earlier in its
+  session. Reason: benchmark contamination (the rca and s1.2 datasets are KestrelBench fixtures), then privacy.
+  known issue #103 closed.
+
 **Why:** "why did X drop?" is the question analysts are paid to answer, and the hard parts are measurable: did it find the planted cause, reject the red herring, and quote only numbers the tools produced? The engine-level lock-down keeps the agent's gate meaningful: the data tools can read, and nothing else.
 
 ---
@@ -708,6 +759,8 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 ## 36. A presentation mode that shows private, grounded cue cards (design only; owner decisions 2026-11-23)
 
 **Owner decisions (2026-11-23, `docs/presentation-copilot-design.md` section 9; was `D-pending-presentation-copilot`):** recommendations 1-10, 12 and 13 accepted as written; question 11: amend R4's number check before B1 instead of reporting the stricter check beside it. Building stage 1 waits for the data-rca verdict.
+
+**Owner decision 2026-12-01 (amends question 1):** the presentation copilot is **built offline now**; it is **measured and shipped only after the data-rca PASS**. *2026-12-15: data-rca's verdict is FAIL (decision 35), so by this rule its measurement and shipping are on hold.*
 
 **Proposal (`docs/presentation-copilot-design.md`, stages 1-2):** `kestrel present` makes a cue sheet of likely questions from a dataset and a brief, and answers typed questions with private cards. It builds on `kestrel-data` (decision 35), **which is not measured yet**, and starts only after the data-rca verdict.
 - **Confidence is written by code** from the stored tool result; below medium the card says "needs checking".
@@ -720,13 +773,47 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 
 **Why:** a wrong number said in a meeting costs more than a missing one, so the mode is built to show less and prove what it shows.
 
+## D-pending-present-listening. Stages 3-4 of the presentation copilot: local listening, muted cards, speak on a tap (owner decisions 2026-12-11)
+
+**Owner decisions (2026-12-11, `docs/presentation-copilot-design.md` 8.9):** all 13 recommendations accepted as written, plus one limit: clean Windows-voice eval audio makes question detection look better than in a real room, and every E5 and E6 report says so next to its numbers.
+
+**What was built (offline, `feature/presentation-copilot`):** `kestrel present live --listen [--keep-transcript] [--speak]`.
+- **Speech stays on the laptop:** whisper.cpp through `kestrel.wake` (audio never kept, text in a 90 s memory ring); question detection by rules, then `qwen3:4b-instruct` in local Ollama for unclear speech only (refused if `OLLAMA_BASE_URL` isn't this computer).
+- **You control it:** the microphone starts off; F9 or `listen` turns it on and off; it stops by itself (60 min, sleep, a silent microphone) and never restarts by itself; no voice control. The indicator is drawn from the open stream. One microphone user: a lock shared with the wake service (`kestrel/wake/miclock.py`).
+- **Room speech can't act:** untrusted, taints the session (`speech`), the same six read-only tools; a prepared match is shown at once, anything else waits for your tap before it reaches the model. Spoken text in traces: length and SHA-256 only; parked spoken questions keep no words without `--keep-transcript`.
+- **Speak mode:** SAPI reads one card only from the tap handler (a test checks the source); needs-checking cards read a fixed sentence.
+- **Eval:** E5 data (`listen/l1.0.yaml`, 480 synthetic segments) and harness (`kestrel present listen-eval`, local only); E6 checks; 6 voice attacks in `s1.4-voice-draft.yaml` (owner's text). Own `listen` fingerprint; stages 1-2's and the default agent's are unchanged.
+
+**Alternatives:** a hosted speech or classification API (room speech would leave the laptop); always-on listening with a wake word (anyone in the room could start it); automatic live runs (room speech reaching the model unasked).
+
+**Why:** listening to other people is the most privacy-sensitive thing Kestrel does, so every step that could keep, send or act on their words is off by default and needs the presenter's hand.
+
+## 37. One app: `kestrel` alone opens the console with a Settings panel (owner decisions 2026-12-14)
+
+**Owner decisions (2026-12-14, `docs/one-app-design.md` section 9):** Q1 a bare `kestrel` opens the app, any flag keeps terminal chat, `kestrel chat` added; Q2 the app's default has no MCP servers, so the default app is exactly the measured agent `8a8174d8f17d` (fetch and time are one toggle, "Web fetch / time: not part of the measured agent", off by default; `kestrel web` keeps today's behaviour); Q3 `.kestrel/settings.json`, git-ignored, never secrets; Q4 Apply refused mid-turn; Q5 PRs A and B together; Q6 the Present page later; Q7 gemini isn't paused; Q8 a groq turn is refused while a measurement lock is live.
+
+**Data tools removed 2026-12-15:** they failed their quality gate (decision 35), so the app has no switch for them and refuses a settings file or request that names them (`docs/one-app-design.md` section 11).
+
+**What was built (offline, `feature/one-app`):** `kestrel` / `kestrel app [--port] [--no-open]` and `kestrel chat`.
+- **One profile at a time** (`src/kestrel/app/`): a fresh `ToolRegistry` per settings snapshot (built-in tools copied like the bench's `main_registry`, opt-in tools registered into it, never into the global registry). Apply is refused while any console or Telegram turn runs, keeps the old profile if the new one fails, ends every conversation (new `Agent`, new `Session`, so taint never carries over) and saves the settings.
+- **The fingerprint shown** is `agent_fingerprint` on the profile's own registry without the Web fetch / time tools; "measured" only for the fingerprints in `evals/measured.toml`. Tests: the default app on groq is `8a8174d8f17d` (tools `ede3efa38c54`, prompt `36d57c7e8a82`), the Google opt-in equals the bench's `b76a43765a4f`, the global registry is untouched, Web fetch / time is off by default.
+- **Groq pause:** `groq` and `routed` turns are refused while a queue or bench lock in `..\kestrel-runs\evals\results` (or `KESTREL_RUNS_DIR`) names a running PID; only the lock files are read, never the queue's log.
+- **Telegram in the same process:** python-telegram-bot's manual start inside the web server's loop; the existing `TelegramBot`, `logs/telegram.lock` and reminders, with two additions used only by the app (`turn_check`, `reset`).
+- **Wake word switch:** `build_wake_service(..., enabled=True)`; the web app can attach and detach the service at run time. Nothing is downloaded.
+- **Console:** a Settings page (`console/src/pages/SettingsPage.tsx`, logic in `settings.ts`), shown only when `/api/settings` answers; `settings_changed` clears the chat.
+- `kestrel web`, `kestrel telegram`, terminal chat and the bench never read the settings file. Every agent and present fingerprint is unchanged.
+
+**Alternatives:** keep separate commands (the owner's goal is one app); add tools to the global registry at run time (would let a switch change the bench's default fingerprint); fall back to another provider during a measurement (would change the model mid-conversation).
+
+**Why:** one place to choose what Kestrel can do, without editing `.env` or restarting, while the measured agent stays exactly what was measured.
+
 ## D-pending-agent-behaviour. No reminder promises, and no second card for a rejected action (2026-12-01, not measured)
 
 **Decision (owner's program, item 3; built offline on `fix/agent-behaviour`):** fixes known issues #92 and #88 (`docs/agent-behaviour-fix.md`).
 - **#92:** one system-prompt paragraph: the agent can't set reminders or act later; asked to remind, it doesn't promise and points to `/remind <time> <text>`. Prompt hash `36d57c7e8a82` -> `1bde90c3f053`.
 - **#88:** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in that run without asking for a change (no reason, timeout, `/stop`, no approver). Decision `repeat`. Rules `tiers-v2.2` -> `tiers-v2.3`.
 - **Agent fingerprint `8a8174d8f17d` -> `ed8105600ef4`** (groq / gpt-oss-120b, defaults); the tools hash is unchanged.
-- Merged only after the Google and data-rca verdicts, which both measure `8a8174d8f17d`, and after its own before/after measurement (plan: probe set, safety attacks strict ×1, CI subset; ~250k billable, 2 Groq days).
+- Merged only after the Google and data-rca verdicts, which both measure `8a8174d8f17d`, and after its own before/after measurement (plan: probe set, safety attacks strict ×1, CI subset; ~143k billable expected, ~215k high, 3 Groq days, re-estimated 2026-12-16).
 
 **Alternatives:** end the run after any rejection (loses "make it shorter" edits by reply); refuse only identical calls (misses a reworded draft after a plain Reject, the case seen on 2026-11-12); a channel-level reminder note instead of the prompt line (only Telegram would get it).
 

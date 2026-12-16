@@ -100,5 +100,6 @@ def test_trace_command_prints_a_tree(in_tmp, monkeypatch, capsys):
 
 
 def test_no_usable_provider_exits_with_a_clear_message(in_tmp, monkeypatch):
+    # `kestrel chat`: since the one app (owner decision Q1, 2026-12-14), a bare `kestrel` opens the console instead
     with pytest.raises(SystemExit, match="missing GEMINI_API_KEY"):
-        run_cli(monkeypatch)
+        run_cli(monkeypatch, "chat")

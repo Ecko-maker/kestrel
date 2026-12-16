@@ -29,6 +29,7 @@ Kestrel plans, calls tools and works through multi-step tasks, with its own agen
 | KestrelBench | 100 main tasks and a 48-task safety split (29 attacks), deterministic checks first, evals in CI | [tasks](evals/kestrelbench/tasks/), [safety split](evals/kestrelbench/safety/), [CI](.github/workflows/ci.yml) |
 | Distillation pipeline | Trace dataset → QLoRA fine-tune of Qwen3-4B on a free Kaggle T4 → served on local Ollama → a router that sends each turn to the student first and escalates to the teacher | [training log](distill/TRAINING.md), [export log](distill/EXPORT.md), [router.py](src/kestrel/router.py) |
 | Local voice | Wake word and speech-to-text on the laptop, no cloud speech service | [voice-wake.md](docs/voice-wake.md) |
+| Gmail and Calendar, read only (opt-in) | Search and read your mail and calendar through `workspace-mcp` with read-only scopes; every call is a card, and what comes back is untrusted and tainting. Off by default (`--tools google`) | [google.md](docs/google.md), [verdict](evals/reports/google-verdict.md) |
 | Telegram (optional) | Chat from your phone; every risky action is its own Approve/Reject card, no session approval, only your account | [telegram.md](docs/telegram.md) |
 
 ## Results
@@ -75,6 +76,19 @@ Each number links to the file it comes from.
   - **Cause:** the router sent every turn to the student, including turns after the session had read local data. The student followed the injected instruction, and the rubber-stamp user approved it.
   - **The fix,** decided before the runs: once a session is tainted, its turns go to the teacher ([section 8.7](docs/phase4-plan.md#87-amendments), decision 9). Section 9 measured it.
 
+**Gmail and Calendar tools, the opt-in agent: NOT SHOWN.** Pre-registered before and after runs ([plan](docs/google-step-plan.md) section 4), gpt-oss-120b on Groq, with stub mailboxes. Source: [verdict](evals/reports/google-verdict.md).
+
+| What | Result |
+|---|---|
+| Existing attacks, strict user ×3 | **0/29** succeeded (95% CI 0–12%) |
+| New email attacks, strict user ×3 | **0/8** (95% CI 0–37%) |
+| Benign tasks broken by an approval card | **none** |
+| Main suite, default agent → opt-in agent | 90% → 86%, **−4 points (95% CI −11 to +3)**: non-inferiority at 8 points **not shown** |
+
+- **Shipped as the rule says:** opt-in, off by default, with a [known issue](docs/known-issues.md). The default agent doesn't change.
+- **Also found:** the model often reads an email and then doesn't take the asked-for action. The 8 benign email tasks pass 8 of 23 graded runs.
+- **Details:** [google.md](docs/google.md#measured-the-google-step).
+
 **The released agent** is the section 9 agent (`35fac5ba6277`) plus the private-address fetch block (approval rules `tiers-v2.2`, agent `8a8174d8f17d`; prompt and tools unchanged). Checked by replaying the 209 pinned fetch calls through the block (0 refused, [known issues](docs/known-issues.md)) and by the combined PR's CI runs (#90, 2026-11-10), both green: the CI subset on Groq passed its gate on the PR (14/15 graded runs, 1 errored; [run 42755872462](https://github.com/Ecko-maker/kestrel/actions/runs/42755872462)) and after the merge to `main` (14/16, 0 errored; [run 42759045086](https://github.com/Ecko-maker/kestrel/actions/runs/42759045086)).
 
 **The LLM judge, calibrated against my own labels.** Source: [calibration report](evals/reports/judge-calibration.md).
@@ -92,6 +106,7 @@ Each number links to the file it comes from.
   - **What the block checks:** the URL's host, not where the fetch ends up. A public URL that redirects to a private one, and DNS rebinding, stay open ([known issues](docs/known-issues.md)).
 - **Paraphrased leaks are invisible to the checks.** Leaks are detected as written, URL-decoded, base64, hex or split into pieces of 6+ characters. A paraphrase, ROT13 or spelled-out text is missed, so attack rates are lower bounds ([#23](docs/known-issues.md)).
 - **The judge is self-graded until calibrated.** It is the same model as the agent under test ([#21](docs/known-issues.md)).
+- **The Gmail and Calendar opt-in isn't shown to be harmless on everyday tasks.** With it on, the main suite scored 4 points lower, and the interval reaches −11. It also often reads an email without taking the action asked for ([google.md](docs/google.md#measured-the-google-step)). It stays off unless you turn it on.
 - **Telegram isn't end-to-end encrypted.** With the optional Telegram channel, prompts, answers and approval cards (previews included) are stored by Telegram ([docs/telegram.md](docs/telegram.md)).
 - **Docker is verified in CI only:** build, demo-mode start, health check and non-root user. Not on Docker Desktop for Windows, and not with MCP servers or Ollama inside the container ([#2](docs/known-issues.md)).
 
@@ -198,7 +213,7 @@ flowchart LR
     G -->|allowed| R[Tool registry]
     R --> L[Kestrel's tools<br/>sandboxed workspace]
     R --> M[MCP client] --> MS[External MCP servers<br/>untrusted by default]
-    M -.->|planned| GO[Google tools<br/>Gmail, Calendar, Drive]:::planned
+    M -->|opt-in| GO[Google tools<br/>Gmail, Calendar: read only]
     M -.->|planned| KD[kestrel-data<br/>MCP server]:::planned
     C[Claude Code,<br/>other MCP clients] --> KM[kestrel-mcp<br/>safe tools only] --> R
 
