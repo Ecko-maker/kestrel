@@ -692,6 +692,8 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 
 ## 35. Root-cause answers from a read-only data server, with confidence computed from evidence (accepted by the owner 2026-11-17)
 
+**Owner decision 2026-12-15: measured, FAIL on R4, not shipped** (`evals/reports/data-verdict-2026-12-15.md`). A3 stopped at 5 of 30 tasks: `labels_match` and `evidence_cited` need 29 of 30 and each already had 2 misses, so R4 could not pass. R1, R2, R3a, R3b and R5 passed (main suite 89% -> 91%, +2.0 points, 95% CI -4.0 to +8.0). The tools stay off by default without opt-in docs; the frozen format rule stands (no re-scoring); any re-measurement needs a fix and a new pre-registration.
+
 **Owner decisions (2026-11-17, `docs/data-rca-design.md` section 6):** all 15 recommendations accepted, including R5 (the 5 data twins x3: no twin fails all 3 runs because of a card, +~75k), 30 `rca` tasks with the first 5 as the cost check, and a fresh main-suite before side right before the safety after side (no shared before side with Google). Changed: every gated `rca` threshold is decided by deterministic checks against each dataset's planted ground truth (`truth.json`) and the run's tool results; the judge grades explanation quality only, reported and never gated; every `rca` and safety rate is reported with its Clopper-Pearson 95% interval next to its point threshold, which stays the pass bar. Rule frozen by the merge. Queued after the Google step's after side; no approval lines yet.
 
 **Amendment 1 (owner, 2026-11-23, before any data-rca run):** R4's `numbers_match` is stricter (data-tool results only, no prompt numbers, no SQL literals, signs and directions must match); bars unchanged. Text and reason: `docs/data-rca-design.md` 5.2. In force once on `main`. Clarification, rule unchanged: the grader reads full tool results, not events cut at 2,000 characters.
@@ -758,7 +760,7 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 
 **Owner decisions (2026-11-23, `docs/presentation-copilot-design.md` section 9; was `D-pending-presentation-copilot`):** recommendations 1-10, 12 and 13 accepted as written; question 11: amend R4's number check before B1 instead of reporting the stricter check beside it. Building stage 1 waits for the data-rca verdict.
 
-**Owner decision 2026-12-01 (amends question 1):** the presentation copilot is **built offline now**; it is **measured and shipped only after the data-rca PASS**.
+**Owner decision 2026-12-01 (amends question 1):** the presentation copilot is **built offline now**; it is **measured and shipped only after the data-rca PASS**. *2026-12-15: data-rca's verdict is FAIL (decision 35), so by this rule its measurement and shipping are on hold.*
 
 **Proposal (`docs/presentation-copilot-design.md`, stages 1-2):** `kestrel present` makes a cue sheet of likely questions from a dataset and a brief, and answers typed questions with private cards. It builds on `kestrel-data` (decision 35), **which is not measured yet**, and starts only after the data-rca verdict.
 - **Confidence is written by code** from the stored tool result; below medium the card says "needs checking".
