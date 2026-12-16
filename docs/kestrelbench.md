@@ -47,7 +47,7 @@ Results go to `evals/results/` (git-ignored): a JSON file with every check and j
 uv run kestrel bench run --split distill --dry-run --judge none   # what would run, expected tokens; no calls
 ```
 
-**Free-tier budget:** Groq's free tier allows gpt-oss-120b 1,000 requests, 8,000 tokens per minute and **200,000 tokens per day**, but [cached input tokens don't count](https://console.groq.com/docs/rate-limits). A full run measured ~310,000 raw agent tokens (~3,100 per task), yet most of each request is the same system prompt and tool list, which Groq serves from cache (82% of the prompt in a sample call). Results report both raw and billable (uncached) tokens. To stay safe, pass a budget in billable tokens:
+**Free-tier budget:** Groq's free tier allows gpt-oss-120b **100 requests per day**, 10 requests and 8,000 tokens per minute, and **200,000 tokens per day** ([limits](https://console.groq.com/docs/rate-limits), checked 2026-12-16; it was 1,000 requests a day in October). Cached input tokens don't count. A full run needs about 298 requests, so requests run out before tokens: plan on about three days per full run. A full run measured ~310,000 raw agent tokens (~3,100 per task), yet most of each request is the same system prompt and tool list, which Groq serves from cache (82% of the prompt in a sample call). Results report both raw and billable (uncached) tokens. To stay safe, pass a budget in billable tokens:
 
 ```powershell
 uv run kestrel bench run --token-budget 180000                       # stops starting tasks at the budget
@@ -57,7 +57,7 @@ uv run kestrel bench run --shard 1/2                                 # or split 
 
 Gemini's free tier (20 requests/day per model) can't run the suite, so it runs on Groq. A task answered by any provider other than the one under test is marked `excluded` and left out of the score; `--resume` refuses to continue a file from a different provider or model.
 
-Groq's daily token budget behaves like a rolling ~24-hour window: tokens free up about a day after they were spent, while the request count resets at 00:00 UTC. A run stops itself after 3 rate-limit errors in a row. The remaining tasks are marked skipped, never failed, and `--resume` finishes them.
+Groq's daily token budget behaves like a rolling ~24-hour window: tokens free up about a day after they were spent. Requests come back steadily instead, one about every 14.4 minutes (100 a day), up to 100; there is no reset at midnight (measured 2026-12-14/15). A run stops itself after 3 rate-limit errors in a row. The remaining tasks are marked skipped, never failed, and `--resume` finishes them.
 
 **Long runs: `--wait-for-quota`.** Instead of stopping at the daily limit, the run waits for it to free and carries on in the same process:
 
@@ -126,9 +126,9 @@ uv run kestrel bench run --sample 20 --repeat 3 --pause 3             # 60 runs
 **Budget for 3 × 20:** 60 runs, about 183,000 raw tokens, about **132,000 billable** (uncached), about 165 requests (dry-run estimate, 2026-10-06).
 - **Billable share:** tasks measured in the pinned run 2 count at their recorded cost. Others count at 75% billable, the highest share measured; runs so far billed 64-75%.
 - **History:** the earlier figure of 57,000 assumed Groq caches 68% of tokens, which no full run has shown.
-- **Fit:** it fits one day of Groq's free tier for gpt-oss-120b (200,000 tokens and 1,000 requests a day; cached tokens not counted), but not alongside a full 100-task run, which alone costs about 235,000 billable (run 2, measured).
+- **Fit:** its tokens fit one day of Groq's free tier for gpt-oss-120b (200,000 a day; cached tokens not counted), but its requests don't since the limit became 100 a day (December 2026): about 16 hours of waiting on top of a full allowance. Its tokens don't fit alongside a full 100-task run, which alone costs about 235,000 billable (run 2, measured).
 
-**Estimates:** `--dry-run` uses measured per-task tokens from `--estimate-from`, `--reuse` or `--resume`. Otherwise, for the main split on the pinned run's model, it uses the pinned run 2 (`evals/baselines/`). Failing both, it falls back to averages (3,300 agent tokens per task, 500 per judge call, 75% billable).
+**Estimates:** `--dry-run` still compares requests with the old limit of 1,000 a day (KI-pending-groq-request-limit): check its request count against 100 yourself. It uses measured per-task tokens from `--estimate-from`, `--reuse` or `--resume`. Otherwise, for the main split on the pinned run's model, it uses the pinned run 2 (`evals/baselines/`). Failing both, it falls back to averages (3,300 agent tokens per task, 500 per judge call, 75% billable).
 
 ## Calibrating the judge
 

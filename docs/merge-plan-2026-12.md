@@ -3,6 +3,15 @@
 Status: proposal (2026-12-13), for the owner. Nothing here is approved. Every Groq run still needs its own approval
 line in STATUS on `main`.
 
+> **2026-12-16: the dates in section 4 are too early.** They count tokens only. Groq's limit for `gpt-oss-120b` is now
+> 100 requests a day (STATUS, Groq section), and requests run out first:
+> - at ~790 billable per request (main suite dry run: ~235k over ~298 requests), 100 requests is **~80k billable a
+>   day**, not 185k, so token-sized work takes roughly 2.3 times as long;
+> - one agent-affecting PR (PR run plus merge run) needs ~78 requests, so plan **one a day, with nothing else**.
+>
+> The order in section 2 doesn't depend on this. The calendar needs new dates from each run's own request count before
+> its approval line.
+
 **Assumptions:**
 - **Budget:** 185k usable billable per day (200k minus a 15k margin).
 - **CI:** an agent-affecting PR costs **~60k** (the PR run plus the merge run; PR #156 measured 53,868). Every push to
