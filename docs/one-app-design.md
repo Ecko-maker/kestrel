@@ -1,7 +1,8 @@
 # One app: `kestrel` opens the console
 
 Status: design (2026-12-14), **answered by the owner 2026-12-14** (section 9); PRs A and B are built together on
-`feature/one-app`. No Groq was used to write it: the fingerprints in section 4 were computed from schemas only
+`feature/one-app`. **The data tools were removed from the app on 2026-12-15** (section 11), so sections 1-5 describe a
+switch that no longer exists. No Groq was used to write it: the fingerprints in section 4 were computed from schemas only
 (no model, no network, no MCP server).
 
 ## 1. What it is
@@ -231,7 +232,7 @@ Computed 2026-12-14 on `main` (`0875702`), each provider's default model, router
 | gemini `gemini-3.6-flash` | `8957c1e4d8e1` (10) | `8a0d904f5885` (13) | `4e36fa3f69a7` (15) | `e3895fa786b9` (18) |
 | ollama `qwen3:4b` | `73ee633af5f0` (10) | `8cdd3dc5e84f` (13) | `646f6d0e2136` (15) | `7ab4e5abba2e` (18) |
 | demo `scripted` | `f727de6fb6f0` (10) | `1cd8403ec7c9` (13) | `1532694a6d06` (15) | `73bcb1f1ac7d` (18) |
-| routed | `2597b319d427` (10) | `0edc15eb7427` (13) | `ad255cf32097` (15) | `5324839a259e` (18) |
+| routed `qwen3:4b -> openai/gpt-oss-120b` | `b21bca81a379` (10) | `c3af910e0ce5` (13) | `09004b61c1dc` (15) | `c649c97439a5` (18) |
 
 | Presentation mode | Fingerprint |
 |---|---|
@@ -396,3 +397,32 @@ quota, and the refusal names the lock and says how to switch.
 | Q8 | **Refuse** the next groq turn when a lock appears mid-conversation. |
 
 Build: A + B on `feature/one-app` from `main`, offline; no PR while the data queue uses Groq.
+
+## 10. Built (`feature/one-app`, 2026-12-14, offline)
+
+A and B are built together (Q5); the Present page is not (Q6). Design decision `D-pending-one-app` lists what each
+piece is. Differences from the text above:
+- **`--no-open`** belongs to `kestrel app` (a bare `kestrel` has no flags by definition): `kestrel app --no-open`
+  prints the link without opening the browser.
+- **Presentation mode** shows a one-line pointer to `kestrel present live` until the Present page is built.
+- **Calendar and email alerts** show as "not on main yet".
+- **A Telegram or wake switch that fails to start** (a missing `.env` line, the wake model not installed) is turned
+  back off and its reason is shown; the rest of Apply still happens.
+- **`tests/test_cli.py`:** its "no usable provider" check now runs `kestrel chat`, since a bare `kestrel` opens the
+  app (Q1). The check itself is unchanged.
+
+## 11. Data tools removed (2026-12-15)
+
+The data tools were measured and **failed their quality gate** (R4,
+[verdict](../evals/reports/data-verdict-2026-12-15.md)). Under the frozen rule they stay off and undocumented, so the app
+doesn't offer them:
+
+- **No switch** in Settings, no `KESTREL_DATA_DIR` line, and no data code in `src/kestrel/app/`.
+- **A settings file or request that names `data` is refused** with the reason. Nothing is dropped silently.
+- **`evals/measured.toml`** no longer lists `05beb66a49d3`, which it called "in progress".
+- **Section 4's Data and Both columns** can't be reached from the app. The default (`8a8174d8f17d`) and Google
+  (`b76a43765a4f`) fingerprints are unchanged.
+- **Presentation mode** shows "On hold": it builds on the data tools (decision 36).
+- **Unchanged:** `kestrel --tools data` still runs them in the terminal, for development only.
+
+If a later version passes a new pre-registered measurement, the switch can come back with its own label.

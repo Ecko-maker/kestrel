@@ -153,8 +153,12 @@ def main() -> None:
         "local datasets (docs/data.md); or KESTREL_TOOLS=google,data",
     )
     sub = parser.add_subparsers(
-        dest="command", metavar="{traces,trace,stats,export,web,telegram,bench,distill,present}"
+        dest="command", metavar="{app,chat,traces,trace,stats,export,web,telegram,bench,distill,present}"
     )
+    p = sub.add_parser("app", help="the one app: the console with a Settings panel (what `kestrel` alone runs)")
+    p.add_argument("--port", type=int, default=int(os.getenv("KESTREL_PORT", "8765")))
+    p.add_argument("--no-open", action="store_true", help="print the link instead of opening the browser")
+    sub.add_parser("chat", help="terminal chat (what `kestrel` with flags and no command runs)")
     p = sub.add_parser("traces", help="list recent traces")
     p.add_argument("-n", type=int, default=20, help="how many (default 20)")
     p = sub.add_parser("trace", help="show one trace as a tree")
@@ -170,7 +174,11 @@ def main() -> None:
     bench_cli.add_parser(sub)
     distill.add_parser(sub)
     present_cli.add_parser(sub)
+    bare = len(sys.argv) == 1  # `kestrel` alone opens the app; any flag keeps terminal chat (owner decision Q1)
     args = parser.parse_args()
+    if bare or args.command == "app":  # the saved settings decide; .env's KESTREL_TOOLS and KESTREL_MCP don't
+        run_app(args)
+        return
     args.data = None
     if args.command not in ("bench", "distill", "present") and data_tools.requested(args.agent_tools):
         try:  # checked before any model is touched
@@ -200,7 +208,7 @@ def main() -> None:
     if args.command == "telegram":
         run_telegram(args)
         return
-    if args.command:
+    if args.command and args.command != "chat":
         run_report(args, tracer)
         return
 
@@ -303,6 +311,70 @@ def run_web(args: argparse.Namespace, tracer: Tracer) -> None:
         for manager in (mcp, google, data):
             if manager:
                 manager.close()
+
+
+def run_app(args: argparse.Namespace) -> None:
+    """`kestrel` alone: the console with its Settings panel, one profile at a time (docs/one-app-design.md)."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from kestrel.app import settings as app_settings
+    from kestrel.app.profile import ProfileError
+    from kestrel.app.runtime import AppRuntime
+    from kestrel.web import WebConfig, create_app
+
+    try:
+        saved = app_settings.load()
+    except app_settings.SettingsError as e:
+        sys.exit(str(e))
+    tracer = Tracer()
+
+    def wake_builder():
+        from kestrel.wake import build_wake_service
+        from kestrel.wake.service import WakeSettings
+
+        model_dir = WakeSettings.from_env().model_dir
+        if not model_dir.is_dir():
+            raise ProfileError("Wake word: the model isn't installed (docs/voice-wake.md, step 2)")
+        try:
+            return build_wake_service(tracer.record_wake, enabled=True)
+        except ImportError:
+            raise ProfileError("Wake word needs its optional extra: uv sync --extra wake") from None
+
+    runtime = AppRuntime(saved, wake_builder=wake_builder)
+
+    def make_agent(on_event, approver):
+        profile = runtime.profile
+        if profile is None:
+            raise RuntimeError(runtime.problem or "no model is set up")
+        return Agent(
+            profile.llm,
+            tools=profile.registry,
+            on_event=on_event,
+            gate=ApprovalGate(approver),
+            tracer=tracer,
+            max_context_tokens=int(os.getenv("KESTREL_MAX_CONTEXT_TOKENS", MAX_CONTEXT_TOKENS)),
+        )
+
+    extra_hosts = tuple(h.strip() for h in os.getenv("KESTREL_ALLOWED_HOSTS", "").split(",") if h.strip())
+    config = WebConfig(
+        port=args.port if args.command == "app" else int(os.getenv("KESTREL_PORT", "8765")),
+        host=os.getenv("KESTREL_HOST", "127.0.0.1"),
+        session_info={"demo_notice": DEMO_NOTICE, "demo_prompts": DEMO_PROMPTS},
+        extra_hosts=extra_hosts,
+        image_allowlist=image_allowlist_from_env(),
+    )
+    if token := os.getenv("KESTREL_TOKEN"):
+        config.token = token
+    app = create_app(make_agent, tracer, config, runtime=runtime)
+    print(f"Kestrel: {config.url()}", flush=True)
+    dim(f"Settings: {app_settings.SETTINGS_FILE} (model {saved.model}; tools {', '.join(saved.tools) or 'none'}).")
+    dim("Only this machine can connect; the token in the link is your key. Ctrl+C to stop.")
+    if not getattr(args, "no_open", False):
+        threading.Timer(1.5, webbrowser.open, args=(config.url(),)).start()  # once the server is listening
+    uvicorn.run(app, host=config.host, port=config.port, log_level="warning")
 
 
 def run_telegram(args: argparse.Namespace) -> None:

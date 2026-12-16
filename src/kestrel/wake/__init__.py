@@ -4,9 +4,14 @@ greeting is spoken. Off by default (KESTREL_WAKE=on). See docs/voice-wake.md."""
 from kestrel.wake.service import WakeService, WakeSettings
 
 
-def build_wake_service(record_wake) -> WakeService | None:
-    """The real service from the environment, or None when KESTREL_WAKE is off."""
+def build_wake_service(record_wake, enabled: bool | None = None) -> WakeService | None:
+    """The real service from the environment, or None when KESTREL_WAKE is off. `enabled` overrides
+    KESTREL_WAKE (the one app's switch); every other setting still comes from the environment."""
     settings = WakeSettings.from_env()
+    if enabled is not None:
+        from dataclasses import replace
+
+        settings = replace(settings, enabled=enabled)
     if not settings.enabled:
         return None
     from kestrel.wake.audio import MicSource

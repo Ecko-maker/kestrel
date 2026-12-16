@@ -1,7 +1,7 @@
 // The sidebar (a top bar on narrow screens), the same in both looks. Two controls are always shown:
 // "New conversation" right under Chat, and the Speaker switch next to Wake word. Each is disabled, with a
 // tooltip saying why, when it can't be used (sidebar.ts); neither is ever hidden.
-import { AppWindow, ChartColumn, ChartGantt, FlaskConical, MessagesSquare, Monitor, Moon, Radar, SquarePen, Sun } from "lucide-react";
+import { AppWindow, ChartColumn, ChartGantt, FlaskConical, MessagesSquare, Monitor, Moon, Radar, Settings, SquarePen, Sun } from "lucide-react";
 import { Fragment } from "react";
 import type { SessionInfo, WakeStatus } from "../api";
 import { FalconMark } from "../hud/FalconMark";
@@ -17,6 +17,7 @@ const NAV = [
   { id: "chat", label: "Chat", icon: MessagesSquare },
   { id: "traces", label: "Traces", icon: ChartGantt },
   { id: "stats", label: "Stats", icon: ChartColumn },
+  { id: "settings", label: "Settings", icon: Settings }, // the one app only (`kestrel` alone)
 ];
 
 function Logo() {
@@ -102,6 +103,7 @@ export interface SidebarProps {
   onToggleWake: (enabled: boolean) => void;
   speakAnswers: boolean;
   onSpeakAnswers: (on: boolean) => void;
+  showSettings?: boolean; // the one app: /api/settings answered
 }
 
 export function Sidebar(p: SidebarProps) {
@@ -112,7 +114,7 @@ export function Sidebar(p: SidebarProps) {
     <nav className="flex shrink-0 items-center gap-1 border-b border-stone-200/70 bg-white/60 px-3 py-2 backdrop-blur dark:border-stone-800/70 dark:bg-stone-900/40 md:w-56 md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:border-r md:px-3 md:py-4">
       <div className="mr-2 md:mb-6 md:mr-0 md:px-2">{p.look === "hud" ? <HudLogo /> : <Logo />}</div>
       <div className="flex gap-1 md:flex-col">
-        {NAV.map(({ id, label, icon: Icon }) => (
+        {NAV.filter(({ id }) => id !== "settings" || p.showSettings).map(({ id, label, icon: Icon }) => (
           <Fragment key={id}>
             <a
               href={`#/${id}`}

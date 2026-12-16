@@ -1,4 +1,5 @@
 // Types and fetch helpers for the Kestrel backend (src/kestrel/web/app.py).
+import type { AppSettings, AppState } from "./settings";
 
 export type Risk = "safe" | "confirm" | "forbidden";
 
@@ -139,3 +140,20 @@ export const setWake = (enabled: boolean) =>
 
 export const rateTrace = (traceId: string, rating: "good" | "bad", note = "") =>
   api<{ ok: boolean }>(`/api/traces/${traceId}/rating`, { method: "POST", body: JSON.stringify({ rating, note }) });
+
+// The one app's Settings (src/kestrel/web/app.py, /api/settings). 404 from `kestrel web`: no panel there.
+export const getSettings = () => api<AppState>("/api/settings");
+
+/** Apply: {ok: true, ...state} or {ok: false, error} (409: refused, nothing changed). */
+export async function applySettings(
+  changes: Partial<AppSettings>,
+): Promise<({ ok: true } & AppState) | { ok: false; error: string }> {
+  const response = await fetch("/api/settings", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  if (response.status === 401) throw new AuthError("Open the link printed by `kestrel`.");
+  return response.json();
+}

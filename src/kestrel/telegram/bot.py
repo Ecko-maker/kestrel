@@ -154,6 +154,26 @@ class TelegramBot:
         self.reminders: Reminders | None = None  # KESTREL_NOTIFY=on: /remind, buttons, the ticker
         if notify is not None and notify.enabled:
             self.reminders = Reminders(notify, allowed_user_id, clock or SystemClock())
+        # The one app (kestrel.app): a reason to refuse a turn before it starts (Groq paused during a
+        # measurement), or None. `kestrel telegram` leaves it unset, so it behaves exactly as before.
+        self.turn_check: Callable[[], str | None] | None = None
+
+    @property
+    def busy(self) -> bool:
+        """A run in progress in any chat (a waiting card is part of its run)."""
+        return any(chat.running for chat in self.chats.values())
+
+    def reset(self, llm: ChatModel, tools: ToolRegistry) -> list[int]:
+        """The one app's Apply: the next message in every chat gets a new Agent on this model and these tools.
+        Refused while a run is in progress. Returns the chats that had a conversation."""
+        if self.busy:
+            raise RuntimeError("a Telegram run is in progress")
+        ended = list(self.chats)
+        for chat in self.chats.values():
+            chat.approver.close()
+        self.chats.clear()
+        self.llm, self.tools = llm, tools
+        return ended
 
     @property
     def outbox(self) -> Outbox:
@@ -225,6 +245,9 @@ class TelegramBot:
             return
         if chat.running:  # dropped, not queued: a queued message could run after you changed your mind
             await self.say(chat_id, WAITING if chat.approver.waiting else WORKING)
+            return
+        if self.turn_check is not None and (refusal := self.turn_check()) is not None:
+            await self.say(chat_id, refusal)
             return
         chat.task = asyncio.create_task(self._run(chat, chat_id, text))
         self._tasks.add(chat.task)
