@@ -125,3 +125,11 @@ Design `docs/notifications-design.md` (PR #100), decision 33; built on `feature/
 - **Built offline** (`9590655`): `src/kestrel/notify/` (clock, settings, parser, SQLite store with dedupe keys, ticker; no Telegram import) and `src/kestrel/telegram/reminders.py`; `/remind`, `/reminders`, `/cancel`, Done/Snooze; Late and missed catch-up after restarts and sleep; DST-safe IANA zones via `tzlocal` (owner-approved, `telegram` extra). Fake Telegram and fake clock, no network.
 - **Owner's corrections** (`4c80990`): only `/remind` creates reminders ("remind me ..." text goes to the Agent unchanged); reminder text defanged wherever shown (`notify/defang.py`, design 5.2) with a runtime entity check; known issue 92 (the agent may claim it will remind you).
 - **Phone test** 9/9 (demo provider), then numbered (`1f99f37`: decision 33, issues 89-92) and **merged** (PR #103, `b05d4ac`): CI subset 88% on the PR and on `main`, 0 errors, 63,624 billable together (approval in STATUS, PR #102). Fingerprint `8a8174d8f17d` unchanged.
+
+## One app (merged, PR #169, 2026-12-16)
+
+Design `docs/one-app-design.md` (PR #165), decision 37; built on `feature/one-app`, which never edited CLAUDE.md, so these steps come from its commits.
+
+- **Built offline** (12-14): a bare `kestrel` or `kestrel app` opens the console with a Settings panel; `kestrel chat` is the terminal chat. The Present page isn't built.
+- **Data tools removed** (`8038660`, 12-15) after data-rca's FAIL on R4: no switch, and a settings file or request that names `data` is refused.
+- **Merged** (PR #169, `333630d`): CI subset 93% on the PR (15 of 16 graded, 1 error on Groq's request limit), 94% on `main` (0 errors), 58,277 billable together (approval in STATUS, PR #168). Fingerprint `8a8174d8f17d` unchanged.
