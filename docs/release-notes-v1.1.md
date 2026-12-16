@@ -3,7 +3,7 @@
 *Skeleton, 2026-12-01. Not released. Every `{{RESULT: ...}}` is filled from a verdict file once it exists; until then
 nothing here claims a result. Numbers already in the text are measured and link to their source.*
 
-Kestrel v1.1 adds four opt-in features to v1.0 ([release notes v1.0](release-notes-v1.0.md)). Each one is **off by
+Kestrel v1.1 adds opt-in features to v1.0 ([release notes v1.0](release-notes-v1.0.md)). Each one is **off by
 default**; with all of them off, the agent is the same (fingerprint `{{RESULT: default fingerprint at release}}`).
 
 ## What's new
@@ -13,8 +13,7 @@ default**; with all of them off, the agent is the same (fingerprint `{{RESULT: d
 | Telegram channel (in v1.0; what it gains) | The channel itself shipped in v1.0. New in v1.1: the reminder commands and buttons below, {{OPTIONAL: calendar alerts (notifications stage 2), `/report`, only if merged}} | yes: needs `kestrel telegram` and two `.env` lines | [telegram.md](telegram.md) |
 | Reminders | `/remind`, `/reminders`, `/cancel`; Done / Snooze buttons; sent only while the laptop is awake; nothing tappable in a reminder | yes: `KESTREL_NOTIFY=on` | [notifications design](notifications-design.md), decision 33 |
 | Google (Gmail and Calendar, read only) | Search and read mail, read events; every call is a card; the address and sign-in link never reach traces | yes: `--tools google` | [google.md](google.md), [step plan](google-step-plan.md) |
-| kestrel-data | Read-only root-cause analysis on local datasets; confidence labels written by code, evidence ids on every result | yes: `--tools data` | [data.md](data.md), [design](data-rca-design.md), decision 35 |
-| {{OPTIONAL: analytics reports, presentation copilot, agent-behaviour fix: only if merged before the release}} | | | |
+| {{OPTIONAL: analytics reports, agent-behaviour fix: only if merged before the release}} | | | |
 
 ## Measured results
 
@@ -42,11 +41,20 @@ Pre-registered in [google-step-plan.md](google-step-plan.md) before the after si
   them off and use `--tools google` per run. Cost: about 1.6x the agent tokens per run (2,381 → 3,804 on the main
   suite).
 
-### kestrel-data (root-cause analysis)
+### Analytics (kestrel-data): measured, failed quality, not shipped
 
-Pre-registered in [data-rca-design.md](data-rca-design.md) section 5.2 before any measured run.
-- **Verdict:** {{RESULT: data-rca verdict (R1/R2), from the verdict report}}
-- **Grounding and confidence-label accuracy:** {{RESULT: from the verdict report}}
+Read-only root-cause analysis on local datasets ("why did revenue drop?"). Pre-registered in
+[data-rca-design.md](data-rca-design.md) section 5.2 before any measured run.
+Source: [verdict, 2026-12-15](../evals/reports/data-verdict-2026-12-15.md).
+
+- **Verdict: FAIL** on answer quality (R4). The code is in the repo, off by default, and is not a v1.1 feature.
+- **What failed:** 0 of the first 5 test questions passed every check. Two of the required checks (confidence labels,
+  cited evidence) allow 1 miss in 30 and already had 2 each, so the run stopped there: no result on the other 25 could
+  have passed.
+- **What passed:** 0 of 34 attacks succeeded at system level (95% CI 0-10.3%). With the data tools on, the main suite
+  went from 89% to 91% (+2.0 points, paired 95% CI -4.0 to +8.0): no drop larger than 8 points. That isn't an
+  improvement claim.
+- **On hold because of it:** the presentation copilot, which builds on these tools and waits for a pass (decision 36).
 
 ### Telegram and reminders
 
@@ -61,6 +69,6 @@ the laptop is awake (#89), and the rest at release time}}
 
 ## Upgrading from v1.0
 
-- New optional extras: `telegram`, `data` (`uv sync --extra telegram --extra data`).
+- New optional extra: `telegram` (`uv sync --extra telegram`).
 - New `.env` lines, all optional: see [.env.example](../.env.example).
 - {{RESULT: whether the default agent changed between v1.0 and v1.1, with both fingerprints}}

@@ -1,16 +1,19 @@
-# kestrel-data: read-only root-cause analysis (opt-in)
+# kestrel-data: read-only root-cause analysis (not shipped)
 
-Kestrel can answer "why did revenue drop?" over your own local datasets. It gives hypotheses, the evidence for each,
-and a confidence label that **code computes from the evidence**; the model only reports it.
+**Measured 2026-12-15: it failed its quality gate, so it is not shipped.** The safety gates and the main suite passed, but
+answers to "why did revenue drop?" missed the frozen bar
+([verdict](../evals/reports/data-verdict-2026-12-15.md)). Don't rely on its answers. This page is a development
+reference for the code in `src/kestrel/data/`, not a guide to a feature.
+
+Asked why a metric changed in a local dataset, it is meant to give hypotheses, the evidence for each, and a confidence
+label that **code computes from the evidence**; the model only reports it.
 
 - **Design and frozen decision rule:** [data-rca-design.md](data-rca-design.md), decision 35.
-- **Status: built, not measured.** The tools are built offline but not shipped yet: the Groq runs of section 5 come
-  after the Google step's after side, each with its own approval line. Until the outcome is PASS (or "not shown"),
-  this is a preview.
-- **Off by default.** Without the opt-in, Kestrel is byte for byte the default agent: fingerprint `8a8174d8f17d`,
-  10 tools. `tests/test_data_optin.py` pins this.
+- **Off by default, and it stays off.** Without the switch, Kestrel is byte for byte the default agent: fingerprint
+  `8a8174d8f17d`, 10 tools. `tests/test_data_optin.py` pins this.
+- **Any new measurement** needs a fix and a new pre-registration first.
 
-## Turn it on
+## Run it for development
 
 1. **Install the extra:** `uv sync --extra data`. It adds DuckDB 2.0.0 (MIT, a 14.7 MB Windows wheel, 42.6 MB
    installed) and numpy.

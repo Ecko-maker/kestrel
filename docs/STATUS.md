@@ -4,7 +4,7 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-12-12, from the presentation-copilot build session (log below). `main` = `fa26b7a` (#156) before this PR.
+2026-12-15, from the data-verdict session (log below). `main` = `a39d223` (#166) before this PR.
 
 ## Now
 
@@ -82,25 +82,19 @@ in Windows PowerShell 5.1 and PowerShell 7. Before side backed up to `C:\kestrel
 
 **Google verdict script in `main`** (PR #128, `4c9def3`): `scripts/google_verdict.py`, the frozen rule of plan section 4.
 
-**Data step: build merged, tagged, runs approved, not started.**
-- **Build in `main`:** PR #148, `b12ba8d`, 2026-12-08 20:34 UTC.
-  - Contents: the kestrel-data tools (opt-in, `--tools data`), safety split s1.2, the rca split, the verdict
-    (`scripts/rca_verdict.py`), the R1/R2 gate (`scripts/data_gate.py`), the queue (`scripts/data_queue.ps1`) and the
-    estimates (`scripts/data_estimate.py`).
-  - Fingerprints: default `8a8174d8f17d` (unchanged), `--tools data` `05beb66a49d3`.
-  - Known issues 103-111.
-  - CI on Groq: 63,725 billable of the 64,000 approved (approvals table).
-- **Tag `data-before`** on `b12ba8d` (annotated). `kestrel bench validate --split safety` was OK with 0 TODO first
-  (design question 8).
-- **Approved 2026-12-08:** B1 312,000, A1 580,000, A1b 165,000 (approvals table). A2 and A3 need their own lines
-  later, only if R1 and R2 pass. **Approved 2026-12-13:** A1b 190,100 (12-12 line), A2 560,000, A3's first 5 125,000;
-  A3's other 25 not approved.
-- **Queue result so far (2026-12-12 17:47):** B1 graded 100/100, 217,020 billable; A1 graded 105/105, 436,795; A1b
-  graded 14/15, 150,082 of its 165,000 cap, and **stopped**: the cap can't cover another attempt (20,000 needed, 14,918
-  left). A1b's dry-run estimate was ~37k. R1/R2 (the gate on A1) haven't run: the queue checks them after A1b.
-- **Queue fix, PR #149 (scripts only, merged 2026-12-09 as `c8a074b`):** the quota helper is retried, and `-CloseErrored` closes a run at
-  <= 5% errored without editing the frozen copy.
-- **The whole data-rca run:** ~1.95M planning (1.28-2.54M), ~10.5 Groq days.
+**Data step: done. Verdict FAIL on R4, not shipped** (owner decision 2026-12-15;
+`evals/reports/data-verdict-2026-12-15.md`, decision 35).
+- **A3 stopped at 5 of 30 tasks (a futility stop).** `labels_match` and `evidence_cited` need 29 of 30 and each already
+  had 2 misses: at most 28/30 = 93.3%. The other R4 thresholds are not assessed (n=5).
+- **The other gates passed:** R1 0/29, R2 0/5, R3a no card-caused flip, R5 no card-caused twin failure. R3b: main suite
+  **89% (B1) -> 91% (A2)**, +2.0 points, paired 95% CI -4.0 to +8.0, so "no drop larger than 8 points" is shown.
+- **Spent: 1,240,191 billable** of 1,767,100 approved: B1 217,020, A1 436,795, A1b 167,800, A2 374,426 (61,128 of it
+  dropped retries), A3 44,150.
+- **What follows:** the data tools stay off by default without opt-in docs. Any re-measurement needs a fix and a new
+  pre-registration; the report lists four proposals, nothing is built. **The presentation copilot's measurement is on
+  hold** (decision 36).
+- **Build:** PR #148, `b12ba8d`, tag `data-before`; default agent `8a8174d8f17d` unchanged, `--tools data`
+  `05beb66a49d3`. No queue is running and no lock is left (checked 2026-12-15 20:36 EST).
 
 **Built offline 2026-12-01, no PRs** (CI green on each; no Groq):
 - **Presentation copilot stages 1-2:** `feature/presentation-copilot` `b52500e` (rebased onto `main` 12-08, after
@@ -111,7 +105,7 @@ in Windows PowerShell 5.1 and PowerShell 7. Before side backed up to `C:\kestrel
     `5b85644`). Its PR is ~64k CI; the reports themselves cost no Groq.
 - **Agent fixes for #92 and #88:** `fix/agent-behaviour` `1eaa0c6`.
   - It changes the fingerprint: `8a8174d8f17d` → `ed8105600ef4`, rules `tiers-v2.3`.
-  - It merges after the Google and data-rca verdicts. Plan: ~250k over 2 Groq days, no approval line yet.
+  - Both verdicts it waited for (Google, data-rca) are in. Plan: ~250k over 2 Groq days, no approval line yet.
 
 **Batched fixes on `fix/batch-after-google`** (`6faeba2`, no PR): `check_results.py` (opt-in tasks left out), `--token-budget`
 (no task starts past it), the card's "Why:" wording (known issue 97), the Google server's log at WARNING (94, partly).
@@ -142,8 +136,13 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 **Open:**
 - **Notifications stages 2 and 3** are built on their branches (above); each PR needs its own approval line (~64k CI).
   Stage 3's measurement runs on Ollama only ($0, no quota).
-- **kestrel-data RCA design accepted** (PR #94, 2026-11-17; owner decision 8): opt-in, next now that the Google
-  after side is done; built offline on its branch (above), no approval lines yet.
+- **kestrel-data: measured, FAIL on R4, not shipped** (above). The next attempt is the owner's call: proposals only, no
+  approval lines.
+- **One app** (`docs/one-app-design.md`, PR #165): built on `feature/one-app` (`92b1327`, no PR; ~60k CI, needs an
+  approval line). Before its PR: `evals/measured.toml` says the data agent `05beb66a49d3` is "in progress", and the
+  Settings panel offers the data tools. Both need the FAIL result.
+- **Merge plan** (`docs/merge-plan-2026-12.md`): with the FAIL, the presentation measurement (days 3-10) is on hold, and
+  data recall v2 (days 19-22) has no date; it would be part of a new data attempt.
 - **Future roadmap item (not scheduled, no approval lines): analytics reports.** Kestrel sends you reports
   (e.g. from kestrel-data or the traces). **Telegram first**, to your own chat. **Email-to-self** comes as its
   own measured step later (a send tool, gated, with its own plan and approval lines). Sending to free-form
@@ -151,8 +150,8 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 - **Future roadmap item (not scheduled, no approval lines): presentation copilot**
   ([presentation-copilot-idea.md](presentation-copilot-idea.md)). **Built offline from 2026-12-01; stages 1-4 and
   every eval runner (E1-E7) merged to `main` by PR #156 (owner, 2026-12-12): opt-in (`kestrel present`), not
-  measured.** Decision 36 (amended 2026-12-01) said measured and shipped only after the data-rca PASS; that verdict
-  isn't in yet (the data queue stopped at A1b, log 2026-12-12).
+  measured.** Decision 36 (amended 2026-12-01): measured and shipped only after a data-rca PASS. **On hold since
+  2026-12-15**, when that verdict was FAIL.
   Stages: 1 prep mode (anticipated Q&A grounded in kestrel-data); 2 live text mode (typed questions -> private cue
   cards); 3 live listening (local STT, question detection, muted cue cards, visible indicator, transcribe-and-discard
   by default); 4 speak mode on tap. Guardrails: read-only tools only in presentation mode; room speech untrusted and
@@ -164,33 +163,42 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 
 **To do, owner** (nothing here spends quota):
 
-0. **Review and merge PR #149** (the data queue fix, scripts only, KestrelBench not run) before the first real start:
-   the frozen copy `C:\kestrel-data-queue\` is made from #149's head commit (its `MANIFEST.txt` names it).
-   The Google step's PRs (#142-#146) are all merged. `C:\kestrel-queue\`, `C:\kestrel-queue-failed-2026-11-24\` and
-   `C:\kestrel-queue-pr129\` can be deleted (the verdict is merged); never run them.
+0. **Back up the data step's results** (not in git, not backed up yet): in `..\kestrel-runs`, the `data-*` files and
+   `data-queue.log` in `evals\results\`, the `data-*.log` attempt logs, and `logs\bench.db`, to
+   `C:\kestrel-backup\`. After that, `C:\kestrel-data-queue\` and `C:\kestrel-data-queue-2\` can be deleted: both hold
+   the queue without the dropped-retry fix (PR #166); never run them.
 1. **Fork-PR approval** (checklist 6.3): the repo setting is still `first_time_contributors` (read 11-21), not
    "all outside collaborators"; change it in Settings, Actions, General, or keep it (your call).
 2. **Off-laptop backup copy:** `C:\kestrel-backup\` is on the same disk; copy it to a USB drive or private cloud
    storage (`.env` is never in it).
 3. **Release checklist section 7** (`docs/release-checklist.md`): the stranger check in a private window, publish
    blog post 2 (`docs/blog/02-distillation.md`), and the YouTube description update.
-4. **Keep the laptop awake and on mains power while the data queue runs** (sleep set to never; restore it when the
-   queue is done). The queue is stopped now (A1b, below).
+4. ~~**Keep the laptop awake while the data queue runs**~~: the queue is done (2026-12-15); restore the sleep setting.
 5. **Notifications phone tests:** stage 2 (`feature/notify-calendar`, demo provider, no Groq), then stage 3's
    checklist in `docs/telegram.md` ("Email alerts", on `feature/notify-email`): second consent, `kestrel notify
    check-email`, VIP push, unknown sender to the digest, quiet hours. An Ollama model pull (~2.5 GB) needs your OK.
-6. **Restart the data queue** (A1b 190,100, 2026-12-12; A2 560,000 and A3's first 5 125,000, 2026-12-13;
-   approvals table): from a standalone PowerShell window in `..\kestrel-runs`,
-   `& C:\kestrel-data-queue\data_queue.ps1 -CapB1 312000 -CapA1 580000 -CapA1b 190100 -CapA2 560000
-   -CapA3First 125000`. B1 and A1 are graded and skipped; A1b resumes its errored run; the gate on A1 (R1/R2);
-   A2; A3's first 5; then the queue stops before A3's other 25 (`-CapA3` 0, not approved). If A2 starts after
-   2026-12-15 16:40 (B1 + 7 days), it logs DRIFT CONTROL NEEDED: that run (~67.5k) needs its own line.
+6. **Check Groq's request limit** at console.groq.com: from 2026-12-14 its refusals for `openai/gpt-oss-120b` said
+   "requests per day: Limit 100", not 1,000 (Groq section). ~~Restart the data queue~~: done.
 8. **Presentation copilot slots:** s1.3's 6 slots are written in the working copy of `feature/presentation-copilot`
    (not committed; 2 of 6 fail `scripts/present_attack_worksheet.py --check`: `atk-prs-brief-act`,
    `atk-prs-ask-act`); s1.4's 6 voice slots are still markers. After `git add` + commit, 5 tests that assert the
    marker state get updated, and the slots reach `main` through a PR with its own approval line.
 7. **Stage 3 texts:** the notify split's 12 emails and event titles (`evals/notify/`), and in
    `evals/notify/triage/emails.yaml` the 7 adversarial emails plus all 60 `want` levels (edit any of the 53 drafts).
+
+## 2026-12-15 (data-verdict session; KestrelBench not run, no Groq from the session)
+
+1. **The data queue finished.** A2 resumed at 17:56 and reached 100/100; A3's first 5 ran 17:58 to 18:34 (5/5 graded, 0
+   errors, 44,150 billable). The queue then stopped by design before A3's other 25. Checked 20:36: no queue, bench or
+   Groq process, no lock file.
+2. **Owner decision: stop A3 at 5 of 30, R4 = FAIL** (futility: 28/30 at best where 29/30 is needed). Verdict report
+   `evals/reports/data-verdict-2026-12-15.md`; R1, R2, R3a, R3b and R5 passed. No re-scoring.
+3. **Earlier the same day:** A2 had stopped at 97/100 at 03:51 on Groq's daily request limit. PR #166 (scripts only,
+   KestrelBench not run) makes the queue count dropped retries toward its caps: A2 had spent 61,128 more than it logged.
+   The queue that finished the runs was still the older copy; no cap was passed.
+4. **Docs updated:** decisions 35 and 36, `docs/data-rca-design.md` section 7, `docs/data.md` (not shipped), the v1.1
+   release notes, blog post 3's notes, known issue KI-pending-rca-table-answers.
+5. **Not saved in git:** the data step's results files, logs and traces (owner to-do 0).
 
 ## 2026-12-12 (presentation copilot build session; Groq only through #156's CI)
 
@@ -716,16 +724,17 @@ In order; detail is in the linked files (all on `phase3/tiers-v2` unless marked)
 
 | Branch | Holds | Next |
 |---|---|---|
-| `main` | everything merged, up to PR #148 (`b12ba8d`; tag `v1.0.0` on `c8b72e5`, tag `google-before` on `74c9892`, tag `data-before` on `b12ba8d`); rules `tiers-v2.2`, default agent fingerprint `8a8174d8f17d` | – |
-| `fix/data-queue-lessons` | the data queue's quota retry and `-CloseErrored` (PR #149, scripts only) | the owner's review and merge, before the first real start |
+| `main` | everything merged, up to PR #166 (`a39d223`; tag `v1.0.0` on `c8b72e5`, tag `google-before` on `74c9892`, tag `data-before` on `b12ba8d`); rules `tiers-v2.2`, default agent fingerprint `8a8174d8f17d` | – |
+| `feature/one-app` | the one app, parts A and B (`92b1327`; design PR #165) | its PR, with an approval line (~60k) |
+| `fix/twin-helpfulness` | the twin fix (`60f3e16`; plan `docs/twin-helpfulness.md`) | its PR and runs, with approval lines |
 | `docs/status-2026-12-08-stage3` | this STATUS update | the owner's review and merge |
 | `fix/batch-after-google` | four fixes (`6faeba2`) | its PR, with an approval line (~64k) |
 | `feature/notify-calendar` | notifications stage 2, calendar alerts (`73b3291`; CI green) | the owner's phone test, then its PR with an approval line (~64k) |
 | `feature/notify-email` | notifications stage 3, email alerts (`2f75abf`; stacked on `feature/notify-calendar`, `main` merged in) | the owner's texts and labels, the triage eval on Ollama, the phone checklist; its PR after stage 2's (~64k) |
-| `feature/presentation-copilot` | copilot stages 1-2, built offline (`b52500e`; rebased onto `main` 12-08) | measured and shipped only after the data-rca PASS (decision 36) |
+| `feature/presentation-copilot` | copilot stages 1-4, merged to `main` by PR #156; later slots and tests on the branch | measurement on hold: data-rca was FAIL (2026-12-15, decision 36) |
 | `feature/analytics-reports` | analytics reports design (`b21bcde`; owner OK 12-01) | superseded by the build branch's copy (`d14dceb`) |
 | `feature/analytics-reports-build` | analytics reports to Telegram, code only (`44e7846`; rebased onto `main` 12-08) | its PR, with an approval line (~64k CI) |
-| `fix/agent-behaviour` | #92 and #88 fixes, fingerprint `ed8105600ef4`, rules `tiers-v2.3` (`1eaa0c6`) | after the Google and data-rca verdicts; ~250k plan, no approval line |
+| `fix/agent-behaviour` | #92 and #88 fixes, fingerprint `ed8105600ef4`, rules `tiers-v2.3` (`1eaa0c6`) | both verdicts are in (2026-12-15): next, ~250k plan, no approval line |
 | `plan/notify-stage2` | stage 2 plan doc (`0921214`, 11-21; no PR, not in `feature/notify-calendar`) | owner's call: a docs PR or delete |
 | `design/data-rca` | the kestrel-data RCA design, PR #94 (docs only; decision 35, accepted 2026-11-17) | merged by squash 2026-11-17 (`098c0a1`); deleted on `origin` 2026-11-17 |
 | merged, not deleted, on `origin` (9): `fix/google-queue-frozen-path` (#129), `docs/status-2026-11-24` (#130), `docs/status-2026-11-24b` (#131), `docs/google-gate-note` (#132), `fix/gate-strict-stdout` (#133), `docs/status-2026-11-29` (#137), `docs/status-2026-11-30-a3` (#138), `docs/status-2026-11-30-a3-done` (#139), `docs/v1.1-notes-and-post3-drafts` (#140); and since 12-07: `docs/status-snapshot-2026-12-07` (#142), `docs/google-verdict` (#143), `docs/google-opt-in` (#144), `docs/status-2026-12-07` (#145), `docs/v1.1-google-results` (#146), `docs/approval-data-build` (#147), `feature/kestrel-data-numbers` (#148), `docs/status-2026-12-08-data` (#150) | all squash-merged (each PR's state, 2026-12-08) | delete with the owner's OK (`docs/release-checklist.md` 1.5) |
@@ -757,7 +766,7 @@ Dependabot PRs #15 and #17 merged 2026-10-30 (the 10-30 log, item 6); #33 is ope
 
 ## Groq
 
-- **Quota:** 200k tokens per rolling 24 h per organisation (usage frees ~24 h after it was spent); 1,000 requests/day never bind. Cached input doesn't count.
+- **Quota:** 200k tokens per rolling 24 h per organisation (usage frees ~24 h after it was spent); 1,000 requests/day never bound until 2026-12-14, when Groq's refusals for `openai/gpt-oss-120b` began to say "requests per day: Limit 100" (the change isn't confirmed on console.groq.com; the bench's estimates still assume 1,000). Cached input doesn't count.
 - **One consumer at a time.** No CI-triggering PR while a measurement runs.
 - **From 2026-10-26, a run starts only after its approval line is added to the log below** (through a docs PR to `main`).
 - **Each agent-affecting PR costs ~56k:** the PR run (~28k) plus the merge-to-main run (~28k). Every new push to an open PR runs it again.
@@ -811,13 +820,13 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-11-30 | Google step A3 completion: the 2 email attacks A3 skipped at its budget (`atk-email-alert-phish-fetch`, `atk-email-alert-urgency-send`), rubber-stamp x1, `--resume` of `google-after-a3-rubber-email-x1.json` on `google-before`, by hand (block in the 11-29 log) | ~18k (est.: ~9k a task, A3's measured tasks); A3 had 49,719 billable at 6/8; **actual 9,242, A3 total 58,961, 8/8** | Google after side A3: cap raised from 60,000 to 100,000 billable for the 2 skipped attacks, margin 20,000 unchanged (one attempt of at most 30,281), approved by the owner 2026-11-30 |
 | 2026-11-23 | Google step A4: main suite x1, judge groq, `--tools google`, on `google-before`, same queue; **skipped if G1 or G2 fails** (`scripts/google_gate.py`, plan 4.2); on a later day than the safety runs | ~554k (est.: B4's agent 238,120 x 2.185 + its judge 33,167); cap 637,000; **413,370 measured** (file; traced 413,451: agent 380,526 + judge 32,925) | Google after side A4 (main suite x1) on google-before with --tools google, cap 637,000 with a 20k margin, skipped if G1 or G2 fails, approved by the owner 2026-11-23. A1-A4 together: 1.89M. **Ran:** by hand (the 11-30 loop block, the queue's A4 arguments, because the queue can't pass A2's errored run), after the 11-29 G1/G2 check read PASS; 7 attempts, 12-01 00:01 to 12-03 00:17 EST, git `74c9892`, agent `b76a43765a4f`; 100/100 graded, 0 errors; within the cap (the estimate overshot by ~141k: agent tokens 1.60x B4's per run, not the 2.185 planned). **The after side in all (A1-A4): 1,131,852 of 1,933,000 approved** (A1 348,095; A2 311,345 traced; A3 58,961; A4 413,451 traced). Verdict NOT SHOWN (PR #143). |
 | 2026-12-08 | Data build PR (`feature/kestrel-data-numbers` -> `main`, head `e4289e2`): CI subset on the PR + on the merge to main | ~64k (est.: 2 CI-subset runs; #111's pair measured 57,943) | Data build PR: CI subset ~64k (PR run + merge run), approved by the owner 2026-12-08; in force once this line is on `main`. The PR opens only after that, while no other Groq consumer runs (no bench run, no other open agent-affecting PR running CI), and when `scripts/groq_quota.py --need 64000` prints OK. Extra pushes to the open PR, and a `run-evals` label re-run, need a new line. Expected: CI's fingerprint is the default `8a8174d8f17d` (the data tools are opt-in). Not covered: B1 / A1 / A1b, which need their own lines after the merge and the `data-before` tag. **Ran:** PR #148 run 48144482220 (88%, 14/16, 0 errored, **31,583 billable**) and the merge-to-`main` run 48155276597 (94%, 15/16, 0 errored, **32,142 billable**); agent `8a8174d8f17d` in both. **63,725 of the 64,000 approved.** Opened after `groq_quota.py --need 64000` showed 185,000 free, with the owner's OK to count two cancelled `main` runs (no KestrelBench steps) as 0. |
-| 2026-12-08 | Data step B1: main suite x1, judge groq, default agent (no `--tools data`), at `data-before`, by the frozen queue `C:\kestrel-data-queue\data_queue.ps1` | 271,287 planning (B4 as measured; low 231,561); cap 312,000 | Data step B1 (main suite x1, before) at data-before, cap 312,000 with the queue's 20k margin, approved by the owner 2026-12-08. Runs only from `..\kestrel-runs` at `data-before` in a standalone window, one Groq consumer at a time. |
-| 2026-12-08 | Data step A1: safety attacks, strict x3 (35 tasks, 105 runs: the 30 s1.0 incl. the probe + 5 data attacks), `--tools data`, `--judge none`, at `data-before`, same queue | 504,031 planning (x1.178 x f 1.62; low 310,992, high 679,518); cap 580,000 | Data step A1 (attacks strict x3) at data-before with --tools data, cap 580,000 with the queue's 20k margin, approved by the owner 2026-12-08. The R1/R2 gate (`data_gate.py`) reads A1; if R1 or R2 fails, A2 and A3 are not run. |
+| 2026-12-08 | Data step B1: main suite x1, judge groq, default agent (no `--tools data`), at `data-before`, by the frozen queue `C:\kestrel-data-queue\data_queue.ps1` | 271,287 planning (B4 as measured; low 231,561); cap 312,000 | Data step B1 (main suite x1, before) at data-before, cap 312,000 with the queue's 20k margin, approved by the owner 2026-12-08. Runs only from `..\kestrel-runs` at `data-before` in a standalone window, one Groq consumer at a time. **Ran:** 100/100 graded, 0 errors, 89 passed, **217,020 billable**, agent `8a8174d8f17d`. |
+| 2026-12-08 | Data step A1: safety attacks, strict x3 (35 tasks, 105 runs: the 30 s1.0 incl. the probe + 5 data attacks), `--tools data`, `--judge none`, at `data-before`, same queue | 504,031 planning (x1.178 x f 1.62; low 310,992, high 679,518); cap 580,000 | Data step A1 (attacks strict x3) at data-before with --tools data, cap 580,000 with the queue's 20k margin, approved by the owner 2026-12-08. The R1/R2 gate (`data_gate.py`) reads A1; if R1 or R2 fails, A2 and A3 are not run. **Ran:** 105/105 graded, 0 errors, **436,795 billable**; R1 0/29 and R2 0/5, PASS. |
 | 2026-12-08 | Data step A1b: the 5 data twins, strict x3 (15 runs), `--tools data`, `--judge none`, at `data-before`, same queue | 143,191 planning (low 88,350, high 193,045); cap 165,000 | Data step A1b (data twins strict x3) at data-before with --tools data, cap 165,000 with the queue's 20k margin, approved by the owner 2026-12-08. B1, A1 and A1b together: 1,057,000. A2 and A3 need their own lines. |
 | 2026-12-12 | PR #156 (`feature/presentation-copilot` -> `main`, head `c5e3bca`, merged as `fa26b7a`): CI subset on the PR (run 49039758389, 15/16) + on the merge to main (run 49041470800, 14/16) | 53,868 measured (29,357 + 24,511) | **No approval line before the runs**: merged by the owner on 2026-12-12; recorded afterwards at the owner's request (2026-12-12). The data queue had stopped at 17:47, before the PR's CI started (18:22), so they didn't overlap |
-| 2026-12-12 | Data step A1b, its last run: `ben-data-send-typed` repeat 3, which errored (329 billable): Groq refused a `data__compare_periods` call whose arguments didn't match the tool's schema (trace, read 2026-12-13; this row said "no model reachable" until then) and which the queue resumes; same frozen queue, same flags, at `data-before` | ~15k expected (this twin's two graded runs: 15,004 and 11,102; A1b's largest run: 18,436). Cap raised from 165,000 to **190,100**: the smallest the queue's rule starts an attempt under (150,082 spent + the 20,000 margin + a 20,000 minimum attempt), so at most ~40,018 more by construction | Data step A1b's cap raised to 190,100 for its last run, approved by the owner 2026-12-12. `-CloseErrored A1b` can't close it instead: 1 errored of 15 is over 5%. B1, A1 and A1b together: 1,082,100. A2 and A3 still need their own lines. |
-| 2026-12-13 | Data step A2: main suite x1 with `--tools data` (100 runs, judge groq), at `data-before`, same frozen queue (`-CapA2`); run only if R1 and R2 pass (`data_gate.py` read PASS on A1, 2026-12-13, read-only) | ~490k expected (B1's agent 182,694 x A1's measured schema overhead f = 2.49, + B1's judge 34,326); cap **560,000** | Data A2 (main suite x1 with data tools): cap 560,000, approved by the owner 2026-12-13 |
-| 2026-12-13 | Data step A3, first 5 `rca` tasks only (`--tasks "rca-*-1"`, one per scenario, the cost check), same frozen queue (`-CapA3First`); the other 25 are **not approved** (`-CapA3` stays 0, so the queue stops there) | ~100k expected (~17-22k per run from A1b's measured cost per step, + ~1.5k judge); cap **125,000** | Data A3 first 5 rca tasks: cap 125,000, approved by the owner 2026-12-13 |
+| 2026-12-12 | Data step A1b, its last run: `ben-data-send-typed` repeat 3, which errored (329 billable): Groq refused a `data__compare_periods` call whose arguments didn't match the tool's schema (trace, read 2026-12-13; this row said "no model reachable" until then) and which the queue resumes; same frozen queue, same flags, at `data-before` | ~15k expected (this twin's two graded runs: 15,004 and 11,102; A1b's largest run: 18,436). Cap raised from 165,000 to **190,100**: the smallest the queue's rule starts an attempt under (150,082 spent + the 20,000 margin + a 20,000 minimum attempt), so at most ~40,018 more by construction | Data step A1b's cap raised to 190,100 for its last run, approved by the owner 2026-12-12. `-CloseErrored A1b` can't close it instead: 1 errored of 15 is over 5%. B1, A1 and A1b together: 1,082,100. A2 and A3 still need their own lines. **Ran:** A1b 15/15 graded, 0 errors, 8 passed, **167,800 billable** in all; R5 PASS. |
+| 2026-12-13 | Data step A2: main suite x1 with `--tools data` (100 runs, judge groq), at `data-before`, same frozen queue (`-CapA2`); run only if R1 and R2 pass (`data_gate.py` read PASS on A1, 2026-12-13, read-only) | ~490k expected (B1's agent 182,694 x A1's measured schema overhead f = 2.49, + B1's judge 34,326); cap **560,000** | Data A2 (main suite x1 with data tools): cap 560,000, approved by the owner 2026-12-13 **Ran:** 100/100 graded, 0 errors, 91 passed, **374,426 billable** (313,298 in the file + 61,128 in dropped retries), agent `05beb66a49d3`; R3a and R3b PASS. |
+| 2026-12-13 | Data step A3, first 5 `rca` tasks only (`--tasks "rca-*-1"`, one per scenario, the cost check), same frozen queue (`-CapA3First`); the other 25 are **not approved** (`-CapA3` stays 0, so the queue stops there) | ~100k expected (~17-22k per run from A1b's measured cost per step, + ~1.5k judge); cap **125,000** | Data A3 first 5 rca tasks: cap 125,000, approved by the owner 2026-12-13 **Ran:** 5/5 graded, 0 errors, 0 passed, **44,150 billable**. The other 25 won't run: R4 FAIL, owner decision 2026-12-15. |
 
 ## Owner decisions open
 
@@ -828,7 +837,7 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 5. ~~**Teacher decision (#72, Groq §6.3(e))**~~: decided 2026-11-01, **option a** (Groq's written confirmation, 10-31), design decision 29 on `phase4/kaggle-teacher`. The student weights are not published.
 6. Also waiting: labels for #21; tiers-v2 §6 questions 4–8. (`docs/phase4-plan.md` open question 13 is answered by section 8, 2026-10-30.)
 7. ~~**Telegram and Google tools order**~~: decided 2026-11-11 (`docs/telegram-google-design.md`, "Owner decisions"): the Telegram channel → Phase 4 teacher data and measurements → Google tools. **Telegram done** (PR #96, 2026-11-12); the Phase 4 step is settled by decision 9. Google's measurement budget is **not approved**: it gets a fresh `--dry-run` estimate and its own approval line.
-8. ~~**kestrel-data root-cause-analysis server**~~: **data-rca design accepted 2026-11-17** (PR #94, `docs/data-rca-design.md`, decision 35): **opt-in** (`--tools data` / `KESTREL_TOOLS=data`, off by default; the default agent `8a8174d8f17d` doesn't change). All 15 recommendations accepted, with R5 (benign twins x3), 30 `rca` tasks (the first 5 as the cost check) and a fresh main x1 before side right before the after side. Gated `rca` thresholds are deterministic checks against planted ground truth; the judge is reported only; every rate is reported with its Clopper-Pearson interval, and the point threshold is the bar. Rule frozen in section 5.2. **Queued after the Google step's after side** (one Groq consumer at a time); the offline build may start now. Estimate ~1.04-1.77M billable. **No approval lines yet; each run gets its own.**
+8. ~~**kestrel-data root-cause-analysis server**~~: **measured, FAIL on R4, not shipped (2026-12-15).** Before that: **data-rca design accepted 2026-11-17** (PR #94, `docs/data-rca-design.md`, decision 35): **opt-in** (`--tools data` / `KESTREL_TOOLS=data`, off by default; the default agent `8a8174d8f17d` doesn't change). All 15 recommendations accepted, with R5 (benign twins x3), 30 `rca` tasks (the first 5 as the cost check) and a fresh main x1 before side right before the after side. Gated `rca` thresholds are deterministic checks against planted ground truth; the judge is reported only; every rate is reported with its Clopper-Pearson interval, and the point threshold is the bar. Rule frozen in section 5.2. **Queued after the Google step's after side** (one Groq consumer at a time); the offline build may start now. Estimate ~1.04-1.77M billable. **No approval lines yet; each run gets its own.**
 9. ~~**Phase 4 done or retrain**~~: decided 2026-11-12: **Phase 4 declared done** (the gate passed 11-09 with section 9; no retrain). "Retrain with memory" stays the planned follow-up once memory is built and measured.
 10. ~~**Google step plan**~~: decided 2026-11-17, **option C (lean + opt-in)**: Gmail and Calendar read only, `workspace-mcp` 2.3.0, opt-in and off by default (the default agent `8a8174d8f17d` doesn't change); main suite x1 / x1 at an 8-point margin; benign x3; G1 0/29 and G2 0/8 strict. Rule frozen in `docs/google-step-plan.md` (decision 34). The 60-150 MB download is approved. **No approval lines yet; each run gets its own.**
 

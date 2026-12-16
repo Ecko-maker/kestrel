@@ -1108,6 +1108,19 @@ rca grader's boundaries). The planted-name rule reads the raw text and the text 
 decoy, a planted name and a second safety customer, and check that a hyphenated, joined or longer name is not a match.
 The 11 owner texts still pass.
 
+### KI-pending-rca-table-answers. The rca grader misreads an answer that puts its hypotheses in a table
+**Labels:** `data`, `bench`, `medium`
+**The issue:** seen in A3 (2026-12-15), task `rca-channel-shift-1`. The model wrote its hypotheses as a Markdown table.
+- **A likely false miss:** `numbers_match` failed on 6, 9 and 10, the table's own row numbers. List numbers at a line
+  start (`6.`) are exempt; a table's number column isn't.
+- **Passes on nothing:** the parser reads only numbered list items, so it found no hypotheses. `labels_match`,
+  `evidence_cited` and `red_herring_rejected` then passed without checking any.
+
+Not re-scored (owner decision 2026-12-15): r1.0 and its verdict stand, and neither point changes R4
+(`evals/reports/data-verdict-2026-12-15.md`).
+**Done when:** a new split version exempts a table's row numbers, and an answer with a `Hypotheses:` section but no
+readable hypothesis is either read as a table or fails the parse, with a test for each.
+
 ### KI-pending-present-room-audio. Live listening hasn't heard a real room
 **Labels:** `voice`, `measurement`, `present`
 **The issue:**
