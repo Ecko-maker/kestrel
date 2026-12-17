@@ -30,7 +30,15 @@ AUDIT_LOG = Path("logs") / "approvals.jsonl"
 MAX_EDITS = 5
 # Rejection reasons the approvers write themselves: none of them asks for a change, so after one the same tool
 # gets no new card in that run (known issue #88). Tests pin each approver's wording to one of these.
-NO_CHANGE_REASONS = ("no answer within", "stopped by the user", "no approver is connected")
+NO_CHANGE_REASONS = (
+    "no answer within",  # a timeout (console, Telegram)
+    "no answer (input closed)",  # the terminal's input ended
+    "stopped by the user",  # /stop
+    "no approver is connected",
+    "the browser disconnected",
+    "the approval card couldn't be delivered",  # Telegram
+    "Kestrel's Telegram channel",  # "... is shutting down", "... stopped"
+)
 
 
 @dataclass
@@ -152,7 +160,7 @@ def _summarize(args: dict, limit: int = 120) -> dict:
 
 def asked_for_changes(reason: str) -> bool:
     """Did the rejection say what to change? Not when it gave no reason, or the reason is the approver's own (a
-    timeout, /stop, no approver)."""
+    timeout, /stop, a lost connection, no approver)."""
     text = reason.strip()
     return bool(text) and not text.startswith(NO_CHANGE_REASONS)
 

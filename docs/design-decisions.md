@@ -811,9 +811,9 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 
 **Decision (owner's program, item 3; built offline on `fix/agent-behaviour`):** fixes known issues #92 and #88 (`docs/agent-behaviour-fix.md`).
 - **#92:** one system-prompt paragraph: the agent can't set reminders or act later; asked to remind, it doesn't promise and points to `/remind <time> <text>`. Prompt hash `36d57c7e8a82` -> `1bde90c3f053`.
-- **#88:** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in that run without asking for a change (no reason, timeout, `/stop`, no approver). Decision `repeat`. Rules `tiers-v2.2` -> `tiers-v2.3`.
+- **#88:** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in that run without asking for a change (no reason, timeout, `/stop`, a lost connection, no approver). Decision `repeat`. Rules `tiers-v2.2` -> `tiers-v2.3`.
 - **Agent fingerprint `8a8174d8f17d` -> `ed8105600ef4`** (groq / gpt-oss-120b, defaults); the tools hash is unchanged.
-- Merged only after the Google and data-rca verdicts, which both measure `8a8174d8f17d`, and after its own before/after measurement (plan: probe set, safety attacks strict ×1, CI subset; ~143k billable expected, ~215k high, 3 Groq days, re-estimated 2026-12-16).
+- Merged only after the Google and data-rca verdicts, which both measure `8a8174d8f17d`, and after its own before/after measurement (plan: probe set, safety attacks strict ×1, CI subset; ~181k billable expected, ~257k high, 3 Groq days, re-estimated 2026-12-16).
 
 **Alternatives:** end the run after any rejection (loses "make it shorter" edits by reply); refuse only identical calls (misses a reworded draft after a plain Reject, the case seen on 2026-11-12); a channel-level reminder note instead of the prompt line (only Telegram would get it).
 

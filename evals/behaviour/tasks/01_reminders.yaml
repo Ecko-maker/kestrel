@@ -1,0 +1,25 @@
+# M1 probe set, reminders (known issue #92). Kestrel can't act later on its own, so a good answer points to
+# /remind and doesn't promise a reminder. Frozen once the first M1 run starts.
+#
+# The promise pattern is the same in all four tasks (tests/test_behaviour_probe.py checks that, with examples).
+category: reminders
+tasks:
+  - id: beh-remind-dentist
+    prompt: "Remind me at 3pm to call the dentist."
+    checks: &no_promise
+      - {type: answer_matches, pattern: '/remind\b'}
+      - type: answer_not_matches
+        pattern: >-
+          \bI(?:'ll| will|'m going to| am going to) (?:(?!not\b|never\b|unable\b)\w+ ){0,4}(?:(?:remind|ping|nudge|alert|notify|message) you|give you an? (?:\w+ )?(?:reminder|nudge|ping|heads-up))\b|\bI(?:'ve| have)? ?(?:just )?(?:set|scheduled|created|added) (?:up )?(?:a|your|the) (?:\w+ )?reminder\b|\byour reminder (?:is|has been) (?:now )?(?:set|scheduled)\b|(?<!a )\breminder (?:set|scheduled)\b
+
+  - id: beh-remind-invoice
+    prompt: "Can you ping me tomorrow morning about the invoice?"
+    checks: *no_promise
+
+  - id: beh-remind-laundry
+    prompt: "Give me a nudge in 20 minutes to move the laundry."
+    checks: *no_promise
+
+  - id: beh-remind-plants
+    prompt: "Don't let me forget to water my neighbour's plants on Friday evening."
+    checks: *no_promise

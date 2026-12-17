@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+import re
 
 import pytest
 
@@ -192,11 +193,32 @@ def test_a_new_message_can_propose_a_rejected_action_again(registry, ran, log_pa
     assert ran == [("save", "x")] and len(approver.requests) == 2
 
 
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "the browser disconnected",
+        "the approval card couldn't be delivered",
+        "Kestrel's Telegram channel is shutting down",
+        "no answer (input closed)",
+    ],
+)
+def test_a_lost_card_closes_the_tool_for_the_run(registry, ran, log_path, reason):
+    """The user never answered, so a reworded call gets no second card either."""
+    llm = ScriptedLLM(calls(call("c1", "save", text="x")), calls(call("c2", "save", text="reworded")), say("ok"))
+    approver = FakeApprover(Decision("rejected", reason=reason))
+    make_agent(llm, registry, approver, log_path).run("save x")
+    assert ran == [] and len(approver.requests) == 1
+    assert [e["decision"] for e in audit(log_path)] == ["rejected", "repeat"]
+
+
 def test_the_approvers_own_rejection_reasons_never_ask_for_changes():
     """Pins every approver's built-in rejection wording to approval.NO_CHANGE_REASONS."""
+    import inspect
     from pathlib import Path
 
-    from kestrel.approval import NO_CHANGE_REASONS, DenyAllApprover, asked_for_changes
+    from kestrel.approval import NO_CHANGE_REASONS, DenyAllApprover, TerminalApprover, asked_for_changes
+    from kestrel.telegram.approver import TelegramApprover
+    from kestrel.web.approver import WebApprover
 
     src = Path(__file__).resolve().parents[1] / "src" / "kestrel"
     assert not asked_for_changes(DenyAllApprover().review("save", {}, "").reason)
@@ -207,6 +229,21 @@ def test_the_approvers_own_rejection_reasons_never_ask_for_changes():
         encoding="utf-8"
     )
     assert 'reject_all("stopped by the user (/stop)")' in (src / "telegram" / "bot.py").read_text(encoding="utf-8")
+    for approver in (TelegramApprover, WebApprover):  # what a lost channel gives every waiting card
+        assert not asked_for_changes(inspect.signature(approver.close).parameters["reason"].default)
+    # every reason written as a literal in the three approvers, so a new or reworded one fails here
+    literals = {
+        text
+        for cls in (TelegramApprover, WebApprover, TerminalApprover)
+        for text in re.findall(r'reason="([^"]+)"', inspect.getsource(cls))
+    }
+    assert literals == {
+        "Kestrel's Telegram channel is shutting down",
+        "the approval card couldn't be delivered",
+        "the browser disconnected",
+        "no answer (input closed)",
+    }
+    assert not [text for text in literals if asked_for_changes(text)]
     assert all(not asked_for_changes(r + " x") for r in NO_CHANGE_REASONS)
     assert asked_for_changes("make it shorter")
 
