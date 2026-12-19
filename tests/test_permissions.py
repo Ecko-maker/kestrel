@@ -198,10 +198,10 @@ def test_the_tiers_v2_agent_fingerprint_is_pinned(monkeypatch):
     is hashed too (tiers-v2.1: taint only from reads that returned local data, known issue #57), then to
     8a8174d8f17d (2026-11-08) only because the rules' version is now tiers-v2.2: the private-address block
     for fetch__fetch (netguard.py, D-pending-fetch-private-addresses). 35fac5ba6277 stays the agent measured in
-    Phase 4 sections 8 and 9; the released agent is it plus the block. Then to ed8105600ef4 (fix/agent-behaviour): the
+    Phase 4 sections 8 and 9; the released agent is it plus the block. Then to ab34b0fba3c0 (fix/agent-behaviour): the
     rules' version tiers-v2.3 (no second card for a rejected action, known issue #88) and one system-prompt paragraph
     (no reminder promises, point to /remind, #92), so the prompt hash moved for the first time since cc5c16377662
-    (36d57c7e8a82 -> 1bde90c3f053). The same tools hashed without capabilities still give the before run's tools hash,
+    (36d57c7e8a82 -> ff8a38710412). The same tools hashed without capabilities still give the before run's tools hash,
     so the model sees byte-identical tools. If they move, update CLAUDE.md and decision 16."""
     from kestrel.bench.runner import agent_fingerprint
     from kestrel.permissions import RULES_VERSION
@@ -210,11 +210,25 @@ def test_the_tiers_v2_agent_fingerprint_is_pinned(monkeypatch):
     after = agent_fingerprint("groq", "openai/gpt-oss-120b")
     assert RULES_VERSION == "tiers-v2.3"
     assert after["approval_rules"] == "tiers-v2.3"
-    assert after["sha"] == "ed8105600ef4"
+    assert after["sha"] == "ab34b0fba3c0"
     assert after["tools"] == "ede3efa38c54"  # the same as 35fac5ba6277
-    assert after["system_prompt"] == "1bde90c3f053"  # 36d57c7e8a82 until the /remind line (#92)
+    assert after["system_prompt"] == "ff8a38710412"  # 36d57c7e8a82 until the /remind line (#92)
     model_facing = sorted(
         ({"schema": t.schema, "risk": t.risk} for t in tools.registry.tools.values()),
         key=lambda t: json.dumps(t, sort_keys=True),
     )
     assert hashlib.sha256(json.dumps(model_facing, sort_keys=True).encode("utf-8")).hexdigest()[:12] == "22ab98e45865"
+
+
+def test_the_reminder_guidance_names_telegram_as_the_only_place_for_remind() -> None:
+    """#92 (owner, 2026-12-19): /remind exists only in Kestrel's Telegram chat, so the prompt says where to send it and
+    that the terminal and the web console have no such command."""
+    from kestrel.agent import SYSTEM_PROMPT
+
+    paragraph = SYSTEM_PROMPT.split("\n\n")[-1]
+    assert paragraph.startswith("You only act while answering a message:")
+    assert "don't say you will" in paragraph
+    assert "Reminders exist only in Kestrel's Telegram chat: tell them to send /remind <time> <text> there." in (
+        paragraph
+    )
+    assert "/remind doesn't work in the terminal or the web console." in paragraph

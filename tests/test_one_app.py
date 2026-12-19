@@ -1,6 +1,6 @@
 """The one app (docs/one-app-design.md): `kestrel` alone opens the console with a Settings panel.
 
-The two the owner asked for first: the default app is exactly the bench's default agent ed8105600ef4, and the
+The two the owner asked for first: the default app is exactly the bench's default agent ab34b0fba3c0, and the
 Web fetch / time switch is off by default. Then: opt-in fingerprints, the global registry untouched, the Groq
 pause, Apply (new conversations, refused mid-turn), settings never holding or showing secrets, Telegram in the same
 process, and the command line. No network, no model, no MCP server: models and servers are fakes or the bench's
@@ -36,8 +36,8 @@ from kestrel.tracing import Tracer
 from kestrel.web.app import WebConfig, create_app
 
 # 8a8174d8f17d and b76a43765a4f until rules tiers-v2.3 and the /remind line (D-pending-agent-behaviour)
-DEFAULT = {"sha": "ed8105600ef4", "tools": "ede3efa38c54", "system_prompt": "1bde90c3f053", "tool_count": 10}
-GOOGLE = "2a41fc35f4f7"  # the data agent's fingerprints are pinned in test_data_optin.py: the app has no data switch
+DEFAULT = {"sha": "ab34b0fba3c0", "tools": "ede3efa38c54", "system_prompt": "ff8a38710412", "tool_count": 10}
+GOOGLE = "da8f312e6b4e"  # the data agent's fingerprints are pinned in test_data_optin.py: the app has no data switch
 TOKEN = "test-token"
 BASE = "http://127.0.0.1:8765"
 CANARY = "KCAN-one-app-canary-7f3a"
@@ -118,7 +118,7 @@ def test_the_default_app_is_exactly_the_bench_default_agent() -> None:
     assert recorder.started == []  # no opt-in set and no MCP server was started
     assert profile.web_fetch_tools == []
     assert fp == agent_fingerprint("groq", "openai/gpt-oss-120b")  # the very dict the bench records
-    # ed8105600ef4 has no pinned main-suite results yet, so the app must not call it measured. When they are pinned
+    # ab34b0fba3c0 has no pinned main-suite results yet, so the app must not call it measured. When they are pinned
     # and evals/measured.toml gets its line, this becomes `assert profile.describe()["measured"]` again.
     assert profile.describe()["measured"] is None
 

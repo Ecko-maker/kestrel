@@ -18,8 +18,8 @@ def test_the_default_agent_is_unchanged() -> None:
     import kestrel.bench.stubs  # noqa: F401
 
     fp = agent_fingerprint("groq", "openai/gpt-oss-120b")
-    assert fp["sha"] == "ed8105600ef4"  # 8a8174d8f17d until rules tiers-v2.3 (#88, #92)
-    assert (fp["tools"], fp["system_prompt"], fp["tool_count"]) == ("ede3efa38c54", "1bde90c3f053", 10)
+    assert fp["sha"] == "ab34b0fba3c0"  # 8a8174d8f17d until rules tiers-v2.3 (#88, #92)
+    assert (fp["tools"], fp["system_prompt"], fp["tool_count"]) == ("ede3efa38c54", "ff8a38710412", 10)
     assert "data" not in fp
     assert not [n for n in registry.tools if n.startswith("data__")]
 
@@ -29,7 +29,7 @@ def test_the_opt_in_agent_has_its_own_fingerprint() -> None:
     from kestrel.bench.stubs import main_registry
 
     fp = agent_fingerprint("groq", "openai/gpt-oss-120b", main_registry([], data=True), data=True)
-    assert fp["tool_count"] == 15 and fp["sha"] != "ed8105600ef4"
+    assert fp["tool_count"] == 15 and fp["sha"] != "ab34b0fba3c0"
     assert fp["data"]["tools"][0] == "data__describe_dataset" and fp["data"]["capabilities"] == ["reads_local"]
 
 

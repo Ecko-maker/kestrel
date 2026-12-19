@@ -25,7 +25,7 @@ tasks or workspace, so CI runs KestrelBench on Groq.
 
 | Branch | Holds | Agent-affecting | Behind `main` | What it still needs from the owner | Groq |
 |---|---|---|---|---|---|
-| `fix/agent-behaviour` | #92 and #88 fixes. **Rules `tiers-v2.3`**, default fingerprint `ed8105600ef4` | yes, **changes the default agent** | 29 commits | review; an approval line for CI plus its ~250k plan | **~310k** |
+| `fix/agent-behaviour` | #92 and #88 fixes. **Rules `tiers-v2.3`**, default fingerprint `ab34b0fba3c0` | yes, **changes the default agent** | 29 commits | review; an approval line for CI plus its ~250k plan | **~310k** |
 | `fix/batch-after-google` | four fixes: `check_results`, token budget, card wording, server log | yes (5 files) | 35 | rebase; check whether the card wording changes a fingerprint; an approval line for CI | ~60k |
 | `feature/analytics-reports-build` | analytics reports to your own Telegram chat, code only | yes (11 files) | 16 | review; one real report on the phone; an approval line for CI | ~60k |
 | `feature/notify-calendar` | notifications stage 2, calendar alerts | yes (10 files) | 35 | the stage 2 phone test (sign-in fixed on `8ee526b`); an approval line for CI | ~60k |

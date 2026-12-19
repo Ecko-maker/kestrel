@@ -5,7 +5,7 @@ questions with private cards in the console. Every answer comes from a stored to
 is written by code; weak evidence says "needs checking".
 
 Opt-in by its own command. Nothing here is imported by the default agent, which stays byte for byte what it was
-(fingerprint ed8105600ef4; `--tools data` keeps its own), pinned by tests/test_present.py. The mode has one
+(fingerprint ab34b0fba3c0; `--tools data` keeps its own), pinned by tests/test_present.py. The mode has one
 fingerprint of its own for both stages, so a sheet made by one version isn't read by another.
 
 Built offline (owner, 2026-12-01): measured and shipped only after the data-rca PASS. Needs the data extra.

@@ -415,9 +415,9 @@ def test_reminders_leave_the_agent_fingerprint_unchanged(monkeypatch):
     assert sorted(tools.registry.tools) == before and len(before) == 10
     monkeypatch.delenv("KESTREL_REQUEST_TIMEOUT", raising=False)
     fingerprint = agent_fingerprint("groq", "openai/gpt-oss-120b")
-    assert fingerprint["sha"] == "ed8105600ef4"
+    assert fingerprint["sha"] == "ab34b0fba3c0"
     assert fingerprint["tools"] == "ede3efa38c54"
-    assert fingerprint["system_prompt"] == "1bde90c3f053"
+    assert fingerprint["system_prompt"] == "ff8a38710412"
 
 
 def test_kestrel_telegram_refuses_bad_notify_settings_before_connecting(monkeypatch):

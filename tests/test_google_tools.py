@@ -24,7 +24,7 @@ from kestrel.tools import ExternalToolError, ToolRegistry
 from kestrel.tracing import Tracer
 
 ADDRESS = "Owner.Person@mail.example"
-DEFAULT = {"sha": "ed8105600ef4", "tools": "ede3efa38c54", "system_prompt": "1bde90c3f053"}
+DEFAULT = {"sha": "ab34b0fba3c0", "tools": "ede3efa38c54", "system_prompt": "ff8a38710412"}
 BUILT_IN = sorted(tools.registry.tools)
 
 

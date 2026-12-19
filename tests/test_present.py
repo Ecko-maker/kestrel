@@ -145,15 +145,15 @@ def test_the_default_agent_and_the_data_opt_in_are_unchanged(tmp_path: Path) -> 
     build_registry(EvidenceStore(tmp_path, "P"), tmp_path)  # building the profile registers nothing anywhere else
     fingerprint(PROVIDER, MODEL)
     fp = agent_fingerprint(PROVIDER, MODEL)
-    assert fp["sha"] == "ed8105600ef4" and fp["tool_count"] == 10
+    assert fp["sha"] == "ab34b0fba3c0" and fp["tool_count"] == 10
     assert not [n for n in default_registry.tools if n.startswith("data__")]
     # 05beb66a49d3 until rules tiers-v2.3
-    assert agent_fingerprint(PROVIDER, MODEL, main_registry([], data=True), data=True)["sha"] == "4e26b2671a7c"
+    assert agent_fingerprint(PROVIDER, MODEL, main_registry([], data=True), data=True)["sha"] == "84c4d21f4e68"
 
 
 def test_the_mode_has_its_own_pinned_fingerprint() -> None:
     fp = fingerprint(PROVIDER, MODEL)
-    assert fp["sha"] == PRESENT_SHA and fp["sha"] != "ed8105600ef4"
+    assert fp["sha"] == PRESENT_SHA and fp["sha"] != "ab34b0fba3c0"
     assert fp["profile"]["names"] == list(ALLOWLIST)
     assert fingerprint(PROVIDER, "another-model")["sha"] != fp["sha"]
 

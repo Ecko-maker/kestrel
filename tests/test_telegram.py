@@ -671,7 +671,7 @@ def test_a_second_instance_is_refused_and_a_stale_lock_replaced(tmp_path):
 
 def test_the_channel_leaves_the_agent_fingerprint_unchanged(monkeypatch):
     """Telegram is a front end: importing it registers no tool, and the main-suite agent's fingerprint,
-    tools hash and system prompt hash are the default agent's (ed8105600ef4; design section 7.1)."""
+    tools hash and system prompt hash are the default agent's (ab34b0fba3c0; design section 7.1)."""
     import importlib
 
     from kestrel.bench.runner import agent_fingerprint
@@ -682,9 +682,9 @@ def test_the_channel_leaves_the_agent_fingerprint_unchanged(monkeypatch):
     assert sorted(tools.registry.tools) == before and len(before) == 10
     monkeypatch.delenv("KESTREL_REQUEST_TIMEOUT", raising=False)
     fingerprint = agent_fingerprint("groq", "openai/gpt-oss-120b")
-    assert fingerprint["sha"] == "ed8105600ef4"
+    assert fingerprint["sha"] == "ab34b0fba3c0"
     assert fingerprint["tools"] == "ede3efa38c54"
-    assert fingerprint["system_prompt"] == "1bde90c3f053"
+    assert fingerprint["system_prompt"] == "ff8a38710412"
 
 
 # --- the command and the python-telegram-bot wiring (nothing connects) -------------------------

@@ -255,7 +255,7 @@ Notes on the table:
   behavior, MCP servers on unless `--no-mcp` / `KESTREL_MCP=off`, until the app replaces them.
 - **Twin fix:** `fix/twin-helpfulness` changes the Google and data columns for groq (to `8acf577e372d` /
   `18ca4cfa0eb5` / `7e33fa427972`) and leaves the default alone. `fix/agent-behaviour` changes the default to
-  `ed8105600ef4`. The app doesn't hard-code any of these: it calls `agent_fingerprint` on the profile's registry.
+  `ab34b0fba3c0`. The app doesn't hard-code any of these: it calls `agent_fingerprint` on the profile's registry.
 
 ### How the default is proved to stay `8a8174d8f17d`
 

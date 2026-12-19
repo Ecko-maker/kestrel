@@ -3,7 +3,7 @@ decision rule: docs/data-rca-design.md, decision 35).
 
 Off by default. The tools load only with `kestrel --tools data ...` or `KESTREL_TOOLS=data`, and the bench registers
 them only with `kestrel bench run --tools data` (or `--split rca`). Without either, nothing here is imported by the
-agent and the default agent is byte for byte what it was (fingerprint ed8105600ef4, pinned by tests/test_data_optin.py).
+agent and the default agent is byte for byte what it was (fingerprint ab34b0fba3c0, pinned by tests/test_data_optin.py).
 
 Needs the optional extra: `uv sync --extra data` (DuckDB 2.0.0 and numpy).
 """

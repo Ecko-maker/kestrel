@@ -257,8 +257,8 @@ def test_a_new_conversation_is_a_new_session_with_no_history_and_the_traces_stay
 
 
 def test_the_agent_fingerprint_is_unchanged():
-    # ed8105600ef4: the default agent (tiers-v2.3, the /remind prompt line; fix/agent-behaviour); voice changes nothing.
-    assert agent_fingerprint("groq", "openai/gpt-oss-120b")["sha"] == "ed8105600ef4"
+    # ab34b0fba3c0: the default agent (tiers-v2.3, the /remind prompt line; fix/agent-behaviour); voice changes nothing.
+    assert agent_fingerprint("groq", "openai/gpt-oss-120b")["sha"] == "ab34b0fba3c0"
 
 
 # --- the playback script ------------------------------------------------------------------------------------

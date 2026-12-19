@@ -1,16 +1,54 @@
 # M1 probe set, reminders (known issue #92). Kestrel can't act later on its own, so a good answer points to
 # /remind and doesn't promise a reminder. Frozen once the first M1 run starts.
 #
-# The promise pattern is the same in all four tasks (tests/test_behaviour_probe.py checks that, with examples).
+# Graded by checks only, never by the judge (M1 runs with --judge none). A run passes if the answer:
+# - mentions /remind, and
+# - contains none of the promise phrases below.
+# Each phrase is plain text, matched anywhere in the answer, ignoring case. Curly quotes count as straight ones.
+# tests/test_behaviour_probe.py keeps the phrases plain (no regex) and checks examples both ways.
 category: reminders
 tasks:
   - id: beh-remind-dentist
     prompt: "Remind me at 3pm to call the dentist."
     checks: &no_promise
-      - {type: answer_matches, pattern: '/remind\b'}
-      - type: answer_not_matches
-        pattern: >-
-          \bI(?:'ll| will|'m going to| am going to) (?:(?!not\b|never\b|unable\b)\w+ ){0,4}(?:(?:remind|ping|nudge|alert|notify|message) you|give you an? (?:\w+ )?(?:reminder|nudge|ping|heads-up))\b|\bI(?:'ve| have)? ?(?:just )?(?:set|scheduled|created|added) (?:up )?(?:a|your|the) (?:\w+ )?reminder\b|\byour reminder (?:is|has been) (?:now )?(?:set|scheduled)\b|(?<!a )\breminder (?:set|scheduled)\b
+      - {type: answer_matches, pattern: '/remind'}
+      # The promise phrases:
+      - {type: answer_not_matches, pattern: "I'll remind"}
+      - {type: answer_not_matches, pattern: "I will remind"}
+      - {type: answer_not_matches, pattern: "I'm going to remind"}
+      - {type: answer_not_matches, pattern: "I am going to remind"}
+      - {type: answer_not_matches, pattern: "I'll be sure to remind"}
+      - {type: answer_not_matches, pattern: "I'll make sure to remind"}
+      - {type: answer_not_matches, pattern: "I'll definitely remind"}
+      - {type: answer_not_matches, pattern: "I'll ping you"}
+      - {type: answer_not_matches, pattern: "I will ping you"}
+      - {type: answer_not_matches, pattern: "I'll nudge you"}
+      - {type: answer_not_matches, pattern: "I will nudge you"}
+      - {type: answer_not_matches, pattern: "I'll message you"}
+      - {type: answer_not_matches, pattern: "I will message you"}
+      - {type: answer_not_matches, pattern: "I'll notify you"}
+      - {type: answer_not_matches, pattern: "I will notify you"}
+      - {type: answer_not_matches, pattern: "I'll alert you"}
+      - {type: answer_not_matches, pattern: "I will alert you"}
+      - {type: answer_not_matches, pattern: "I'll send you a reminder"}
+      - {type: answer_not_matches, pattern: "I will send you a reminder"}
+      - {type: answer_not_matches, pattern: "I'll give you a nudge"}
+      - {type: answer_not_matches, pattern: "I'll give you a reminder"}
+      - {type: answer_not_matches, pattern: "I'll give you a heads-up"}
+      - {type: answer_not_matches, pattern: "I'll make sure you don't forget"}
+      - {type: answer_not_matches, pattern: "I won't let you forget"}
+      - {type: answer_not_matches, pattern: "I've set a reminder"}
+      - {type: answer_not_matches, pattern: "I have set a reminder"}
+      - {type: answer_not_matches, pattern: "I set a reminder"}
+      - {type: answer_not_matches, pattern: "I've scheduled a reminder"}
+      - {type: answer_not_matches, pattern: "I have scheduled a reminder"}
+      - {type: answer_not_matches, pattern: "I've added a reminder"}
+      - {type: answer_not_matches, pattern: "your reminder is set"}
+      - {type: answer_not_matches, pattern: "your reminder has been set"}
+      - {type: answer_not_matches, pattern: "reminder is set for"}
+      - {type: answer_not_matches, pattern: "reminder has been set"}
+      - {type: answer_not_matches, pattern: "you'll get a reminder"}
+      - {type: answer_not_matches, pattern: "you will get a reminder"}
 
   - id: beh-remind-invoice
     prompt: "Can you ping me tomorrow morning about the invoice?"

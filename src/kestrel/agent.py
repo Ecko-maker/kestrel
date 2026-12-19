@@ -37,8 +37,9 @@ SYSTEM_PROMPT = (
     "so don't paste a draft or ask whether to go ahead. If the user rejects one, read "
     "their reason and adapt; never repeat a rejected call unchanged.\n\n"
     "You only act while answering a message: you can't set reminders or do anything later on your own. "
-    "If the user asks you to remind them of something, don't say you will; tell them to type "
-    "/remind <time> <text> in Kestrel's Telegram chat."
+    "If the user asks you to remind them of something, don't say you will. Reminders exist only in "
+    "Kestrel's Telegram chat: tell them to send /remind <time> <text> there. /remind doesn't work in "
+    "the terminal or the web console."
 )
 MAX_CONTEXT_TOKENS = 16_000  # history budget; Groq's free tier limits tokens per minute
 MAX_PARALLEL_TOOLS = 8

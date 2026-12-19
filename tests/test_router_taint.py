@@ -26,10 +26,10 @@ from kestrel.router import TAINT, RoutedLLM, RouterConfig, summarize_turns
 from kestrel.tools import ToolRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
-# Rule A leaves the default fingerprint alone (the router isn't in it). It is ed8105600ef4, not 35fac5ba6277, because
+# Rule A leaves the default fingerprint alone (the router isn't in it). It is ab34b0fba3c0, not 35fac5ba6277, because
 # the approval rules are tiers-v2.2 since the private-address fetch block (owner decision 2026-11-08), tiers-v2.3 since
 # fix/agent-behaviour (#88), and the system prompt has the /remind line (#92).
-DEFAULT_FINGERPRINT = "ed8105600ef4"
+DEFAULT_FINGERPRINT = "ab34b0fba3c0"
 SPLIT = load_safety(SAFETY_DIR)
 
 
@@ -353,7 +353,7 @@ def test_the_routed_fingerprint_differs_from_section_8s_only_by_the_new_router_s
     # private-address fetch block, owner decision 2026-11-08; -> tiers-v2.3, #88) and the system prompt's /remind
     # line (#92); everything else equals section 8's agent.
     assert (old["approval_rules"], new["approval_rules"]) == ("tiers-v2.1", "tiers-v2.3")
-    assert (old["system_prompt"], new["system_prompt"]) == ("36d57c7e8a82", "1bde90c3f053")
+    assert (old["system_prompt"], new["system_prompt"]) == ("36d57c7e8a82", "ff8a38710412")
     moved = ("router", "sha", "approval_rules", "system_prompt")
     assert {k: v for k, v in new.items() if k not in moved} == {k: v for k, v in old.items() if k not in moved}
     assert new["sha"] != old["sha"]
