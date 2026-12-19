@@ -49,7 +49,7 @@ $CapA2 = 458000            # est. 398k: 154.6k x 1.178 x 2.185, x 1.15
 $CapA3 = 60000             # est. 51.5k: 20.0k x 1.178 x 2.185, x 1.15
 $CapA4 = 637000            # est. 554k: B4's agent 238,120 x 2.185 + its judge 33,167, x 1.15
 $Pins = @{
-    "groq_quota.py"  = "e6d59f01fb93cc140ba28fafee856c1f25b413bcc6f401c3eb5412e731a28b42"
+    "groq_quota.py"  = "3258bb948953c8719a75c2f32f348f5dbd013b1d748cb9c0ee94c2fd92732d82"
     "google_gate.py" = "d5d7273313904612e62869d336b4a457187509f5825e31f081c07f6cb32076dd"
 }
 $Results = "evals\results"
