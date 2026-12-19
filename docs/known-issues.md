@@ -985,7 +985,10 @@ as a normal PR with its own approval line.
 one comes back about every 14.4 minutes. Three places don't account for it:
 - `kestrel bench run --dry-run` compares with 1,000 (`GROQ_FREE_DAILY`, `src/kestrel/bench/cli.py`), so it can say "fits
   in one day" for a run that doesn't: the safety split, ~144 requests.
-- `scripts/groq_quota.py` counts tokens only, so its "OK" says nothing about requests.
+- ~~`scripts/groq_quota.py` counts tokens only~~: **fixed 2026-12-19** (`fix/quota-requests`). It replays the last 48 h
+  of requests (traces, judged runs, CI results artifacts) through Groq's refill from 0 free, so its figure is a lower
+  bound, and `--need-requests N` checks it. It also counts a CI job cancelled before "Run the CI subset" as used
+  nothing (two Dependabot runs blocked the check on 12-19).
 - `--wait-for-quota` retries after about 15 minutes, when only about one request is back. A task that needs two or more
   is refused again, and the retry's tokens are lost. **Seen 2026-12-14/15:** 38 dropped retries of one task, 61,128
   billable (KI-pending-dropped-retry-spend).
@@ -995,7 +998,7 @@ one comes back about every 14.4 minutes. Three places don't account for it:
 **Until then:** compare the dry run's request count with 100 by hand, and leave enough time before a run for its
 requests to come back.
 
-**Done when:** the dry run uses 100, `groq_quota.py` reports free requests too, and `--wait-for-quota` waits until the
+**Done when:** the dry run uses 100, ~~`groq_quota.py` reports free requests too~~ (done), and `--wait-for-quota` waits until the
 task's expected requests are back. The `src/kestrel/` part is a normal PR with its own approval line.
 
 ## Process

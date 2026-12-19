@@ -74,7 +74,7 @@ $NeedFree = $Margin        # never start an attempt with a budget under one task
 $QuotaTries = 4            # groq_quota.py attempts before the queue stops
 $QuotaWait = 300           # seconds between them
 $Pins = @{
-    "groq_quota.py" = "e6d59f01fb93cc140ba28fafee856c1f25b413bcc6f401c3eb5412e731a28b42"
+    "groq_quota.py" = "3258bb948953c8719a75c2f32f348f5dbd013b1d748cb9c0ee94c2fd92732d82"
     "data_gate.py"  = "6438327d042918d9d2fdd1ad4f945507956bf8f40238d70784fd44cd76f279af"
 }
 $Results = "evals\results"

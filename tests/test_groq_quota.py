@@ -111,3 +111,55 @@ def test_a_cancelled_job_is_unknown_unless_its_log_says_not_run() -> None:
 def test_the_margin_arithmetic() -> None:
     assert quota.free(135_442) == 49_558  # 200,000 - 135,442 - 15,000 (11-03 13:00 UTC)
     assert quota.free(0) == 185_000
+
+
+def test_a_job_cancelled_before_the_ci_subset_step_used_nothing() -> None:
+    """12-19: two Dependabot runs were cancelled with no step started; the check said "not final" for a day."""
+    assert quota.classify_job("completed", job("cancelled") | {"steps": []}, None) == (
+        "not run",
+        0,
+        "cancelled before 'Run the CI subset' ran",
+    )
+    setup_only = [{"name": "Set up job", "conclusion": "success"}, {"name": "Run the CI subset", "conclusion": None}]
+    assert quota.classify_job("completed", job("cancelled") | {"steps": setup_only}, None)[0] == "not run"
+    mid_run = [{"name": "Run the CI subset", "conclusion": "cancelled"}]
+    assert quota.classify_job("completed", job("cancelled") | {"steps": mid_run}, None)[0] == "unknown"
+
+
+DAY = 86_400.0
+
+
+def test_requests_refill_one_every_864_seconds_up_to_100() -> None:
+    start, now = 0.0, 2 * DAY
+    assert quota.requests_free([], start, now) == 100  # nothing made: all back
+    assert quota.requests_free([], start, start + 3600) == 3600 / 864  # from 0 free: ~4 an hour
+    hundred_an_hour_ago = [(now - 3600, 100)]
+    assert int(quota.requests_free(hundred_an_hour_ago, start, now)) == 4  # 12-14/15: ~4 an hour after running out
+    assert quota.requests_free([(now - DAY, 100)], start, now) == 100  # a day later, all back
+
+
+def test_the_replay_is_a_lower_bound_and_never_goes_below_zero() -> None:
+    start, now = 0.0, 2 * DAY
+    burst = [(DAY, 150)]  # more than the replay thinks was free: true free was higher, never lower
+    assert quota.requests_free(burst, start, DAY) == 0
+    assert quota.requests_free(burst, start, DAY + 864) == 1
+    assert quota.requests_free([(now + 10, 50), (start - 10, 50)], start, now) == 100  # outside the replay: ignored
+
+
+def test_requests_from_traces_results_and_ci(tmp_path: Path) -> None:
+    db = tmp_path / "bench.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE spans (name TEXT, start_time REAL, attributes TEXT)")
+    now = datetime.now(UTC)
+    for provider, age_h, retries in (("groq", 1, 0), ("groq", 2, 2), ("groq", 50, 0), ("ollama", 1, 0)):
+        attrs = {"gen_ai.provider.name": provider, "kestrel.retries": retries}
+        con.execute(
+            "INSERT INTO spans VALUES ('llm_call', ?, ?)",
+            ((now - timedelta(hours=age_h)).timestamp(), json.dumps(attrs)),
+        )
+    con.commit()
+    con.close()
+    assert sorted(n for _, n in quota.local_requests(db, now - timedelta(hours=48))) == [1, 3]
+
+    ci = {"tasks": [{"steps": 3, "judge_tokens": 0}, {"steps": 2, "judge_tokens": 489}, {"steps": 0}]}
+    assert quota.ci_results_requests(ci) == 6  # 5 agent steps + 1 judged task
