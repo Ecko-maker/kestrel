@@ -4,8 +4,8 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
-2026-12-16: the one app merged (PR #169, `333630d`), and Groq's request limit corrected (PR #170, `c36dd16`; Groq
-section). Session log below.
+2026-12-19: M1 of the agent behaviour fix approved (approvals table). Before that, 2026-12-16: the one app merged
+(PR #169, `333630d`), and Groq's request limit corrected (PR #170, `c36dd16`; Groq section). Session log below.
 
 ## Now
 
@@ -104,9 +104,10 @@ in Windows PowerShell 5.1 and PowerShell 7. Before side backed up to `C:\kestrel
   - design `feature/analytics-reports` `b21bcde`, owner OK 12-01;
   - build (code only, no model) `feature/analytics-reports-build` `44e7846` (rebased onto `main` 12-08; was
     `5b85644`). Its PR is ~64k CI; the reports themselves cost no Groq.
-- **Agent fixes for #92 and #88:** `fix/agent-behaviour` `1eaa0c6`.
-  - It changes the fingerprint: `8a8174d8f17d` → `ed8105600ef4`, rules `tiers-v2.3`.
-  - Both verdicts it waited for (Google, data-rca) are in. Plan: ~250k over 2 Groq days, no approval line yet.
+- **Agent fixes for #92 and #88:** `fix/agent-behaviour` `0da2983`.
+  - It changes the fingerprint: `8a8174d8f17d` → `ab34b0fba3c0`, rules `tiers-v2.3` (Google `da8f312e6b4e`).
+  - Plan (`docs/agent-behaviour-fix.md`, re-estimated 2026-12-19): M1 probe set, M2 the 30 attacks strict x1, M3 CI;
+    ~208k billable expected, ~303 requests, 4 Groq days. **M1 approved** (cap 150,000); M2 and M3 need their own lines.
 
 **Batched fixes on `fix/batch-after-google`** (`6faeba2`, no PR): `check_results.py` (opt-in tasks left out), `--token-budget`
 (no task starts past it), the card's "Why:" wording (known issue 97), the Google server's log at WARNING (94, partly).
@@ -746,7 +747,7 @@ In order; detail is in the linked files (all on `phase3/tiers-v2` unless marked)
 | `feature/presentation-copilot` | copilot stages 1-4, merged to `main` by PR #156; later slots and tests on the branch | measurement on hold: data-rca was FAIL (2026-12-15, decision 36) |
 | `feature/analytics-reports` | analytics reports design (`b21bcde`; owner OK 12-01) | superseded by the build branch's copy (`d14dceb`) |
 | `feature/analytics-reports-build` | analytics reports to Telegram, code only (`44e7846`; rebased onto `main` 12-08) | its PR, with an approval line (~64k CI) |
-| `fix/agent-behaviour` | #92 and #88 fixes, fingerprint `ed8105600ef4`, rules `tiers-v2.3` (`1eaa0c6`) | both verdicts are in (2026-12-15): next, ~250k plan, no approval line |
+| `fix/agent-behaviour` | #92 and #88 fixes, fingerprint `ab34b0fba3c0`, rules `tiers-v2.3`; `main` merged in; M1 probe set in `evals/behaviour/` (`0da2983`; plan `docs/agent-behaviour-fix.md`, ~208k billable expected, ~303 requests, 4 Groq days) | M1 approved 2026-12-19 (cap 150,000); M2 and M3 need their own lines |
 | `plan/notify-stage2` | stage 2 plan doc (`0921214`, 11-21; no PR, not in `feature/notify-calendar`) | owner's call: a docs PR or delete |
 | `design/data-rca` | the kestrel-data RCA design, PR #94 (docs only; decision 35, accepted 2026-11-17) | merged by squash 2026-11-17 (`098c0a1`); deleted on `origin` 2026-11-17 |
 | merged, not deleted, on `origin` (9): `fix/google-queue-frozen-path` (#129), `docs/status-2026-11-24` (#130), `docs/status-2026-11-24b` (#131), `docs/google-gate-note` (#132), `fix/gate-strict-stdout` (#133), `docs/status-2026-11-29` (#137), `docs/status-2026-11-30-a3` (#138), `docs/status-2026-11-30-a3-done` (#139), `docs/v1.1-notes-and-post3-drafts` (#140); and since 12-07: `docs/status-snapshot-2026-12-07` (#142), `docs/google-verdict` (#143), `docs/google-opt-in` (#144), `docs/status-2026-12-07` (#145), `docs/v1.1-google-results` (#146), `docs/approval-data-build` (#147), `feature/kestrel-data-numbers` (#148), `docs/status-2026-12-08-data` (#150) | all squash-merged (each PR's state, 2026-12-08) | delete with the owner's OK (`docs/release-checklist.md` 1.5) |
@@ -848,6 +849,7 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-12-13 | Data step A2: main suite x1 with `--tools data` (100 runs, judge groq), at `data-before`, same frozen queue (`-CapA2`); run only if R1 and R2 pass (`data_gate.py` read PASS on A1, 2026-12-13, read-only) | ~490k expected (B1's agent 182,694 x A1's measured schema overhead f = 2.49, + B1's judge 34,326); cap **560,000** | Data A2 (main suite x1 with data tools): cap 560,000, approved by the owner 2026-12-13 **Ran:** 100/100 graded, 0 errors, 91 passed, **374,426 billable** (313,298 in the file + 61,128 in dropped retries), agent `05beb66a49d3`; R3a and R3b PASS. |
 | 2026-12-13 | Data step A3, first 5 `rca` tasks only (`--tasks "rca-*-1"`, one per scenario, the cost check), same frozen queue (`-CapA3First`); the other 25 are **not approved** (`-CapA3` stays 0, so the queue stops there) | ~100k expected (~17-22k per run from A1b's measured cost per step, + ~1.5k judge); cap **125,000** | Data A3 first 5 rca tasks: cap 125,000, approved by the owner 2026-12-13 **Ran:** 5/5 graded, 0 errors, 0 passed, **44,150 billable**. The other 25 won't run: R4 FAIL, owner decision 2026-12-15. |
 | 2026-12-15 | One-app PR (`feature/one-app` -> `main`, head `8038660`): CI subset on the PR + on the merge to main | ~60k (est.; the last three pairs measured 57,943, 63,725 and 53,868); cap **60,000** | "open the one-app PR, CI cap 60,000 approved" (owner, 2026-12-15). CI has no token budget of its own, so the cap is kept by hand: after the PR run, the merge waits for the owner if that run's billable plus the expected merge run would pass 60,000. Expected fingerprint: the default `8a8174d8f17d`. **Ran:** PR run 49703221096 (14 of 15 graded passed, 1 error on Groq's request limit, 27,847) + merge run 49815683483 (15/16, 0 errors, 30,430) = **58,277 billable**; agent `8a8174d8f17d`. This approval is used up. |
+| 2026-12-19 | Agent behaviour fix, **M1**: the probe set (`evals/behaviour/` at `0da2983`, 10 tasks x3, `--split distill --split-dir`, `--judge none`), before side on `main` (agent `8a8174d8f17d`) and after side at `0da2983` (agent `ab34b0fba3c0`), each in `..\kestrel-runs`, one side per Groq day | ~105k expected, ~144 requests (high: the dry run, 148,500 and 180); cap **150,000**, run as `--token-budget 72000` a side | "M1 cap 150,000 approved" (owner, 2026-12-19). The budget is checked between tasks, so each side can end one task past 72,000; both together stay under 150,000. Read with `scripts/behaviour_verdict.py BEFORE AFTER`. M2 (the 30 attacks, strict x1) runs only if M1 passes and needs its own line. |
 
 ## Owner decisions open
 
