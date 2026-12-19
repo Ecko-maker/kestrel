@@ -3,14 +3,9 @@
 Status: proposal (2026-12-13), for the owner. Nothing here is approved. Every Groq run still needs its own approval
 line in STATUS on `main`.
 
-> **2026-12-16: the dates in section 4 are too early.** They count tokens only. Groq's limit for `gpt-oss-120b` is now
-> 100 requests a day (STATUS, Groq section), and requests run out first:
-> - at ~790 billable per request (main suite dry run: ~235k over ~298 requests), 100 requests is **~80k billable a
->   day**, not 185k, so token-sized work takes roughly 2.3 times as long;
-> - one agent-affecting PR (PR run plus merge run) needs ~78 requests, so plan **one a day, with nothing else**.
->
-> The order in section 2 doesn't depend on this. The calendar needs new dates from each run's own request count before
-> its approval line.
+> **2026-12-19: section 4 is re-planned by requests**, Groq's real limit (100 a day for `gpt-oss-120b`, one back
+> every ~14.4 minutes). The token-based calendar of 2026-12-13 is gone; git history keeps it. Sections 1-3 are as
+> proposed on 12-13, with the status notes below.
 
 **Assumptions:**
 - **Budget:** 185k usable billable per day (200k minus a 15k margin).
@@ -39,17 +34,8 @@ tasks or workspace, so CI runs KestrelBench on Groq.
 | `feature/analytics-reports` | the design, superseded by the build branch's copy | no | 29 | delete (your OK) | 0 |
 | merged, not deleted (`origin`) | 18 branches listed in STATUS ("Branches") | – | – | delete (your OK) | 0 |
 
-**Still running first: the data measurement** (decision 35, `data-before`):
-
-| Step | Billable | Status |
-|---|---|---|
-| A1b | ≤ ~40k | in the queue now |
-| A2 | ~490k (cap 560,000) | approved |
-| A3, first 5 | ~100k (cap 125,000) | approved |
-| A3, other 25 | ~500k | needs an approval line, using the first 5's measured cost |
-| Drift control | ~67.5k | only if A2 starts after 2026-12-15 16:40 |
-
-**About 1.1M**, about 6 Groq days. Expected done around **2026-12-20**.
+**The data measurement is done** (2026-12-15): FAIL on R4, not shipped (decision 35). That puts the presentation
+measurement on hold (decision 36) and leaves data recall v2 without a date.
 
 ## 2. Proposed order and why
 
@@ -86,41 +72,52 @@ tasks or workspace, so CI runs KestrelBench on Groq.
 
 **Also:** open an agent-affecting PR only when it's final. Each push reruns CI (~30k for the PR run).
 
-## 4. Day-by-day quota calendar (after the data measurement)
+## 4. Calendar by requests (re-planned 2026-12-19)
 
-Day 1 = the first full Groq day after the data verdict (assumed 2026-12-21). If the data step ends earlier or later,
-the days shift. Amounts are billable, at ≤ 185k per day; with batching (section 3, first row) it's ~60k less.
+**Assumptions:**
+- **A Groq day** = about 100 requests for `openai/gpt-oss-120b`, with nothing else using Groq. Tokens (185k usable a
+  day) no longer decide the order: a day's 100 requests are ~60-140k billable.
+- **Requests per run** come from earlier runs of the same kind: an agent-affecting PR (PR run + merge run) ~78; the
+  main suite x1 ~293 (B1: 250 agent steps + 43 judge calls); Google email twins ~3.4 a run (Google A2: 266 steps for
+  78 runs); data twins ~5 a run (A1b: 75 for 15); Google attacks strict x3 ~329 (A1); data attacks strict x3 ~293
+  (data A1).
+- **Every run needs its own approval line**; the agent behaviour fix's are in (2026-12-19).
 
-| Day | Date | What runs | Billable | Running total |
+| Days | Dates (if each day starts full) | What runs | Requests | Status |
 |---|---|---|---|---|
-| 1 | 12-21 | agent-behaviour: CI (PR + merge) 60k; its plan, part 1 | 185k | 185k |
-| 2 | 12-22 | agent-behaviour plan, part 2 (~125k); batch-after-google + analytics CI (60k) | 185k | 370k |
-| 3 | 12-23 | notify 2+3 CI (60k); presentation E1 prep (125k of 180k) | 185k | 555k |
-| 4 | 12-24 | E1 rest (55k); E2 live (130k) | 185k | 740k |
-| 5 | 12-25 | E2 live | 185k | 925k |
-| 6 | 12-26 | E2 live (165k, done at 480k); E3 (20k) | 185k | 1,110k |
-| 7 | 12-27 | E3 attacks | 185k | 1,295k |
-| 8 | 12-28 | E3 (29k, done at 234k); E4 twins (156k) | 185k | 1,480k |
-| 9 | 12-29 | E4 (78k, done); prep judge (15k); E6 spoken (92k) | 185k | 1,665k |
-| 10 | 12-30 | E6 (100k, done at 192k); twin fix CI (60k); M1 (25k) | 185k | 1,850k |
-| 11 | 12-31 | M1 (100k, done at 125k); M2 (85k) | 185k | 2,035k |
-| 12 | 01-01 | M2 (80k, done at 165k); twin verdict; M3 starts if the twins improved (105k) | 185k | 2,220k |
-| 13-16 | 01-02 to 01-05 | M3: Google and data safety gates on the new fingerprints (~685k left) | ~685k | 2,905k |
-| 17-18 | 01-06 to 01-07 | email-to-me: CI (60k); 44 runs (~265k) | ~325k | 3,230k |
-| 19-22 | 01-08 to 01-11 | data recall v2: CI (60k); data safety gate (~440k); rca r1.1 new tasks (~200k) | ~700k | 3,930k |
+| 1-2 | 12-19, 12-20 | agent behaviour **M1**: before side, then after side | ~144 | approved; before side running 12-19 |
+| 3 | 12-21 | agent behaviour **M2**: the 30 attacks, strict x1 | ~90 | approved |
+| 4-7 | 12-22 to 12-25 | agent behaviour **D** (drift control) and **R** (main suite x1), same week | ~371 | approved |
+| 8 | 12-26 | agent behaviour **M3**: its PR and merge | ~78 | approved |
+| 9 | 12-27 | `fix/batch-after-google` + `feature/analytics-reports-build`, one PR (section 3) | ~78 | needs the owner's steps and an approval line |
+| 10 | 12-28 | notify stages 2 + 3, one PR | ~78 | needs the phone tests, stage 3's texts and an approval line |
+| 11 | 12-29 | twin fix **M1**: Google email twins strict x3 (24 runs) | ~82 | needs an approval line |
+| 12 | 12-30 | twin fix **M2**: data twins strict x3 (15 runs) | ~75 | owner's call: the data tools aren't shipped (decision 35) |
+| 13-19 | 12-31 to 01-06 | twin fix **M3**, only if M1/M2 improve: Google attacks x3, data attacks x3 | ~622 | needs approval lines; ~329 without the data half |
+| 20-22 | 01-07 to 01-09 | email-to-me: build PR (~78) and its 44 runs (~150) | ~228 | design answers first (PR #163) |
 
-**After the data step, everything above is about 3.93M, 21-22 Groq days.**
-- **Without M3** (twins don't improve): ~3.14M, about 17 days.
-- **With the twin + recall v2 batch:** about 0.5M less.
+**Totals:**
+- **Approved work (the agent behaviour fix): ~683 requests, 8 Groq days, done about 12-26.**
+- **Everything above: ~1,850 requests, about 22 Groq days, to about 01-09.** Without the twin fix's M3: ~1,230, about
+  15 days, to about 01-02. Without its data half (M2 and data attacks): about 3.7 days less.
+- **A day that doesn't start full** (a failed run's retries, an extra CI push) moves everything after it.
 
 **Not in the calendar:**
-- **E7** (~144k): waits for the s1.4 voice texts.
-- **The drift control** (~67.5k): only if A2 starts after 12-15 16:40.
-- **Weekly full runs:** manual only (decision D3).
+- the presentation measurement (on hold, decision 36) and data recall v2 (no date since the data FAIL);
+- E7 (waits for the s1.4 voice texts);
+- weekly full runs (manual only, decision D3).
+
+**Order notes:**
+- The agent behaviour fix stays first: its rules (`tiers-v2.3`) are in every fingerprint, so later measurements
+  should run on them.
+- The twin fix is built on `main` before the fix merges, so it is rebased and its fingerprints recomputed after day 8.
 
 ## 5. Owner decisions this plan needs
 
-1. The order in section 2, especially agent-behaviour first.
-2. Which batches in section 3, especially twin fix + recall v2.
-3. The approval line for A3's other 25, once its first 5 are measured.
+1. ~~The order in section 2, especially agent-behaviour first~~: agent behaviour first, approved 2026-12-19 (all its
+   runs have approval lines).
+2. Which batches in section 3. ~~Twin fix + recall v2~~: recall v2 has no date since the data FAIL.
+3. ~~The approval line for A3's other 25~~: not needed, A3 stopped at 5 of 30 (R4 FAIL, 2026-12-15).
 4. Branch deletions: the 18 merged branches on `origin`, plus `feature/analytics-reports`.
+5. **New (2026-12-19):** whether the twin fix keeps its data half (M2 and the data attacks, ~368 requests, ~3.7 days),
+   now that the data tools aren't shipped.

@@ -144,9 +144,10 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 - **One app** in `main` (PR #169, `333630d`, 2026-12-16; `docs/one-app-design.md`, decision 37): a bare `kestrel` opens the
   console with a Settings panel; `kestrel chat` is the terminal chat. No data tools, after the FAIL (design section 11).
   The default agent is unchanged (`8a8174d8f17d`).
-- **Merge plan** (`docs/merge-plan-2026-12.md`): with the FAIL, the presentation measurement (days 3-10) is on hold, and
-  data recall v2 (days 19-22) has no date; it would be part of a new data attempt. Its dates are also too early: they
-  ignore the 100-requests-a-day limit (the note at its top).
+- **Merge plan** (`docs/merge-plan-2026-12.md`, calendar re-planned by requests 2026-12-19): the agent behaviour fix
+  takes Groq days 1-8 (to about 12-26); then the batch-after-google + analytics PR, notify 2+3, the twin fix and
+  email-to-me, ~1,850 requests (~22 Groq days) in all. The presentation measurement is on hold and data recall v2 has
+  no date (the data FAIL).
 - **Future roadmap item (not scheduled, no approval lines): analytics reports.** Kestrel sends you reports
   (e.g. from kestrel-data or the traces). **Telegram first**, to your own chat. **Email-to-self** comes as its
   own measured step later (a send tool, gated, with its own plan and approval lines). Sending to free-form
