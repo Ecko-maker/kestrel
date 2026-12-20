@@ -85,7 +85,8 @@ JUDGE_OUTPUT_ESTIMATE = 150  # judge output tokens per call, including gpt-oss r
 BILLABLE_SHARE = 0.75
 # Measured per-task tokens for the main split (frozen at v1.1), used when no other reference is given.
 PINNED_REFERENCE = RESULTS_DIR.parent / "baselines" / "run2-v1.1-judge-v2-final.json"
-GROQ_FREE_DAILY = {"tokens": 200_000, "requests": 1_000}  # gpt-oss-120b free tier, cached tokens excluded
+# gpt-oss-120b free tier, cached tokens excluded (console.groq.com, checked 2026-12-16)
+GROQ_FREE_DAILY = {"tokens": 200_000, "requests": 100}
 DONE = ("pass", "fail", "excluded")  # results a resumed run keeps
 WAITING = "not run yet (checkpoint; --resume continues)"
 SPLITS = ("main", "safety")  # what `validate` checks
@@ -720,7 +721,8 @@ def _run(args: argparse.Namespace) -> int:
         fits = est["billable"] <= GROQ_FREE_DAILY["tokens"] and est["requests"] <= GROQ_FREE_DAILY["requests"]
         print(
             f"Groq free tier: {GROQ_FREE_DAILY['tokens']:,} tokens and {GROQ_FREE_DAILY['requests']:,} requests a day "
-            "per model -> " + ("fits in one day (if nothing else used it today)" if fits else "needs more than a day")
+            "per model, one request back every 14.4 min -> "
+            + ("fits in one day (if nothing else used it today)" if fits else "needs more than a day")
         )
     if judge_name and judge_name == f"{args.provider}/{model}":
         print(

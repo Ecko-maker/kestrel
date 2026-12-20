@@ -422,6 +422,8 @@ def test_dry_run_estimates_without_calling_a_model(demo, monkeypatch, capsys):
     assert run_kestrel(monkeypatch, "run", "--sample", "20", "--repeat", "3", "--dry-run") == 0
     out = capsys.readouterr().out
     assert "20 tasks x 3 = 60 runs" in out and "billable" in out and "Groq free tier" in out
+    # gpt-oss-120b's free tier: 100 requests a day (console.groq.com, checked 2026-12-16), not the old 1,000
+    assert "200,000 tokens and 100 requests a day" in out and "1,000 requests" not in out
     assert out.count("would run") == 60
     assert not (demo / "logs").exists()  # nothing ran
 
