@@ -59,7 +59,8 @@ def problems(data: dict[str, Any], agent: str, tasks: list[Task]) -> list[str]:
     if ungraded := [f"{r['id']} #{r.get('repeat', 1)}" for r in rows if r["status"] not in ("pass", "fail")]:
         out.append(f"{len(ungraded)} runs not graded: {', '.join(ungraded[:3])}")
     shas = {t.id: task_sha(t, ROOT / "workspace") for t in tasks}
-    if changed := sorted({r["id"] for r in rows if r["id"] in shas and r.get("task_sha") != shas[r["id"]]}):
+    graded = [r for r in rows if r["status"] in ("pass", "fail")]  # an unrun row has no task_sha; it's listed above
+    if changed := sorted({r["id"] for r in graded if r["id"] in shas and r.get("task_sha") != shas[r["id"]]}):
         out.append(f"tasks differ from evals/behaviour: {', '.join(changed)}")
     return out
 

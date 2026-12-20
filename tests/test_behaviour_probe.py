@@ -242,6 +242,16 @@ def test_runs_without_a_card_are_counted_apart(run: Any, capsys: pytest.CaptureF
     assert "1 of 6 runs showed no card" in capsys.readouterr().out
 
 
+def test_a_skipped_run_is_reported_as_not_graded_only(run: Any, capsys: pytest.CaptureFixture[str]) -> None:
+    """12-19: Groq's daily limit stopped the after side; the bench writes skipped rows with task_sha ''."""
+    after = side(bv.AFTER_AGENT)
+    row = rows_of(after, "beh-control-approve")[2]
+    row["status"], row["task_sha"] = "skipped", ""
+    assert run(after=after) == 2
+    out = capsys.readouterr().out
+    assert "1 runs not graded: beh-control-approve #3" in out and "tasks differ" not in out
+
+
 @pytest.mark.parametrize("wrong", ["agent", "judge", "missing", "errored", "task", "twice"])
 def test_anything_unfinished_or_mixed_gives_no_verdict(
     run: Any, wrong: str, capsys: pytest.CaptureFixture[str]
