@@ -14,6 +14,13 @@ one gets the 429). Those tokens fill the rolling 24 h window again, so retrying 
 alone can livelock (10-26/27: ~225k spent on dropped attempts; known issue #53). So the wait is at least
 the time the window needs to free what that attempt spent, at the limit's daily rate, and the runner
 checks --token-budget between attempts too.
+
+A requests-per-day limit (Groq's RPD: 100 a day for gpt-oss-120b, one back about every 14.4 minutes) livelocks the
+same way: 15 minutes frees about one request, the retry spends it on its first call and is refused on the next.
+2026-12-21/22, the agent behaviour fix's R: 104 dropped attempts in 25.8 h, 104,272 tokens, 11 of 100 tasks done.
+So after an RPD error the wait is long enough for REQUEST_REFILL of the day's requests to come back (12 h), and
+the run then has a batch to work with. And the cap on waiting counts only the time since the last finished run, so a
+run that needs several days of requests isn't stopped while it is making progress.
 """
 
 import re
@@ -27,8 +34,9 @@ from kestrel.tracing import redact
 
 DEFAULT_WAIT = 15 * 60  # no hint from the server: try again every 15 minutes
 MARGIN = 30  # added to the server's hint, so the first try after a wait doesn't land a second early
-MAX_TOTAL_WAIT = 26 * 3600  # Groq's token budget is a rolling 24 h window: past this, something else is wrong
+MAX_TOTAL_WAIT = 26 * 3600  # waiting this long with no run finished: past a full daily window, something else is wrong
 DAY = 24 * 3600
+REQUEST_REFILL = 0.5  # after a requests-per-day limit, wait for this share of the day's requests to come back
 _LIMIT_TEXT = re.compile(r"on (?:tokens|requests) per day \((?:TPD|RPD)\): Limit (\d+), Used \d+, Requested \d+")
 
 
@@ -55,6 +63,15 @@ def freeing_wait(error: str | None, spent: int) -> float:
     return spent * DAY / int(match.group(1))
 
 
+def requests_wait(error: str | None) -> float:
+    """Seconds for a requests-per-day limit to give back REQUEST_REFILL of its requests (they come back at the
+    limit's daily rate); 0 when the error names no request limit."""
+    match = _LIMIT_TEXT.search(error or "")
+    if not match or "RPD" not in match.group(0):
+        return 0.0
+    return REQUEST_REFILL * DAY
+
+
 @dataclass
 class QuotaWait:
     """What run_suite needs to wait out a daily limit. done_before/total: runs finished before this
@@ -68,18 +85,26 @@ class QuotaWait:
     log: Callable[[str], None] = field(default=lambda line: print(line, flush=True))
     sleep: Callable[[float], None] = field(default=lambda seconds: time.sleep(seconds))
     now: Callable[[], datetime] = field(default=lambda: datetime.now().astimezone())
-    max_total_wait: float = MAX_TOTAL_WAIT
+    max_total_wait: float = MAX_TOTAL_WAIT  # the cap on waiting since the last finished run
     waited: float = 0.0  # seconds slept so far, over every wait
+    stalled: float = 0.0  # seconds slept since a run last finished
+    _done_seen: int = 0  # runs finished (in this run_suite call) when stalled was last reset
 
-    def wait_for(self, error: str | None, spent: int = 0) -> float | None:
+    def wait_for(self, error: str | None, spent: int = 0, done_here: int | None = None) -> float | None:
         """Seconds to wait before retrying this errored run (which spent `spent` billable tokens), or
-        None: record the error as usual."""
+        None: record the error as usual. done_here: runs finished so far in this run_suite call; a run
+        finished since the last wait restarts the cap's clock."""
         seconds = daily_limit_wait(error)
         if seconds is None:
             return None
-        seconds = max(seconds, freeing_wait(error, spent))
-        if self.waited + seconds > self.max_total_wait:
-            self.log(f"[quota] gave up waiting after {self.waited / 3600:.1f} h in total; recording the error")
+        seconds = max(seconds, freeing_wait(error, spent), requests_wait(error))
+        if done_here is not None and done_here != self._done_seen:
+            self.stalled, self._done_seen = 0.0, done_here
+        if self.stalled + seconds > self.max_total_wait:
+            self.log(
+                f"[quota] gave up waiting after {self.stalled / 3600:.1f} h with no run finished "
+                f"({self.waited / 3600:.1f} h in total); recording the error"
+            )
             return None
         return seconds
 
@@ -96,6 +121,7 @@ class QuotaWait:
         )
         self.sleep(seconds)
         self.waited += seconds
+        self.stalled += seconds
 
 
 def _duration(seconds: float) -> str:

@@ -381,7 +381,7 @@ def run_suite(
                     raise
                 cost = billable_tokens(result)
                 spent += cost
-                wait = quota.wait_for(result.error, cost) if quota and result.status == "error" else None
+                wait = quota.wait_for(result.error, cost, len(results)) if quota and result.status == "error" else None
                 if quota is None or wait is None:
                     break
                 dropped += cost

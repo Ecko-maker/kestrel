@@ -993,6 +993,14 @@ one comes back about every 14.4 minutes. Three places don't account for it:
   billable (KI-pending-dropped-retry-spend).
 - **Seen in CI 2026-12-15** (PR #169, run 49703221096): 1 of 16 tasks errored on the limit. CI allows 2 errors.
 - Not fixed with the docs: a `src/kestrel/` change starts a Groq CI run on its PR.
+- **Seen 2026-12-21/22** (the agent behaviour fix's R, main suite, started with about 1 request free): 104 dropped
+  retries in 25.8 h, 104,272 billable, 11 of 100 tasks done; then the 26 h cap on all waiting recorded 3 errors and the
+  run stopped. That cap would also have stopped a healthy run needing three days of requests.
+
+**Fixed on `fix/agent-behaviour`, not merged:** the dry run uses 100 (`389e0d1`); `groq_quota.py` reports free requests
+(PR #177); `--wait-for-quota` waits 12 h after a requests-per-day error (`REQUEST_REFILL`, half the day's requests back,
+`src/kestrel/bench/quota.py`), and its 26 h cap counts only waiting since the last finished run
+(`tests/test_quota.py` replays R's case). Closes when the branch merges.
 
 **Until then:** compare the dry run's request count with 100 by hand, and leave enough time before a run for its
 requests to come back.
