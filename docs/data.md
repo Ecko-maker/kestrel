@@ -10,7 +10,7 @@ label that **code computes from the evidence**; the model only reports it.
 
 - **Design and frozen decision rule:** [data-rca-design.md](data-rca-design.md), decision 35.
 - **Off by default, and it stays off.** Without the switch, Kestrel is byte for byte the default agent: fingerprint
-  `8a8174d8f17d`, 10 tools. `tests/test_data_optin.py` pins this.
+  `ab34b0fba3c0` (it was `8a8174d8f17d` when the data step was measured), 10 tools. `tests/test_data_optin.py` pins this.
 - **Any new measurement** needs a fix and a new pre-registration first.
 
 ## Run it for development

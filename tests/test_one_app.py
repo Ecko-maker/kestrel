@@ -118,9 +118,8 @@ def test_the_default_app_is_exactly_the_bench_default_agent() -> None:
     assert recorder.started == []  # no opt-in set and no MCP server was started
     assert profile.web_fetch_tools == []
     assert fp == agent_fingerprint("groq", "openai/gpt-oss-120b")  # the very dict the bench records
-    # ab34b0fba3c0 has no pinned main-suite results yet, so the app must not call it measured. When they are pinned
-    # and evals/measured.toml gets its line, this becomes `assert profile.describe()["measured"]` again.
-    assert profile.describe()["measured"] is None
+    # ab34b0fba3c0 was measured by R (main suite x1, 2026-12-26), so the app calls the default measured.
+    assert profile.describe()["measured"]
 
 
 def test_web_fetch_time_is_off_by_default(tmp_path: Path) -> None:
