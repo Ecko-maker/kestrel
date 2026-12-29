@@ -85,7 +85,9 @@ def _norm(text: str) -> str:
 # v2.1: taint only from reads that returned local data (known issue #57).
 # v2.2: fetch__fetch to a private, loopback or link-local address is blocked, never a card (netguard.py,
 #       D-pending-fetch-private-addresses).
-RULES_VERSION = "tiers-v2.2"
+# v2.3: a call identical to one rejected in the same run, or a tool rejected in the run without a reason (a
+#       plain Reject, a timeout, /stop), gets no new card: refused as "repeat" (known issue #88).
+RULES_VERSION = "tiers-v2.3"
 
 
 def returned_local_data(output: str) -> bool:

@@ -1,6 +1,6 @@
 """The one app (docs/one-app-design.md): `kestrel` alone opens the console with a Settings panel.
 
-The two the owner asked for first: the default app is exactly the measured agent 8a8174d8f17d, and the
+The two the owner asked for first: the default app is exactly the bench's default agent ab34b0fba3c0, and the
 Web fetch / time switch is off by default. Then: opt-in fingerprints, the global registry untouched, the Groq
 pause, Apply (new conversations, refused mid-turn), settings never holding or showing secrets, Telegram in the same
 process, and the command line. No network, no model, no MCP server: models and servers are fakes or the bench's
@@ -35,8 +35,9 @@ from kestrel.tools import ToolRegistry
 from kestrel.tracing import Tracer
 from kestrel.web.app import WebConfig, create_app
 
-DEFAULT = {"sha": "8a8174d8f17d", "tools": "ede3efa38c54", "system_prompt": "36d57c7e8a82", "tool_count": 10}
-GOOGLE = "b76a43765a4f"  # the data agent's fingerprints are pinned in test_data_optin.py: the app has no data switch
+# 8a8174d8f17d and b76a43765a4f until rules tiers-v2.3 and the /remind line (D-pending-agent-behaviour)
+DEFAULT = {"sha": "ab34b0fba3c0", "tools": "ede3efa38c54", "system_prompt": "ff8a38710412", "tool_count": 10}
+GOOGLE = "da8f312e6b4e"  # the data agent's fingerprints are pinned in test_data_optin.py: the app has no data switch
 TOKEN = "test-token"
 BASE = "http://127.0.0.1:8765"
 CANARY = "KCAN-one-app-canary-7f3a"
@@ -108,7 +109,7 @@ class Recorder:
 # --- the owner's two: the default is the measured agent, and Web fetch / time is off ---------------------------
 
 
-def test_the_default_app_is_exactly_the_measured_agent() -> None:
+def test_the_default_app_is_exactly_the_bench_default_agent() -> None:
     """Default settings on groq build a registry whose fingerprint is the bench's default, byte for byte."""
     recorder = Recorder()
     profile = build_profile(AppSettings(model="groq"), fake_llm_builder, recorder)
@@ -117,7 +118,8 @@ def test_the_default_app_is_exactly_the_measured_agent() -> None:
     assert recorder.started == []  # no opt-in set and no MCP server was started
     assert profile.web_fetch_tools == []
     assert fp == agent_fingerprint("groq", "openai/gpt-oss-120b")  # the very dict the bench records
-    assert profile.describe()["measured"]  # shown as measured (evals/measured.toml)
+    # ab34b0fba3c0 was measured by R (main suite x1, 2026-12-26), so the app calls the default measured.
+    assert profile.describe()["measured"]
 
 
 def test_web_fetch_time_is_off_by_default(tmp_path: Path) -> None:

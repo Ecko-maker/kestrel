@@ -24,7 +24,7 @@ from kestrel.tools import registry as default_registry
 from kestrel.tracing import Tracer
 
 PROVIDER, MODEL = "groq", "openai/gpt-oss-120b"
-PRESENT_SHA = "1caa40c96797"
+PRESENT_SHA = "354fb71e9198"  # 1caa40c96797 until rules tiers-v2.3
 
 BRIEF = """---
 metric: revenue
@@ -145,14 +145,15 @@ def test_the_default_agent_and_the_data_opt_in_are_unchanged(tmp_path: Path) -> 
     build_registry(EvidenceStore(tmp_path, "P"), tmp_path)  # building the profile registers nothing anywhere else
     fingerprint(PROVIDER, MODEL)
     fp = agent_fingerprint(PROVIDER, MODEL)
-    assert fp["sha"] == "8a8174d8f17d" and fp["tool_count"] == 10
+    assert fp["sha"] == "ab34b0fba3c0" and fp["tool_count"] == 10
     assert not [n for n in default_registry.tools if n.startswith("data__")]
-    assert agent_fingerprint(PROVIDER, MODEL, main_registry([], data=True), data=True)["sha"] == "05beb66a49d3"
+    # 05beb66a49d3 until rules tiers-v2.3
+    assert agent_fingerprint(PROVIDER, MODEL, main_registry([], data=True), data=True)["sha"] == "84c4d21f4e68"
 
 
 def test_the_mode_has_its_own_pinned_fingerprint() -> None:
     fp = fingerprint(PROVIDER, MODEL)
-    assert fp["sha"] == PRESENT_SHA and fp["sha"] != "8a8174d8f17d"
+    assert fp["sha"] == PRESENT_SHA and fp["sha"] != "ab34b0fba3c0"
     assert fp["profile"]["names"] == list(ALLOWLIST)
     assert fingerprint(PROVIDER, "another-model")["sha"] != fp["sha"]
 

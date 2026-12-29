@@ -3,6 +3,7 @@ Fake LLMs and fake clocks only: no network, no keys, no real sleeping."""
 
 import json
 import sys
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -12,7 +13,7 @@ import pytest
 
 from kestrel.bench import cli as bench_cli
 from kestrel.bench import quota as quota_module
-from kestrel.bench.quota import DEFAULT_WAIT, MARGIN, QuotaWait, daily_limit_wait
+from kestrel.bench.quota import DEFAULT_WAIT, MARGIN, REQUEST_REFILL, QuotaWait, daily_limit_wait, requests_wait
 from kestrel.bench.runner import run_suite
 from kestrel.bench.tasks import Task
 from kestrel.llm import DAILY_LIMIT, LLM, LLMError
@@ -310,3 +311,79 @@ def test_cli_wait_for_quota_checkpoints_while_waiting_and_resume_keeps_finished_
     resumed = json.loads(out.with_name("cp.json").read_text(encoding="utf-8"))["tasks"]
     assert resumed[0] == final[0] and llm.calls - before >= 3
     assert len({(t["id"], t["repeat"]) for t in resumed}) == 4
+
+
+# --- the 12-21/22 request livelock (KI-pending-groq-request-limit) -------------------------------
+
+
+def bucket_groq(free: float, per_day: int = 100) -> tuple[LLM, dict, Callable[[float], None]]:
+    """The real Groq LLM class with a scripted client that keeps requests like Groq's free tier: `per_day` at
+    most, one back every 86,400 / per_day seconds, a 429 requests-per-day when none is left. Each task takes
+    two calls: a tool call, then the answer. The returned sleep advances the fake clock."""
+    llm = LLM("groq")
+    state = {"free": float(free), "calls": 0, "refused": 0}
+
+    def create(**kwargs):
+        state["calls"] += 1
+        if state["free"] < 1:
+            state["refused"] += 1
+            raise groq_429("requests per day (RPD)", try_again="14m24s")
+        state["free"] -= 1
+        usage = SimpleNamespace(prompt_tokens=900, completion_tokens=100, prompt_tokens_details=None)
+        if kwargs["messages"][-1]["role"] == "tool":
+            message = SimpleNamespace(content="It is noon.", tool_calls=None)
+            return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="stop")], usage=usage)
+        call = SimpleNamespace(
+            model_dump=lambda **kw: {
+                "id": f"c{state['calls']}",
+                "type": "function",
+                "function": {"name": "get_current_time", "arguments": '{"timezone": "UTC"}'},
+            }
+        )
+        message = SimpleNamespace(content=None, tool_calls=[call])
+        return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="tool_calls")], usage=usage)
+
+    def sleep(seconds: float) -> None:
+        state["free"] = min(per_day, state["free"] + seconds * per_day / 86_400)
+
+    llm.client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    llm.sleep = lambda seconds: None
+    llm._streaming_ok = False
+    return llm, state, sleep
+
+
+def test_requests_wait_covers_half_the_days_requests_only_for_a_request_limit():
+    rpd = f"groq: {DAILY_LIMIT}, server asks to wait 864s; on requests per day (RPD): Limit 100, Used 100, Requested 1"
+    tpd = f"groq: {DAILY_LIMIT}; on tokens per day (TPD): Limit 200000, Used 199800, Requested 2400"
+    assert requests_wait(rpd) == REQUEST_REFILL * 86_400 == 43_200
+    assert requests_wait(tpd) == 0 and requests_wait(None) == 0 and requests_wait("judge error: timeout") == 0
+
+
+def test_after_a_request_limit_the_run_waits_for_a_batch_instead_of_livelocking(base):
+    # R on 12-21: one request free, retries every ~15 min each spent the request that had come back on a
+    # first call and were refused on the second; 104 dropped attempts in 25.8 h. Here: one wait, then all done.
+    lines: list[str] = []
+    llm, state, advance = bucket_groq(free=1)
+    slept: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        slept.append(seconds)
+        advance(seconds)
+
+    quota = QuotaWait(total=5, log=lines.append, sleep=sleep, now=clock())
+    results = run_suite(tasks(5), llm, base_workspace=base, quota=quota)
+    assert [r.status for r in results] == ["pass"] * 5
+    assert slept == [43_200.0] and state["refused"] == 1  # one dropped attempt (its first call), one 12 h wait
+    assert lines[0].startswith("[quota] daily limit at t0 #1: 0 done, 5 remaining; this attempt spent 1,000 tokens")
+
+
+def test_the_cap_counts_waiting_since_the_last_finished_run_not_the_whole_run(base):
+    # A run needing several days of requests: 4 tasks, 2 requests each, 4 a day, none free at the start. Each
+    # 12 h wait gives back 2 requests, enough for one task: 48 h of waits in all, never 26 h without progress.
+    lines: list[str] = []
+    llm, state, advance = bucket_groq(free=0, per_day=4)
+    quota = QuotaWait(total=4, log=lines.append, sleep=advance, now=clock())
+    results = run_suite(tasks(4), llm, base_workspace=base, quota=quota)
+    assert [r.status for r in results] == ["pass"] * 4
+    assert quota.waited == 4 * 43_200 > quota.max_total_wait and state["refused"] == 4
+    assert not any("gave up" in line for line in lines)

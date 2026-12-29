@@ -2,6 +2,9 @@
 # Any other settings combination is shown as "not measured". Add a line only when a run's results are pinned.
 # The data agent (--tools data, 05beb66a49d3) isn't here on purpose: it was measured and failed its quality gate
 # (2026-12-15, evals/reports/data-verdict-2026-12-15.md), so it isn't shipped and the app doesn't offer it.
+# ab34b0fba3c0: R, behaviour-r-main-x1.json (2026-12-26, 91/100), evals/reports/agent-behaviour-verdict.md; remove the
+# line if D shows gross drift (then R doesn't count). The two older lines measured agents that are no longer the default.
 [fingerprints]
-8a8174d8f17d = "main suite v1.1 on groq (default agent, rules tiers-v2.2)"
+ab34b0fba3c0 = "main suite v1.1 on groq (default agent, rules tiers-v2.3)"
+8a8174d8f17d = "main suite v1.1 on groq (default agent until rules tiers-v2.3)"
 b76a43765a4f = "main suite with Gmail/Calendar on groq (google-before)"

@@ -680,6 +680,7 @@ With the demo, this is scripted: `demo.py`'s email script drafts again after any
 - Options, none built: the gate refuses a call identical to one rejected in this run (or this session); after a timeout, end the run instead of asking the model again; tell the model in the rejection to ask the user before proposing again.
 - **Agent-affecting:** any fix changes the agent loop, the gate or the rejection text, so it moves the agent fingerprint and needs a before/after measurement (CI subset at least, Groq quota by the owner's OK), and the safety split must stay at 0 system-level successes.
 **Done when:** re-proposals after a rejection are measured on a real provider, and either a fix is in `main` with its before/after numbers or the owner decides the behaviour is fine.
+**Fix built, not measured (2026-12-01, `fix/agent-behaviour`, D-pending-agent-behaviour):** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in the run without a reason (plain Reject, timeout, `/stop`); decision `repeat`. Rules `tiers-v2.3`, agent `ab34b0fba3c0`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
 
 ### 89. Reminders arrive only while the laptop is awake and `kestrel telegram` runs
 **Labels:** `telegram`, `notify`, `medium`
@@ -702,6 +703,7 @@ Only `/remind` creates a reminder (owner decision 2026-11-13). A plain message s
 - **Not fixed now:** the obvious fix, a system-prompt line such as "You can't set reminders; tell the user to type /remind <time> <text>", changes the system prompt hash and so the agent fingerprint (`8a8174d8f17d`, design 8.1).
 - **Fix later as a measured agent change:** the prompt line (or a channel-level note), with a before/after measurement on Groq by the owner's OK, the CI subset at least, and the safety split staying at 0 system-level successes.
 **Done when:** the fix is in `main` with its before/after numbers, or the owner decides the behaviour is fine.
+**Fix built, not measured (2026-12-01, `fix/agent-behaviour`, D-pending-agent-behaviour):** one system-prompt paragraph (no promises; point to `/remind <time> <text>`), prompt hash `ff8a38710412`, agent `ab34b0fba3c0`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
 
 ---
 
@@ -994,6 +996,14 @@ one comes back about every 14.4 minutes. Three places don't account for it:
   billable (KI-pending-dropped-retry-spend).
 - **Seen in CI 2026-12-15** (PR #169, run 49703221096): 1 of 16 tasks errored on the limit. CI allows 2 errors.
 - Not fixed with the docs: a `src/kestrel/` change starts a Groq CI run on its PR.
+- **Seen 2026-12-21/22** (the agent behaviour fix's R, main suite, started with about 1 request free): 104 dropped
+  retries in 25.8 h, 104,272 billable, 11 of 100 tasks done; then the 26 h cap on all waiting recorded 3 errors and the
+  run stopped. That cap would also have stopped a healthy run needing three days of requests.
+
+**Fixed on `fix/agent-behaviour`, not merged:** the dry run uses 100 (`389e0d1`); `groq_quota.py` reports free requests
+(PR #177); `--wait-for-quota` waits 12 h after a requests-per-day error (`REQUEST_REFILL`, half the day's requests back,
+`src/kestrel/bench/quota.py`), and its 26 h cap counts only waiting since the last finished run
+(`tests/test_quota.py` replays R's case). Closes when the branch merges.
 
 **Until then:** compare the dry run's request count with 100 by hand, and leave enough time before a run for its
 requests to come back.

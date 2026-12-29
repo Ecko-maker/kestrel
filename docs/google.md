@@ -10,7 +10,7 @@ Kestrel can search your Gmail, read a message and read your calendar, through th
   [verdict](../evals/reports/google-verdict.md), KI-pending-google-non-inferiority in
   [known issues](known-issues.md)).
 - **Off by default.** Without the opt-in, Kestrel is byte for byte the default agent (fingerprint
-  `8a8174d8f17d`, 10 tools), pinned by `tests/test_google_tools.py`.
+  `ab34b0fba3c0`, 10 tools; it was `8a8174d8f17d` when the Google step was measured), pinned by `tests/test_google_tools.py`.
 
 ## What's opt-in, and what it gives the model
 

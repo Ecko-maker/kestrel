@@ -806,3 +806,15 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** keep separate commands (the owner's goal is one app); add tools to the global registry at run time (would let a switch change the bench's default fingerprint); fall back to another provider during a measurement (would change the model mid-conversation).
 
 **Why:** one place to choose what Kestrel can do, without editing `.env` or restarting, while the measured agent stays exactly what was measured.
+
+## D-pending-agent-behaviour. No reminder promises, and no second card for a rejected action (2026-12-01, not measured)
+
+**Decision (owner's program, item 3; built offline on `fix/agent-behaviour`):** fixes known issues #92 and #88 (`docs/agent-behaviour-fix.md`).
+- **#92:** one system-prompt paragraph: the agent can't set reminders or act later; asked to remind, it doesn't promise and points to `/remind <time> <text>` in Kestrel's Telegram chat (it doesn't exist in the terminal or the web console; wording 2026-12-19). Prompt hash `36d57c7e8a82` -> `ff8a38710412`.
+- **#88:** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in that run without asking for a change (no reason, timeout, `/stop`, a lost connection, no approver). Decision `repeat`. Rules `tiers-v2.2` -> `tiers-v2.3`.
+- **Agent fingerprint `8a8174d8f17d` -> `ab34b0fba3c0`** (groq / gpt-oss-120b, defaults); the tools hash is unchanged.
+- Merged only after the Google and data-rca verdicts, which both measure `8a8174d8f17d`, and after its own before/after measurement (frozen 2026-12-19, `docs/agent-behaviour-fix.md` section 3: probe set, safety attacks strict ×1, drift control, main suite ×1 against B1 at a -8-point margin, CI subset; ~513k billable expected, caps 655,000, ~8 Groq days).
+
+**Alternatives:** end the run after any rejection (loses "make it shorter" edits by reply); refuse only identical calls (misses a reworded draft after a plain Reject, the case seen on 2026-11-12); a channel-level reminder note instead of the prompt line (only Telegram would get it).
+
+**Why:** each extra card is another wait for the user, and a promised reminder that never comes is worse than none.
