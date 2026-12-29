@@ -35,7 +35,7 @@ from kestrel.tools import ToolRegistry
 from kestrel.tracing import Tracer
 from kestrel.web.app import WebConfig, create_app
 
-# 8a8174d8f17d and b76a43765a4f until rules tiers-v2.3 and the /remind line (D-pending-agent-behaviour)
+# 8a8174d8f17d and b76a43765a4f until rules tiers-v2.3 and the /remind line (decision 38)
 DEFAULT = {"sha": "ab34b0fba3c0", "tools": "ede3efa38c54", "system_prompt": "ff8a38710412", "tool_count": 10}
 GOOGLE = "da8f312e6b4e"  # the data agent's fingerprints are pinned in test_data_optin.py: the app has no data switch
 TOKEN = "test-token"

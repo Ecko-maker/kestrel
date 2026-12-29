@@ -17,7 +17,7 @@ rule (CLAUDE.md) keeps a 15,000 margin: free = 200,000 - billable used in the la
 A CI job that can't be counted (still running, or cancelled or unreadable without the "not run" line or a total)
 is listed, and the result is marked not final. A job cancelled before its "Run the CI subset" step ran used nothing.
 
-Requests (KI-pending-groq-request-limit): gpt-oss-120b allows 100 a day, and they come back one at a time, one every
+Requests (known issue 112): gpt-oss-120b allows 100 a day, and they come back one at a time, one every
 864 s, up to 100 (measured 2026-12-14/15; there is no reset at midnight). The script replays the last 48 h of requests
 through that refill, starting from 0 free 48 h ago, so its figure can only be too low, never too high:
 - local: one request per Groq llm_call span, plus its retries (`kestrel.retries`);

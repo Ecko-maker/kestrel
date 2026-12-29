@@ -313,7 +313,7 @@ def test_cli_wait_for_quota_checkpoints_while_waiting_and_resume_keeps_finished_
     assert len({(t["id"], t["repeat"]) for t in resumed}) == 4
 
 
-# --- the 12-21/22 request livelock (KI-pending-groq-request-limit) -------------------------------
+# --- the 12-21/22 request livelock (known issue 112) -------------------------------
 
 
 def bucket_groq(free: float, per_day: int = 100) -> tuple[LLM, dict, Callable[[float], None]]:

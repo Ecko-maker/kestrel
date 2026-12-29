@@ -163,7 +163,7 @@ def test_the_thresholds_are_the_frozen_ones() -> None:
 
 def test_the_data_fingerprint_is_the_agents(monkeypatch: pytest.MonkeyPatch) -> None:
     """The verdict reads runs of the agent as measured (tag data-before). Since then only the /remind paragraph and the
-    rules' version changed (D-pending-agent-behaviour): without them, today's code gives its exact fingerprints."""
+    rules' version changed (decision 38): without them, today's code gives its exact fingerprints."""
     from kestrel.bench import runner
     from kestrel.bench.cli import agent_fingerprint
     from kestrel.bench.stubs import main_registry

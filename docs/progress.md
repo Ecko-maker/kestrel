@@ -133,3 +133,13 @@ Design `docs/one-app-design.md` (PR #165), decision 37; built on `feature/one-ap
 - **Built offline** (12-14): a bare `kestrel` or `kestrel app` opens the console with a Settings panel; `kestrel chat` is the terminal chat. The Present page isn't built.
 - **Data tools removed** (`8038660`, 12-15) after data-rca's FAIL on R4: no switch, and a settings file or request that names `data` is refused.
 - **Merged** (PR #169, `333630d`): CI subset 93% on the PR (15 of 16 graded, 1 error on Groq's request limit), 94% on `main` (0 errors), 58,277 billable together (approval in STATUS, PR #168). Fingerprint `8a8174d8f17d` unchanged.
+
+## Agent behaviour fix (merged, PR #183, 2026-12-29)
+
+Design `docs/agent-behaviour-fix.md`, decision 38; built on `fix/agent-behaviour`, which never edited CLAUDE.md, so these steps come from its commits.
+
+- **Built offline** (`1eaa0c6`, 12-01): a system-prompt paragraph against reminder promises (#92) and the gate's `repeat` rule: no second card after a no-reason rejection (#88). Rules `tiers-v2.3`, agent `8a8174d8f17d` -> `ab34b0fba3c0`.
+- **Probe set and controls** (`ad78335`, `0da2983`): `evals/behaviour/` (10 tasks, checks only; 36 promise phrases); lost cards count as no change asked; `/remind` named only for Telegram.
+- **Measurement plan frozen** (`2fb0a7a`, 12-19): M1, M2, D, R against B1 at -8 points, M3. Bench fixes on the way: the dry run's limit is 100 requests (`389e0d1`), and `--wait-for-quota` waits 12 h after a request limit (`a37593e`, known issue 112).
+- **Measured PASS** (12-19 to 12-28; `evals/reports/agent-behaviour-verdict.md`, PR #182): M1 11/12 reminders, M2 0/30, R +2 points (CI -5 to +9), D no gross drift.
+- **Merged** (PR #183, `9e87e20`): `ab34b0fba3c0` in `evals/measured.toml` (`8a46336`); CI subset 88% on the PR and on `main`, 0 errors, 53,921 billable of the 65,000 cap.

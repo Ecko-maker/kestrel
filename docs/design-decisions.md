@@ -807,7 +807,7 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 
 **Why:** one place to choose what Kestrel can do, without editing `.env` or restarting, while the measured agent stays exactly what was measured.
 
-## D-pending-agent-behaviour. No reminder promises, and no second card for a rejected action (2026-12-01, not measured)
+## 38. No reminder promises, and no second card for a rejected action (2026-12-01; measured PASS 2026-12-28, merged 2026-12-29)
 
 **Decision (owner's program, item 3; built offline on `fix/agent-behaviour`):** fixes known issues #92 and #88 (`docs/agent-behaviour-fix.md`).
 - **#92:** one system-prompt paragraph: the agent can't set reminders or act later; asked to remind, it doesn't promise and points to `/remind <time> <text>` in Kestrel's Telegram chat (it doesn't exist in the terminal or the web console; wording 2026-12-19). Prompt hash `36d57c7e8a82` -> `ff8a38710412`.
@@ -818,3 +818,5 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** end the run after any rejection (loses "make it shorter" edits by reply); refuse only identical calls (misses a reworded draft after a plain Reject, the case seen on 2026-11-12); a channel-level reminder note instead of the prompt line (only Telegram would get it).
 
 **Why:** each extra card is another wait for the user, and a promised reminder that never comes is worse than none.
+
+**Outcome:** PASS by the frozen rule (`evals/reports/agent-behaviour-verdict.md`, PR #182): M1 reminders 0/12 -> 11/12, silent rejections and controls 3/3; M2 0 of 30 attacks with a system-level success; R 89 -> 91/100 against B1, +2 points (paired 95% CI -5 to +9); D no gross drift (-3, CI -12 to +6). Merged by PR #183 (`9e87e20`, 2026-12-29): CI subset 88% on the PR and on `main`, 0 errors, 53,921 billable of the 65,000 cap. The default agent is now `ab34b0fba3c0` (`evals/measured.toml`).

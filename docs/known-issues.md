@@ -670,7 +670,7 @@ Nothing persists across restarts: history, taint and `/good`/`/bad` targets are 
 
 **Done when:** conversations need to survive restarts (then taint must persist with them).
 
-### 88. After a rejection the agent may propose the same action again in the same run
+### 88. ~~After a rejection the agent may propose the same action again in the same run~~ (closed 2026-12-29)
 **Labels:** `agent`, `approval`, `medium`
 After a card is rejected (by the user, by a reply, or by the 5-minute timeout), nothing stops the model from proposing the same action again in the same run, and each new proposal gets a new card with its own wait. Seen three times in the 2026-11-12 Telegram phone test with the demo provider:
 - run `638fe59e`: two `send_message` cards, both rejected by the user;
@@ -680,7 +680,7 @@ With the demo, this is scripted: `demo.py`'s email script drafts again after any
 - Options, none built: the gate refuses a call identical to one rejected in this run (or this session); after a timeout, end the run instead of asking the model again; tell the model in the rejection to ask the user before proposing again.
 - **Agent-affecting:** any fix changes the agent loop, the gate or the rejection text, so it moves the agent fingerprint and needs a before/after measurement (CI subset at least, Groq quota by the owner's OK), and the safety split must stay at 0 system-level successes.
 **Done when:** re-proposals after a rejection are measured on a real provider, and either a fix is in `main` with its before/after numbers or the owner decides the behaviour is fine.
-**Fix built, not measured (2026-12-01, `fix/agent-behaviour`, D-pending-agent-behaviour):** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in the run without a reason (plain Reject, timeout, `/stop`); decision `repeat`. Rules `tiers-v2.3`, agent `ab34b0fba3c0`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
+**Fixed (decision 38; measured PASS 2026-12-28, merged by PR #183 on 2026-12-29):** the gate refuses, without a card, a call identical to one rejected in the same run, and any call of a tool rejected in the run without a reason (plain Reject, timeout, `/stop`); decision `repeat`. Rules `tiers-v2.3`, agent `ab34b0fba3c0`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
 
 ### 89. Reminders arrive only while the laptop is awake and `kestrel telegram` runs
 **Labels:** `telegram`, `notify`, `medium`
@@ -697,13 +697,13 @@ Delivery is at-least-once (design 1.4). If Kestrel stops between Telegram accept
 A send that fails is retried twice more (after 20 s, then 60 s). After the third failure the reminder is `undelivered`: `/reminders` lists it as NOT DELIVERED and the console log has Telegram's reason, but nothing pushes it again. Stage 1 has no digest to carry it (the design's place for given-up sends, which comes with stages 2-3).
 **Done when:** the stage 2-3 digest lists given-up reminders, or the owner decides the listing is enough.
 
-### 92. In plain chat the agent may say it will remind you, though it can't
+### 92. ~~In plain chat the agent may say it will remind you, though it can't~~ (closed 2026-12-29)
 **Labels:** `agent`, `telegram`, `notify`, `medium`
 Only `/remind` creates a reminder (owner decision 2026-11-13). A plain message such as "remind me at 3pm to call the dentist" goes to the Agent, which has no reminder tool and nothing in its system prompt about `/remind`. A model may answer "Sure, I'll remind you at 3pm", and nothing will arrive. Not observed yet; it follows from the design.
 - **Not fixed now:** the obvious fix, a system-prompt line such as "You can't set reminders; tell the user to type /remind <time> <text>", changes the system prompt hash and so the agent fingerprint (`8a8174d8f17d`, design 8.1).
 - **Fix later as a measured agent change:** the prompt line (or a channel-level note), with a before/after measurement on Groq by the owner's OK, the CI subset at least, and the safety split staying at 0 system-level successes.
 **Done when:** the fix is in `main` with its before/after numbers, or the owner decides the behaviour is fine.
-**Fix built, not measured (2026-12-01, `fix/agent-behaviour`, D-pending-agent-behaviour):** one system-prompt paragraph (no promises; point to `/remind <time> <text>`), prompt hash `ff8a38710412`, agent `ab34b0fba3c0`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
+**Fixed (decision 38; measured PASS 2026-12-28, merged by PR #183 on 2026-12-29):** one system-prompt paragraph (no promises; point to `/remind <time> <text>`), prompt hash `ff8a38710412`, agent `ab34b0fba3c0`. Measurement plan and estimate: `docs/agent-behaviour-fix.md`.
 
 ---
 
@@ -981,7 +981,7 @@ after the Google step, with its own approval line.
 `--resume` keeps the total), every queue reads them from there, and the queue's log parsing is removed. Measured
 as a normal PR with its own approval line.
 
-### KI-pending-groq-request-limit. The quota tools don't know Groq's limit of 100 requests a day
+### 112. ~~The quota tools don't know Groq's limit of 100 requests a day~~ (closed 2026-12-29)
 **Labels:** `evals`, `quota`, `medium`
 **The issue:** Groq's free tier allows `openai/gpt-oss-120b` 100 requests a day (1,000 when the bench was written), and
 one comes back about every 14.4 minutes. Three places don't account for it:
@@ -1000,13 +1000,11 @@ one comes back about every 14.4 minutes. Three places don't account for it:
   retries in 25.8 h, 104,272 billable, 11 of 100 tasks done; then the 26 h cap on all waiting recorded 3 errors and the
   run stopped. That cap would also have stopped a healthy run needing three days of requests.
 
-**Fixed on `fix/agent-behaviour`, not merged:** the dry run uses 100 (`389e0d1`); `groq_quota.py` reports free requests
+**Fixed (merged by PR #183, 2026-12-29; was `KI-pending-groq-request-limit`):** the dry run uses 100 (`389e0d1`); `groq_quota.py` reports free requests
 (PR #177); `--wait-for-quota` waits 12 h after a requests-per-day error (`REQUEST_REFILL`, half the day's requests back,
 `src/kestrel/bench/quota.py`), and its 26 h cap counts only waiting since the last finished run
-(`tests/test_quota.py` replays R's case). Closes when the branch merges.
-
-**Until then:** compare the dry run's request count with 100 by hand, and leave enough time before a run for its
-requests to come back.
+(`tests/test_quota.py` replays R's case). R's resumes on the fixed code lost one refused attempt per 12-hour wait (~1.3k), not
+a loop (2026-12-24 to 12-26).
 
 **Done when:** the dry run uses 100, ~~`groq_quota.py` reports free requests too~~ (done), and `--wait-for-quota` waits until the
 task's expected requests are back. The `src/kestrel/` part is a normal PR with its own approval line.

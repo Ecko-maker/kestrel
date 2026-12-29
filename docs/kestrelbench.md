@@ -128,7 +128,7 @@ uv run kestrel bench run --sample 20 --repeat 3 --pause 3             # 60 runs
 - **History:** the earlier figure of 57,000 assumed Groq caches 68% of tokens, which no full run has shown.
 - **Fit:** its tokens fit one day of Groq's free tier for gpt-oss-120b (200,000 a day; cached tokens not counted), but its requests don't since the limit became 100 a day (December 2026): about 16 hours of waiting on top of a full allowance. Its tokens don't fit alongside a full 100-task run, which alone costs about 235,000 billable (run 2, measured).
 
-**Estimates:** `--dry-run` still compares requests with the old limit of 1,000 a day (KI-pending-groq-request-limit): check its request count against 100 yourself. It uses measured per-task tokens from `--estimate-from`, `--reuse` or `--resume`. Otherwise, for the main split on the pinned run's model, it uses the pinned run 2 (`evals/baselines/`). Failing both, it falls back to averages (3,300 agent tokens per task, 500 per judge call, 75% billable).
+**Estimates:** `--dry-run` compares requests with Groq's 100 a day (known issue 112, fixed 2026-12-29). It uses measured per-task tokens from `--estimate-from`, `--reuse` or `--resume`. Otherwise, for the main split on the pinned run's model, it uses the pinned run 2 (`evals/baselines/`). Failing both, it falls back to averages (3,300 agent tokens per task, 500 per judge call, 75% billable).
 
 ## Calibrating the judge
 

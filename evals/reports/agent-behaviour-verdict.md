@@ -71,7 +71,7 @@ Both sides complete: 30/30 graded each, 0 errors, agents `8a8174d8f17d` and `ab3
 | D | 2026-12-19: cap 70,000, run as `--token-budget 60000`, "in the same week as R" | **52,124** (agent 46,939 by the traces, 74 calls, plus the judge's 5,185; the file says the same) | no |
 
 - **R spent ~215k in dropped retries.** Two 15-minute retry loops after Groq's daily request limit (12-21/22 and 12-22/23)
-  spent ~104k each, before `--wait-for-quota` was fixed to wait 12 hours (`a37593e`, KI-pending-groq-request-limit).
+  spent ~104k each, before `--wait-for-quota` was fixed to wait 12 hours (`a37593e`, known issue 112).
 - R never passed the cap in force at the time: 231,935 at the first raise (cap then 290,000), 293,192 at the second
   (cap then 470,000).
 - R alone is 427,738 against a planned ~245k (+75%), all of it from the retry loops.
