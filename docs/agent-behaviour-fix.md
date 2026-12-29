@@ -1,7 +1,7 @@
 # Agent behaviour fix: no reminder promises, no second card for a rejected action
 
 **Status:** built and tested offline on `fix/agent-behaviour` (off `main` `d7231d7`), 2026-12-01; `main` (`951dc54`) merged in
-2026-12-16. **Not measured, no PR** (a PR touching `src/kestrel/` runs the CI subset on Groq). Decision name `D-pending-agent-behaviour`. Fixes known
+2026-12-16. **Measured PASS 2026-12-28** (`evals/reports/agent-behaviour-verdict.md`), **merged 2026-12-29** (PR #183, `9e87e20`). Decision 38 (was `D-pending-agent-behaviour`). Fixes known
 issues #92 (`KI-pending-agent-claims-reminder` in the owner's program) and #88 (`KI-pending-reproposal-after-reject`).
 
 ## 1. What changes, exactly
