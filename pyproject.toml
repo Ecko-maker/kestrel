@@ -10,13 +10,13 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "ddgs>=9.16.1",
-    "fastapi>=0.165.2",
-    "mcp>=2.3.0",
-    "openai>=3.66.0",
-    "python-dotenv>=1.2.4",
-    "pyyaml>=6.0.4",
+    "fastapi>=0.169.1",
+    "mcp>=2.4.1",
+    "openai>=3.76.1",
+    "python-dotenv>=1.2.5",
+    "pyyaml>=6.0.5",
     "tzdata>=2026.6",
-    "uvicorn>=0.56.0",
+    "uvicorn>=0.58.0",
     "websockets>=17.4",
 ]
 
@@ -27,8 +27,8 @@ kestrel-data = "kestrel.data.server:main"
 
 [project.optional-dependencies]
 wake = [
-    "comtypes>=1.5.0 ; sys_platform == 'win32'",
-    "pywhispercpp>=1.5.1",
+    "comtypes>=1.5.1 ; sys_platform == 'win32'",
+    "pywhispercpp>=1.5.3",
     "sounddevice>=0.5.6",
     "soundfile>=0.14.0",
     "vosk>=0.3.45",
@@ -38,7 +38,7 @@ train = [
     "bitsandbytes>=0.50.2",
     "datasets>=5.1.0",
     "peft>=0.21.2",
-    "torch>=2.15.0",
+    "torch>=2.16.0",
     "transformers>=5.20.1",
     "trl>=1.16.0",
 ]
@@ -55,20 +55,20 @@ data = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.13,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
-    "mypy>=2.4.1",
+    "mypy>=2.5.0",
     "numpy>=2.5.5",
-    "playwright>=1.65.3",
+    "playwright>=1.66.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.17.6",
-    "types-pyyaml>=6.0.12.20261206",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12.20261226",
 ]
 
 [tool.ruff]
