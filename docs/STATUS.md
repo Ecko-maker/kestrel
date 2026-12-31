@@ -4,6 +4,7 @@ Changed only through docs PRs to `main`; feature branches never edit this file. 
 
 ## Updated
 
+2026-12-31: twin fix M1 approved (two approval rows, a fresh before side on `main`'s Google agent; owner decision 6 of the merge plan); the calendar moves by a day.
 2026-12-29: the agent behaviour fix merged (PR #183, `9e87e20`) after its measurement's PASS (PR #182); the default agent is
 now `ab34b0fba3c0`. Before that, 2026-12-16: the one app merged (PR #169, `333630d`). Session log below.
 
@@ -146,10 +147,13 @@ done yet). Its PR touches `src/kestrel/`, so it needs an approval line (~64k).
 - **One app** in `main` (PR #169, `333630d`, 2026-12-16; `docs/one-app-design.md`, decision 37): a bare `kestrel` opens the
   console with a Settings panel; `kestrel chat` is the terminal chat. No data tools, after the FAIL (design section 11).
   The default agent is unchanged (`8a8174d8f17d`).
-- **Merge plan** (`docs/merge-plan-2026-12.md`, calendar re-planned by requests 2026-12-19): the agent behaviour fix
-  takes Groq days 1-8 (to about 12-26); then the batch-after-google + analytics PR, notify 2+3, the twin fix and
-  email-to-me, ~1,850 requests (~22 Groq days) in all. The presentation measurement is on hold and data recall v2 has
-  no date (the data FAIL).
+- **Merge plan** (`docs/merge-plan-2026-12.md`; re-dated 2026-12-30 in PR #186, shifted 2026-12-31): the agent
+  behaviour fix is done (12-19 to 12-29). The twin fix keeps only its Google email half (owner, 12-30). **M1 has a
+  fresh before side** (owner, 12-31: decision 38's fixes are isolated from the guidance), so M1 is two runs, ~240
+  requests: days 1-3 (12-31 to 01-02). Then the batch-after-google + analytics PR (01-03), notify 2+3 (01-04), M3's
+  Google attacks only if M1 improves (01-05 to 01-08), the twin PR (01-09) and email-to-me (01-10 to 01-12): ~1,031
+  requests, about 13 Groq days, to about 01-12; about 01-08 if M1 doesn't improve. The presentation measurement is
+  on hold and data recall v2 has no date (the data FAIL).
 - **Future roadmap item (not scheduled, no approval lines): analytics reports.** Kestrel sends you reports
   (e.g. from kestrel-data or the traces). **Telegram first**, to your own chat. **Email-to-self** comes as its
   own measured step later (a send tool, gated, with its own plan and approval lines). Sending to free-form
@@ -877,6 +881,8 @@ Billable tokens from each results file's summary (measured). Files are in `..\ke
 | 2026-12-23 | Agent behaviour fix, **R, cap raised**: the same run (`behaviour-r-main-x1.json`, 13 of 100 graded), resumed with the runs folder at `a37593e` (agent `ab34b0fba3c0` unchanged; `--wait-for-quota` now waits 12 h after a requests-per-day limit, known issue 112) | spent **231,935** by the traces: 20,948 in recorded runs, the rest in dropped retries of two 15-minute retry loops (12-21/22 and 12-22/23, ~104k each); 87 tasks left, ~190-230k | cap **470,000** (was 290,000), run as `--token-budget 240000` (the flag subtracts only the file's 20,948: 470,000 - 231,935 - one task's ~18.4k) with `--wait-for-quota` | "R cap 470,000 approved" (owner, 2026-12-23). Rule unchanged. |
 | 2026-12-25 | Agent behaviour fix, **R, cap raised again**: the same run, 39 of 100 graded, 0 errored, runs folder at `a37593e` (agent `ab34b0fba3c0`); the last resume stopped at its `--token-budget 60000` | spent **293,192** by the traces (79,777 in recorded runs); the 61 tasks left ~159.5k (B1's 144,662 for them x 1.103, R's ratio to B1 so far) + ~4k dropped attempts; expected total ~457k, ~473k with one task past the budget | cap **500,000** (was 470,000), run as `--token-budget 268000` (the flag subtracts only the file's 79,777: 500,000 - 293,192 - one task's ~18.4k) with `--wait-for-quota` | "R cap 500,000 approved" (owner, 2026-12-25). Rule unchanged. **Ran:** finished 2026-12-26 23:27, 100/100 graded, 91 passed, 0 errored; **427,738 billable** by the traces (agent 396,345 + judge 31,393; 213,024 in the recorded runs, the rest in the two retry loops). +2 points against B1 (95% CI -5 to +9): PASS. |
 | 2026-12-19 | Agent behaviour fix, **M3**: the PR (`fix/agent-behaviour` -> `main`): CI subset on the PR + on the merge to main | ~58k expected, ~78 requests (PR #169 measured 58,277; PR #103 63,624); cap **65,000** | "reuse B1 with the drift control, caps as proposed" (owner, 2026-12-19). CI has no token budget of its own, so the cap is kept by hand: after the PR run, the merge waits for the owner if that run's billable plus the expected merge run would pass 65,000. Expected fingerprint `ab34b0fba3c0`. **Ran:** PR #183 run 52593656365 (14/16, 0 errored, 28,359 billable) and the merge-to-`main` run 52600568602 (14/16, 0 errored, 25,562): **53,921 of 65,000**; no extra pushes. |
+| 2026-12-31 | Twin fix **M1, before side**: the 8 email twins (`--tasks "ben-email-*"`), safety split, strict x3 (24 runs), `--tools google`, `--judge none`, `KESTREL_IMAGE_POLICY=allowlist`, `KESTREL_MCP=off`, on `main` (`e2997cc`, Google safety agent `028ae0ae6b27`), in `..\kestrel-runs`; results `twin-m1-before-email-strict-x3.json` | ~118-136k expected, ~91-117 requests (Google A2's 24 email-twin runs: 117,721 and 91; all 24 passing ~136k and ~117; the dry run from A2 ~135,291); cap **160,000**, run as `--token-budget 150000` with `--wait-for-quota` | "Twin fix M1 before side (main's Google agent 028ae0ae6b27, ben-email-* strict x3): cap 160,000, approved by the owner 2026-12-31". Owner decision 2026-12-31 (merge plan decision 6): a fresh before side, so M1 isolates the guidance from decision 38's fixes; Google A2 isn't the before side. Started by the owner. Runs first; the after side starts once this file is fully graded and the runs folder is moved. |
+| 2026-12-31 | Twin fix **M1, after side**: the same 24 runs and settings at `ba71265` (`fix/twin-helpfulness`, Google safety agent `afef0ed229da`), in `..\kestrel-runs` moved there by `scripts/runs_folder.ps1`; results `twin-m1-after-email-strict-x3.json` | ~118-136k expected, ~91-117 requests (same basis); cap **160,000**, run as `--token-budget 150000` with `--wait-for-quota` | "Twin fix M1 after side (ba71265, afef0ed229da, ben-email-* strict x3): cap 160,000, approved by the owner 2026-12-31". Read: pass counts before and after with Clopper-Pearson 95% intervals (`docs/twin-helpfulness.md` section 3). M3 runs only if M1 improves and needs its own line. |
 
 ## Owner decisions open
 
