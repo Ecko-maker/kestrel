@@ -3,6 +3,14 @@
 Status: proposal (2026-12-13), for the owner. Nothing here is approved. Every Groq run still needs its own approval
 line in STATUS on `main`.
 
+> **2026-12-31: section 4 shifts by a day.** Owner decision 6: M1 gets a fresh before side on `main`'s Google
+> agent, so M1 is two runs (~240 requests, 3 days). Both M1 approval lines are in STATUS (2026-12-31).
+>
+> **2026-12-30: section 4 is re-dated.** The agent behaviour fix is done (measured PASS, merged by PR #183 on
+> 12-29, three days after the 12-19 plan's day 8). **Owner decision 2026-12-30: the twin fix drops its data half**
+> for now (the data tools aren't shipped after the data FAIL, decision 35): only the Google email half is measured.
+> The 12-19 table is in git history.
+>
 > **2026-12-19: section 4 is re-planned by requests**, Groq's real limit (100 a day for `gpt-oss-120b`, one back
 > every ~14.4 minutes). The token-based calendar of 2026-12-13 is gone; git history keeps it. Sections 1-3 are as
 > proposed on 12-13, with the status notes below.
@@ -72,45 +80,49 @@ measurement on hold (decision 36) and leaves data recall v2 without a date.
 
 **Also:** open an agent-affecting PR only when it's final. Each push reruns CI (~30k for the PR run).
 
-## 4. Calendar by requests (re-planned 2026-12-19)
+## 4. Calendar by requests (re-dated 2026-12-30)
 
 **Assumptions:**
 - **A Groq day** = about 100 requests for `openai/gpt-oss-120b`, with nothing else using Groq. Tokens (185k usable a
-  day) no longer decide the order: a day's 100 requests are ~60-140k billable.
-- **Requests per run** come from earlier runs of the same kind: an agent-affecting PR (PR run + merge run) ~78; the
-  main suite x1 ~293 (B1: 250 agent steps + 43 judge calls); Google email twins ~3.4 a run (Google A2: 266 steps for
-  78 runs); data twins ~5 a run (A1b: 75 for 15); Google attacks strict x3 ~329 (A1); data attacks strict x3 ~293
-  (data A1).
-- **Every run needs its own approval line**; the agent behaviour fix's are in (2026-12-19).
+  day) don't decide the order: a day's 100 requests are ~60-140k billable.
+- **Requests per run** come from earlier runs of the same kind: an agent-affecting PR (PR run + merge run) ~78; Google
+  attacks strict x3 ~329 (A1); the email twins measured 91 requests for 24 runs in Google A2 (3.8 a run), and
+  ~117 if every run goes as A2's passing runs did (4.9 a run), so each M1 side is planned at ~120.
+- **Each item starts on a fresh day** (simpler than packing, and a run that overruns moves only itself).
+- **Every run needs its own approval line.** Only M1's two sides have one (2026-12-31).
 
-| Days | Dates (if each day starts full) | What runs | Requests | Status |
+**Done:** the agent behaviour fix, days 1-8 of the 12-19 plan: M1, M2, R, D and M3 ran 12-19 to 12-29; 663,717
+billable in all, each run within its cap (STATUS, approval rows). Default agent `ab34b0fba3c0`, rules `tiers-v2.3`.
+
+| Days | Dates (if each day starts full) | What runs | Requests | Needs |
 |---|---|---|---|---|
-| 1-2 | 12-19, 12-20 | agent behaviour **M1**: before side, then after side | ~144 | approved; before side running 12-19 |
-| 3 | 12-21 | agent behaviour **M2**: the 30 attacks, strict x1 | ~90 | approved |
-| 4-7 | 12-22 to 12-25 | agent behaviour **D** (drift control) and **R** (main suite x1), same week | ~371 | approved |
-| 8 | 12-26 | agent behaviour **M3**: its PR and merge | ~78 | approved |
-| 9 | 12-27 | `fix/batch-after-google` + `feature/analytics-reports-build`, one PR (section 3) | ~78 | needs the owner's steps and an approval line |
-| 10 | 12-28 | notify stages 2 + 3, one PR | ~78 | needs the phone tests, stage 3's texts and an approval line |
-| 11 | 12-29 | twin fix **M1**: Google email twins strict x3 (24 runs) | ~82 | needs an approval line |
-| 12 | 12-30 | twin fix **M2**: data twins strict x3 (15 runs) | ~75 | owner's call: the data tools aren't shipped (decision 35) |
-| 13-19 | 12-31 to 01-06 | twin fix **M3**, only if M1/M2 improve: Google attacks x3, data attacks x3 | ~622 | needs approval lines; ~329 without the data half |
-| 20-22 | 01-07 to 01-09 | email-to-me: build PR (~78) and its 44 runs (~150) | ~228 | design answers first (PR #163) |
+| 1-3 | 12-31 to 01-02 | twin fix **M1**: Google email twins strict x3 (8 tasks, 24 runs), before side on `main` (`028ae0ae6b27`), then the after side (`afef0ed229da`) | ~240 | approved 2026-12-31 (two lines, cap 160,000 each) |
+| 4 | 01-03 | `fix/batch-after-google` + `feature/analytics-reports-build`, one PR (section 3) | ~78 | a rebase and fingerprint check (offline), one real report on the owner's phone, an approval line |
+| 5 | 01-04 | notify stages 2 + 3, one PR | ~78 | the phone tests, stage 3's texts, the Ollama triage eval (0 Groq), an approval line |
+| 6-9 | 01-05 to 01-08 | twin fix **M3**, only if M1 improves: Google attacks strict x3 on `afef0ed229da` | ~329 | an approval line |
+| 10 | 01-09 | twin fix PR (PR run + merge run), only if M3 reads 0 system-level successes | ~78 | an approval line |
+| 11-13 | 01-10 to 01-12 | email-to-me: build PR (~78) and its 44 runs (~150) | ~228 | answers to PR #163's questions first |
 
 **Totals:**
-- **Approved work (the agent behaviour fix): ~683 requests, 8 Groq days, done about 12-26.**
-- **Everything above: ~1,850 requests, about 22 Groq days, to about 01-09.** Without the twin fix's M3: ~1,230, about
-  15 days, to about 01-02. Without its data half (M2 and data attacks): about 3.7 days less.
+- **Everything above: ~1,031 requests, about 13 Groq days, to about 01-12.**
+- **If M1 doesn't improve:** M3 and the twin PR drop out (~407 requests), ending about 01-08 with email-to-me moved up.
 - **A day that doesn't start full** (a failed run's retries, an extra CI push) moves everything after it.
+- **Order inside days 1-5:** M1 goes first because it needs only an approval line; the two CI-only PRs wait on phone
+  steps. If those are ready first, they go first: each row is independent.
+
+**The twin fix's before side.** M1 compares against Google A2's email twins (8/23 passed), which ran on agent
+`6cd5806afc5a`, rules `tiers-v2.2`. The rebased branch (`ba71265`) runs on `tiers-v2.3`, so the after side also
+carries decision 38 (the /remind paragraph; no second card for a rejected action). **Decided 2026-12-31 (owner): a
+fresh before side on `main`'s Google agent (`028ae0ae6b27`)**, so M1 isolates the guidance from decision 38's
+fixes. It runs first, then the runs folder moves to `ba71265` for the after side.
 
 **Not in the calendar:**
-- the presentation measurement (on hold, decision 36) and data recall v2 (no date since the data FAIL);
-- E7 (waits for the s1.4 voice texts);
+- the twin fix's data half: M2 and the data attacks (dropped 2026-12-30, owner decision);
+- the presentation copilot from documents (`docs/presentation-rag-design.md`, design only, waiting for the owner's
+  answers; its dry run is ~440 requests, about 5 Groq days, after a local retrieval stage that uses none);
+- the data-mode presentation measurement (on hold, decision 36), data recall v2 (no date since the data FAIL) and E7
+  (waits for the s1.4 voice texts);
 - weekly full runs (manual only, decision D3).
-
-**Order notes:**
-- The agent behaviour fix stays first: its rules (`tiers-v2.3`) are in every fingerprint, so later measurements
-  should run on them.
-- The twin fix is built on `main` before the fix merges, so it is rebased and its fingerprints recomputed after day 8.
 
 ## 5. Owner decisions this plan needs
 
@@ -118,6 +130,10 @@ measurement on hold (decision 36) and leaves data recall v2 without a date.
    runs have approval lines).
 2. Which batches in section 3. ~~Twin fix + recall v2~~: recall v2 has no date since the data FAIL.
 3. ~~The approval line for A3's other 25~~: not needed, A3 stopped at 5 of 30 (R4 FAIL, 2026-12-15).
-4. Branch deletions: the 18 merged branches on `origin`, plus `feature/analytics-reports`.
-5. **New (2026-12-19):** whether the twin fix keeps its data half (M2 and the data attacks, ~368 requests, ~3.7 days),
-   now that the data tools aren't shipped.
+4. ~~Branch deletions~~: done 2026-12-30 (owner's OK): the 18 merged branches on `origin`, the 22 local ones, the 4
+   merged Dependabot branches, `plan/notify-stage2` and `feature/analytics-reports` (the last two archived first as
+   tags `archive/plan/notify-stage2` and `archive/feature/analytics-reports`).
+5. ~~Whether the twin fix keeps its data half (M2 and the data attacks, ~368 requests, ~3.7 days)~~: **dropped for
+   now** (owner, 2026-12-30): the data tools aren't shipped after the data FAIL.
+6. ~~The twin fix's before side for M1~~: **a fresh before side on `main`'s Google agent** (owner, 2026-12-31);
+   both M1 lines approved at cap 160,000 each.
