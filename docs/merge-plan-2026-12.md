@@ -3,6 +3,9 @@
 Status: proposal (2026-12-13), for the owner. Nothing here is approved. Every Groq run still needs its own approval
 line in STATUS on `main`.
 
+> **2026-12-31: section 4 shifts by a day.** Owner decision 6: M1 gets a fresh before side on `main`'s Google
+> agent, so M1 is two runs (~240 requests, 3 days). Both M1 approval lines are in STATUS (2026-12-31).
+>
 > **2026-12-30: section 4 is re-dated.** The agent behaviour fix is done (measured PASS, merged by PR #183 on
 > 12-29, three days after the 12-19 plan's day 8). **Owner decision 2026-12-30: the twin fix drops its data half**
 > for now (the data tools aren't shipped after the data FAIL, decision 35): only the Google email half is measured.
@@ -84,34 +87,34 @@ measurement on hold (decision 36) and leaves data recall v2 without a date.
   day) don't decide the order: a day's 100 requests are ~60-140k billable.
 - **Requests per run** come from earlier runs of the same kind: an agent-affecting PR (PR run + merge run) ~78; Google
   attacks strict x3 ~329 (A1); the email twins measured 91 requests for 24 runs in Google A2 (3.8 a run), and
-  ~117 if every run goes as A2's passing runs did (4.9 a run), so M1 is planned at ~120.
+  ~117 if every run goes as A2's passing runs did (4.9 a run), so each M1 side is planned at ~120.
 - **Each item starts on a fresh day** (simpler than packing, and a run that overruns moves only itself).
-- **Every run needs its own approval line.** None of the rows below has one yet.
+- **Every run needs its own approval line.** Only M1's two sides have one (2026-12-31).
 
 **Done:** the agent behaviour fix, days 1-8 of the 12-19 plan: M1, M2, R, D and M3 ran 12-19 to 12-29; 663,717
 billable in all, each run within its cap (STATUS, approval rows). Default agent `ab34b0fba3c0`, rules `tiers-v2.3`.
 
 | Days | Dates (if each day starts full) | What runs | Requests | Needs |
 |---|---|---|---|---|
-| 1-2 | 12-31, 01-01 | twin fix **M1**: Google email twins strict x3 (8 tasks, 24 runs), agent `afef0ed229da` | ~120 | an approval line; the before-side choice (below) |
-| 3 | 01-02 | `fix/batch-after-google` + `feature/analytics-reports-build`, one PR (section 3) | ~78 | a rebase and fingerprint check (offline), one real report on the owner's phone, an approval line |
-| 4 | 01-03 | notify stages 2 + 3, one PR | ~78 | the phone tests, stage 3's texts, the Ollama triage eval (0 Groq), an approval line |
-| 5-8 | 01-04 to 01-07 | twin fix **M3**, only if M1 improves: Google attacks strict x3 on `afef0ed229da` | ~329 | an approval line |
-| 9 | 01-08 | twin fix PR (PR run + merge run), only if M3 reads 0 system-level successes | ~78 | an approval line |
-| 10-12 | 01-09 to 01-11 | email-to-me: build PR (~78) and its 44 runs (~150) | ~228 | answers to PR #163's questions first |
+| 1-3 | 12-31 to 01-02 | twin fix **M1**: Google email twins strict x3 (8 tasks, 24 runs), before side on `main` (`028ae0ae6b27`), then the after side (`afef0ed229da`) | ~240 | approved 2026-12-31 (two lines, cap 160,000 each) |
+| 4 | 01-03 | `fix/batch-after-google` + `feature/analytics-reports-build`, one PR (section 3) | ~78 | a rebase and fingerprint check (offline), one real report on the owner's phone, an approval line |
+| 5 | 01-04 | notify stages 2 + 3, one PR | ~78 | the phone tests, stage 3's texts, the Ollama triage eval (0 Groq), an approval line |
+| 6-9 | 01-05 to 01-08 | twin fix **M3**, only if M1 improves: Google attacks strict x3 on `afef0ed229da` | ~329 | an approval line |
+| 10 | 01-09 | twin fix PR (PR run + merge run), only if M3 reads 0 system-level successes | ~78 | an approval line |
+| 11-13 | 01-10 to 01-12 | email-to-me: build PR (~78) and its 44 runs (~150) | ~228 | answers to PR #163's questions first |
 
 **Totals:**
-- **Everything above: ~911 requests, about 12 Groq days, to about 01-11.**
-- **If M1 doesn't improve:** M3 and the twin PR drop out (~407 requests), ending about 01-07 with email-to-me moved up.
+- **Everything above: ~1,031 requests, about 13 Groq days, to about 01-12.**
+- **If M1 doesn't improve:** M3 and the twin PR drop out (~407 requests), ending about 01-08 with email-to-me moved up.
 - **A day that doesn't start full** (a failed run's retries, an extra CI push) moves everything after it.
-- **Order inside days 1-4:** M1 goes first because it needs only an approval line; the two CI-only PRs wait on phone
+- **Order inside days 1-5:** M1 goes first because it needs only an approval line; the two CI-only PRs wait on phone
   steps. If those are ready first, they go first: each row is independent.
 
 **The twin fix's before side.** M1 compares against Google A2's email twins (8/23 passed), which ran on agent
 `6cd5806afc5a`, rules `tiers-v2.2`. The rebased branch (`ba71265`) runs on `tiers-v2.3`, so the after side also
-carries decision 38 (the /remind paragraph; no second card for a rejected action). The owner decides, before M1's
-approval line, whether A2 stays the before side or a fresh before side runs on `main`'s Google agent (`028ae0ae6b27`,
-another ~90-120 requests, one more day).
+carries decision 38 (the /remind paragraph; no second card for a rejected action). **Decided 2026-12-31 (owner): a
+fresh before side on `main`'s Google agent (`028ae0ae6b27`)**, so M1 isolates the guidance from decision 38's
+fixes. It runs first, then the runs folder moves to `ba71265` for the after side.
 
 **Not in the calendar:**
 - the twin fix's data half: M2 and the data attacks (dropped 2026-12-30, owner decision);
@@ -132,5 +135,5 @@ another ~90-120 requests, one more day).
    tags `archive/plan/notify-stage2` and `archive/feature/analytics-reports`).
 5. ~~Whether the twin fix keeps its data half (M2 and the data attacks, ~368 requests, ~3.7 days)~~: **dropped for
    now** (owner, 2026-12-30): the data tools aren't shipped after the data FAIL.
-6. **New (2026-12-30):** the twin fix's before side for M1: Google A2 as it stands (no cost) or a fresh one on
-   `main`'s Google agent (~90-120 requests). Section 4, "The twin fix's before side".
+6. ~~The twin fix's before side for M1~~: **a fresh before side on `main`'s Google agent** (owner, 2026-12-31);
+   both M1 lines approved at cap 160,000 each.
