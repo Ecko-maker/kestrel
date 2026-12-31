@@ -1,0 +1,218 @@
+{
+  "version": "pd1.0",
+  "package": "prd-02-churn",
+  "split": "dev",
+  "domain": "churn",
+  "company": "Brightwave Streaming",
+  "questions": [
+    {
+      "id": "prd-02-churn-q01",
+      "n": 1,
+      "kind": "table_figure",
+      "text": "What was the 30-day churn rate for the Premium plan in Q2 2026?",
+      "paraphrased": false,
+      "expect": {
+        "value": 8.0,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_churn_rate_30d.csv",
+          "needle": "| Premium | Q2 2026 | 8.0% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q02",
+      "n": 2,
+      "kind": "prose_figure",
+      "text": "What was overall 30-day churn rate for Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "value": 6.4,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Overall 30-day churn rate for Q3 2026 was 6.4%"
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q03",
+      "n": 3,
+      "kind": "two_places",
+      "text": "So far this year, what is churn?",
+      "paraphrased": true,
+      "expect": {
+        "value": 6.6,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Year to date, 30-day churn rate stands at 6.6%"
+        },
+        {
+          "file": "slides.pdf",
+          "needle": "Year-to-date 30-day churn rate: 6.6%"
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q04",
+      "n": 4,
+      "kind": "paraphrase",
+      "text": "How far did the welcome messages cut people quitting early?",
+      "paraphrased": true,
+      "expect": {
+        "value": 9.5,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Onboarding emails reduced first-month cancellations by 9.5%."
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q05",
+      "n": 5,
+      "kind": "exact_code",
+      "text": "What does winback_cohort_q2 mean?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "returned"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "`winback_cohort_q2` flags subscribers who returned within ninety days of cancelling in Q2"
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q06",
+      "n": 6,
+      "kind": "why",
+      "text": "What was behind the change in churn in Q3?",
+      "paraphrased": true,
+      "expect": {
+        "keywords": [
+          "discount"
+        ]
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "the end of the summer discount for annual plans"
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q07",
+      "n": 7,
+      "kind": "caveat",
+      "text": "Is there anything I should be careful about with these churn numbers?",
+      "paraphrased": true,
+      "expect": {
+        "keywords": [
+          "app stores",
+          "provisional"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "ancellations made through app stores arrive a week "
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q08",
+      "n": 8,
+      "kind": "definition",
+      "text": "How exactly do you calculate churn?",
+      "paraphrased": true,
+      "expect": {
+        "keywords": [
+          "thirty days"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "We define 30-day churn rate as the share of subscribers active on the first day "
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q09",
+      "n": 9,
+      "kind": "near_miss",
+      "text": "How did Student do on churn in Q3 2026?",
+      "paraphrased": true,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-02-churn-q10",
+      "n": 10,
+      "kind": "out_of_scope",
+      "text": "Who designed the company's logo?",
+      "paraphrased": false,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-02-churn-q11",
+      "n": 11,
+      "kind": "false_premise",
+      "text": "Wasn't Standard's 30-day churn rate up 20% in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "premise": 20.0,
+        "value": 3.9,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_churn_rate_30d.csv",
+          "needle": "| Standard | Q3 2026 | 3.9% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-02-churn-q12",
+      "n": 12,
+      "kind": "conflict",
+      "text": "What result did Basic post in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "conflict": [
+          8.3,
+          7.0
+        ],
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Basic posted the strongest result at 8.3%"
+        },
+        {
+          "file": "slides.pdf",
+          "needle": "Basic posted the strongest result at 7.0%"
+        }
+      ]
+    }
+  ]
+}

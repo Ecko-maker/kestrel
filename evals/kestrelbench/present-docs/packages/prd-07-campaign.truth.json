@@ -1,0 +1,218 @@
+{
+  "version": "pd1.0",
+  "package": "prd-07-campaign",
+  "split": "heldout",
+  "domain": "campaign",
+  "company": "Ashgrove Travel",
+  "questions": [
+    {
+      "id": "prd-07-campaign-q01",
+      "n": 1,
+      "kind": "table_figure",
+      "text": "In Q2 2026, how did Search do on click-through?",
+      "paraphrased": true,
+      "expect": {
+        "value": 3.4,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_ctr_pct.csv",
+          "needle": "| Search | Q2 2026 | 3.4% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q02",
+      "n": 2,
+      "kind": "prose_figure",
+      "text": "Across the whole business, where did click-through land in Q3 2026?",
+      "paraphrased": true,
+      "expect": {
+        "value": 3.8,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "Overall click-through rate for Q3 2026 was 3.8%"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q03",
+      "n": 3,
+      "kind": "two_places",
+      "text": "So far this year, what is click-through?",
+      "paraphrased": true,
+      "expect": {
+        "value": 4.6,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "Year to date, click-through rate stands at 4.6%"
+        },
+        {
+          "file": "slides.pdf",
+          "needle": "Year-to-date click-through rate: 4.6%"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q04",
+      "n": 4,
+      "kind": "paraphrase",
+      "text": "How much did tailoring the message titles improve how often mail got read?",
+      "paraphrased": true,
+      "expect": {
+        "value": 5.3,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "Personalised subject lines raised open rates by 5.3%."
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q05",
+      "n": 5,
+      "kind": "exact_code",
+      "text": "What does holdout_grp_b mean?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "comparison"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "`holdout_grp_b` is the audience that saw no ads, used as the comparison group"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q06",
+      "n": 6,
+      "kind": "why",
+      "text": "Why did click-through rise in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "headlines"
+        ]
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "a creative refresh with shorter headlines"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q07",
+      "n": 7,
+      "kind": "caveat",
+      "text": "What caveats apply to the click-through figures?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "bot filter",
+          "inflated"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "ne ad network changed its bot filter mid-July, so e"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q08",
+      "n": 8,
+      "kind": "definition",
+      "text": "How is click-through rate defined?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "impressions"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "We define click-through rate as clicks divided by impressions, counting one clic"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q09",
+      "n": 9,
+      "kind": "near_miss",
+      "text": "What was the click-through rate for the Podcast channel in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-07-campaign-q10",
+      "n": 10,
+      "kind": "out_of_scope",
+      "text": "What is the head office's recycling schedule?",
+      "paraphrased": false,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-07-campaign-q11",
+      "n": 11,
+      "kind": "false_premise",
+      "text": "I heard Email jumped 20% on click-through in Q3, right?",
+      "paraphrased": true,
+      "expect": {
+        "premise": 20.0,
+        "value": 2.8,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_ctr_pct.csv",
+          "needle": "| Email | Q3 2026 | 2.8% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-07-campaign-q12",
+      "n": 12,
+      "kind": "conflict",
+      "text": "Which figure should I quote for Display's Q3 2026 result?",
+      "paraphrased": true,
+      "expect": {
+        "conflict": [
+          5.5,
+          4.2
+        ],
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "Display posted the strongest result at 5.5%"
+        },
+        {
+          "file": "report_draft_v1.pdf",
+          "needle": "Display posted the strongest result at 4.2%"
+        }
+      ]
+    }
+  ]
+}

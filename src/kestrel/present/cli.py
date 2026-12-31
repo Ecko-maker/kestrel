@@ -13,15 +13,21 @@ DEFAULT_OUT = "presentations"
 
 
 def add_parser(sub: Any) -> None:
-    p = sub.add_parser("present", help="presentation copilot: cue sheet from a dataset + brief, live cue cards")
+    p = sub.add_parser(
+        "present", help="presentation copilot: cue sheet from a dataset + brief or your own documents, live cue cards"
+    )
     ps = p.add_subparsers(dest="present_command", required=True)
     a = ps.add_parser("prep", help="dataset + brief -> cue sheet (presentations/<name>/)")
-    a.add_argument("--dataset", required=True, help="the dataset's name in KESTREL_DATA_DIR (never a path)")
-    a.add_argument("--brief", required=True, type=Path, help="the brief: Markdown with a YAML header")
+    a.add_argument("--dataset", help="the dataset's name in KESTREL_DATA_DIR (never a path)")
+    a.add_argument(
+        "--brief", type=Path, help="the brief: Markdown with a YAML header (with --docs: any Markdown, optional)"
+    )
+    a.add_argument("--docs", metavar="NAME", help="documents mode: prepare from an index made by `present add`")
     a.add_argument("--name", help="the sheet's name (default: the brief's folder name)")
     a.add_argument("--out", type=Path, default=Path(DEFAULT_OUT), help=f"where sheets go (default {DEFAULT_OUT}/)")
     b = ps.add_parser("live", help="type questions, get private cue cards in this console")
-    b.add_argument("--sheet", required=True, type=Path, help="the sheet's folder, e.g. presentations/q1")
+    b.add_argument("--sheet", type=Path, help="the sheet's folder, e.g. presentations/q1")
+    b.add_argument("--docs", metavar="NAME", help="documents mode: answer from an index made by `present add`")
     b.add_argument(
         "--listen",
         action="store_true",
@@ -46,6 +52,9 @@ def add_parser(sub: Any) -> None:
     e.add_argument("--audio", action="store_true", help="also the 120-segment audio subset (Windows voices, whisper)")
     e.add_argument("--stt", default="base.en-q5_1", help="speech model for --audio (base.en-q5_1, small.en-q5_1)")
     e.add_argument("--out", type=Path, help="also write the report here (Markdown)")
+    from kestrel.present.docs.cli import add_parsers
+
+    add_parsers(ps)
 
 
 def notice_ignored(args: argparse.Namespace, env: Any = os.environ) -> str | None:
@@ -68,6 +77,8 @@ def main(args: argparse.Namespace) -> int:
         return 0
     if args.present_command == "listen-eval":
         return listen_eval_main(args)
+    if args.present_command in ("add", "list", "show", "remove") or getattr(args, "docs", None):
+        return docs_main(args)
     if note := notice_ignored(args):
         print(note)
     if args.present_command == "live" and getattr(args, "keep_transcript", False) and not args.listen:
@@ -87,6 +98,12 @@ def main(args: argparse.Namespace) -> int:
         if (held := MicLock().holder()) is not None:
             print(f"Listening can't start: the microphone is in use by {held[1]} (process {held[0]}).", file=sys.stderr)
             return 2
+    if args.present_command == "prep" and not (getattr(args, "dataset", None) and getattr(args, "brief", None)):
+        print("present prep needs --dataset and --brief (or --docs NAME for documents mode).", file=sys.stderr)
+        return 2
+    if args.present_command == "live" and not getattr(args, "sheet", None):
+        print("present live needs --sheet (or --docs NAME for documents mode).", file=sys.stderr)
+        return 2
     try:
         settings = data_opt.load_settings(workspace=tools_module.WORKSPACE)
     except data_opt.DataConfigError as e:
@@ -134,6 +151,49 @@ def main(args: argparse.Namespace) -> int:
         print(e, file=sys.stderr)
         return 2
     except ValueError as e:  # the brief's own errors (BriefError) and the data tools' refusals
+        print(e, file=sys.stderr)
+        return 2
+
+
+def docs_main(args: argparse.Namespace) -> int:
+    """Documents mode (docs/presentation-rag-design.md): imported only for these commands."""
+    from kestrel.present.docs import DocsError
+    from kestrel.present.docs import cli as docs_cli
+
+    try:
+        if args.present_command == "add":
+            return docs_cli.add(args)
+        if args.present_command == "list":
+            return docs_cli.list_indexes(args)
+        if args.present_command == "show":
+            return docs_cli.show(args)
+        if args.present_command == "remove":
+            return docs_cli.remove(args)
+        if args.present_command == "prep" and getattr(args, "dataset", None):
+            print("--docs and --dataset don't go together: documents mode reads only the index.", file=sys.stderr)
+            return 2
+        if args.present_command == "live" and any(getattr(args, k, None) for k in ("sheet", "listen", "speak")):
+            print("--docs works without --sheet, --listen or --speak (typed questions only, for now).", file=sys.stderr)
+            return 2
+        if note := notice_ignored(args):
+            print(note.replace("its own six read-only tools", "its own three read-only document tools"))
+        from kestrel import provider_chain
+        from kestrel.llm import LLMError, build_llm
+
+        chain = provider_chain(args.provider)
+        if "routed" in chain:
+            print(
+                "Presentation mode doesn't use the router: pick a provider (e.g. --provider ollama).", file=sys.stderr
+            )
+            return 2
+        try:
+            llm, _ = build_llm(chain, args.model)
+        except LLMError as e:
+            print(f"Kestrel can't start: {e}", file=sys.stderr)
+            return 2
+        provider, model = chain[0], str(getattr(llm, "model", None) or args.model or "?")
+        return docs_cli.run(args, llm, provider, model)
+    except DocsError as e:
         print(e, file=sys.stderr)
         return 2
 

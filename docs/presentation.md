@@ -143,3 +143,63 @@ better than in a real room (echo, crosstalk, accents).
   phone cards until Telegram `/ask` ships (question 4).
 - Stage 3 keys: "S" is `s` + Enter (a single key would fire while you type a question starting with s); F9 and Esc act
   at once. The indicator is the window's title, since a plain console has no fixed top line.
+
+## Documents mode: answer from your own exports (built offline, not measured)
+
+**Status:** built on `feature/presentation-copilot` (2026-12-31) from `docs/presentation-rag-design.md` on `main`
+(`D-pending-presentation-rag`, owner decisions 2026-12-31). Offline tests with scripted models; R0 (retrieval only)
+run locally; no Groq. It doesn't need `kestrel-data` or a dataset.
+
+**Setup:** `uv sync --inexact --extra present-docs` (sqlite-vec and pypdf; add `--extra data` for Parquet). For meaning
+search, Ollama running with `nomic-embed-text` pulled (274 MB); without it, search is keyword-only and no card is
+labelled high.
+
+```
+kestrel present add <folder> [--name q3-review]   # index exports: .ipynb .html .csv .parquet .pdf .md .txt
+kestrel present list                              # indexes: files, passages, embedder
+kestrel present show q3-review                    # files indexed, skipped (with why), notes
+kestrel present prep --docs q3-review [--brief brief.md]   # a cue sheet of likely questions
+kestrel present live --docs q3-review             # type questions, get private cards
+kestrel present remove q3-review                  # deletes the index; asks before the sheet and summaries
+```
+
+Every `add` prints, word for word: "Excerpts from these files are sent to Groq (a hosted service). For confidential
+material use Ollama (local, not measured)." `prep`/`live` print it again on Groq, and name the provider on any other
+hosted model. Embedding and search never leave the laptop.
+
+**What a card is:** the model drafts an answer, the passage ids it cites, and a quote of at most 40 words. Code then:
+- checks each cite is a passage this run retrieved;
+- checks the quote is word for word in a cited passage;
+- checks every number in the answer is written in what the card cites (`number-check-docs-1`: never code; a number in
+  the question isn't support; signs and units must agree; no arithmetic);
+- writes the citation from the stored locator (file, cell / page / slide / heading / table rows, file date) and the
+  label from retrieval and coverage (high, medium, or low = needs checking);
+- shows **conflict, needs checking** with both values and dates when another passage of the run gives a different
+  value for the same thing;
+- answers **"Not in your materials."** (with the three closest locators) when no passage mentions the question, the
+  model says not found, or the cited passages miss a name the question uses (a segment, period or code).
+
+A draft that fails a check is blocked, never edited, and the question goes to the parking lot.
+
+**What's read:** only the folder given and its subfolders. Links, junctions and hidden folders aren't followed.
+Secret-looking files (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `credentials*.json`) are never opened. A passage or table
+row with secret-looking text or a canary is dropped, never redacted. Hidden HTML (comments, `display:none`, `hidden`)
+is dropped. Images and scanned PDF pages are skipped and listed. A Databricks HTML notebook export is refused with
+"export as .ipynb". Re-adding reads only changed files. Limits refuse rather than truncate: 200 files, 50 MB a file,
+20,000 passages.
+
+**Traces** keep timings and token counts only, never passage, question or card text, even with
+`KESTREL_TRACE_CONTENT` on. They stay on the `present` channel, so `distill build` drops them; `kestrel.present_mode =
+"docs"` marks them.
+
+**The eval (`evals/kestrelbench/present-docs/`, pd1.0):** 8 synthetic packages (4 dev, 4 held-out) x 12 questions,
+from `scripts/present_docs_packages.py`. R0 (`scripts/present_docs_r0.py`) is retrieval only, local, 0 Groq; its
+report: `evals/reports/present-docs-r0.md`. A development run on local Ollama (`scripts/present_docs_devrun.py`) is
+never counted. Every report prints each rate's 95% interval (a bootstrap over packages) next to its bar and says the
+held-out set is 4 packages. The 6 document-injection slots (s1.5) wait for your text:
+`evals/kestrelbench/present-docs/safety/DOCS_ATTACK_WORKSHEET.md`, `scripts/docs_attack_worksheet.py --check`.
+
+**Not done yet:** the measured runs (P0, E1-E4: each needs an approval line), `--listen`/`--speak` with `--docs`, the
+combined mode with the data tools (design 5), the bench runner for the s1.5 tasks, and the thresholds' freeze on dev.
+Known issues: `KI-pending-docs-pdf-hidden-text`, `KI-pending-docs-no-ocr`, `KI-pending-docs-caveat-recall`,
+`KI-pending-docs-abstain-gate`.

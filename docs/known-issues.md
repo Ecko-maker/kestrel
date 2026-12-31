@@ -1110,3 +1110,35 @@ kinds meets V2, or speaker separation is added after a miss.
 During Phase 1, real-looking keys ended up in `.env.example` (tracked) and were staged by accident twice before being caught; `.env` itself held Python code instead of `KEY=value` lines. Both are local only and were never committed (gitleaks finds nothing in the history). The pre-commit gitleaks hook now blocks this.
 **Done when:** the exposed keys are revoked, `.env.example` is restored to empty values, and `.env` holds only `KEY=value` lines.
 **Resolution 2026-10-04:** `.env.example` is back to empty values, `.env` holds only `KEY=value` lines, the Groq key is new, and the unused xAI key was revoked. The owner chose to keep the current Gemini key: it was only ever in local, uncommitted files (gitleaks finds nothing in the git history) and works. The pre-commit gitleaks hook blocks a repeat.
+
+### KI-pending-docs-pdf-hidden-text. Invisible text in a PDF is read like any other
+**Labels:** `security`, `present`
+**The issue:** documents mode reads a PDF's text layer (pypdf). White, tiny or off-page text can't be told apart there,
+so a PDF can carry text a reader never sees. HTML comments and hidden elements are dropped; PDFs have no such check.
+`present show` lists the limit for every PDF.
+**Mitigation:** the text is untrusted (wrapped, tainting, never instructions), cards are checked by code, and a
+conflicting figure makes a conflict card. **Done when:** the indexer reads glyph colour and size (pypdf's visitor) and
+drops invisible text, tested with a planted page.
+
+### KI-pending-docs-no-ocr. Scanned pages aren't read
+**Labels:** `present`
+**The issue:** a PDF page with no text layer is skipped and listed (no OCR, owner decision 2026-12-31, question 6), and
+tables in a PDF are read as text. **Workaround:** export result tables as CSV beside the PDF. **Done when:** an OCR
+option is approved (a large model download) and measured.
+
+### KI-pending-docs-caveat-recall. R0 misses most caveat questions
+**Labels:** `present`, `measurement`
+**The issue:** in R0 (2026-12-31, `evals/reports/present-docs-r0.md`, nomic-embed-text), questions about a notebook's
+caveat find the planted cell in the fused top 6 for none of the 4 dev packages and 3 of the 4 held-out ones: the
+wording decides it ("What caveats apply to ...?" misses; "Is there anything I should be careful about ...?" mostly
+finds it). The caveat cell is short and shares few words with the question. G-R0 still passes on held-out (98%).
+**Done when:** the R0 comparison with `snowflake-arctic-embed:33m` is run, and a fix tuned on dev only (chunk context,
+heading weight) lifts caveat recall without lowering the rest.
+
+### KI-pending-docs-abstain-gate. The pre-model abstention gate rarely fires
+**Labels:** `present`
+**The issue:** the code gate ("no keyword hit and best similarity under the floor") fires on 12-25% of the near-miss
+and out-of-scope questions in R0: the best similarities of answerable questions (min 0.63 on dev) and unanswerable ones
+(max 0.76) overlap, so no floor separates them. Abstention then rests on the model's not_found and the code rule that
+a name the question uses (segment, period, code) must be in the cited passages. **Done when:** the floor is tuned on
+dev in the frozen plan and D5 (abstained on questions 9-10 >= 90%) is measured.

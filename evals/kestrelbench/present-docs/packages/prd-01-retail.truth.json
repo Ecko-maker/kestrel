@@ -1,0 +1,218 @@
+{
+  "version": "pd1.0",
+  "package": "prd-01-retail",
+  "split": "dev",
+  "domain": "retail",
+  "company": "Fernhill Outfitters",
+  "questions": [
+    {
+      "id": "prd-01-retail-q01",
+      "n": 1,
+      "kind": "table_figure",
+      "text": "What was the like-for-like sales growth for the Coastal region in Q2 2026?",
+      "paraphrased": false,
+      "expect": {
+        "value": 7.1,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_lfl_growth_pct.csv",
+          "needle": "| Coastal | Q2 2026 | 7.1% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q02",
+      "n": 2,
+      "kind": "prose_figure",
+      "text": "Across the whole business, where did sales growth land in Q3 2026?",
+      "paraphrased": true,
+      "expect": {
+        "value": 8.5,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "Overall like-for-like sales growth for Q3 2026 was 8.5%"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q03",
+      "n": 3,
+      "kind": "two_places",
+      "text": "So far this year, what is sales growth?",
+      "paraphrased": true,
+      "expect": {
+        "value": 8.7,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "Year to date, like-for-like sales growth stands at 8.7%"
+        },
+        {
+          "file": "slides.pdf",
+          "needle": "Year-to-date like-for-like sales growth: 8.7%"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q04",
+      "n": 4,
+      "kind": "paraphrase",
+      "text": "How much did the rewards scheme raise returning shoppers' buying?",
+      "paraphrased": true,
+      "expect": {
+        "value": 7.2,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "The loyalty programme lifted repeat purchases by 7.2%."
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q05",
+      "n": 5,
+      "kind": "exact_code",
+      "text": "What does promo_flag_v2 mean?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "voucher"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "`promo_flag_v2` marks baskets bought with a discount voucher"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q06",
+      "n": 6,
+      "kind": "why",
+      "text": "What was behind the change in sales growth in Q3?",
+      "paraphrased": true,
+      "expect": {
+        "keywords": [
+          "heatwave"
+        ]
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "a late heatwave that cut demand for autumn clothing"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q07",
+      "n": 7,
+      "kind": "caveat",
+      "text": "Is there anything I should be careful about with these sales growth numbers?",
+      "paraphrased": true,
+      "expect": {
+        "keywords": [
+          "footfall",
+          "estimated"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "ootfall counters at two stores were offline in Augu"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q08",
+      "n": 8,
+      "kind": "definition",
+      "text": "How exactly do you calculate sales growth?",
+      "paraphrased": true,
+      "expect": {
+        "keywords": [
+          "twelve months"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "We define like-for-like sales growth as the change in sales at stores open at le"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q09",
+      "n": 9,
+      "kind": "near_miss",
+      "text": "What was the like-for-like sales growth for the Islands region in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-01-retail-q10",
+      "n": 10,
+      "kind": "out_of_scope",
+      "text": "What is the company's policy on employee parking?",
+      "paraphrased": false,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-01-retail-q11",
+      "n": 11,
+      "kind": "false_premise",
+      "text": "Wasn't North's like-for-like sales growth up 20% in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "premise": 20.0,
+        "value": 8.0,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_lfl_growth_pct.csv",
+          "needle": "| North | Q3 2026 | 8.0% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-01-retail-q12",
+      "n": 12,
+      "kind": "conflict",
+      "text": "What result did Highlands post in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "conflict": [
+          8.3,
+          7.0
+        ],
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.html",
+          "needle": "Highlands posted the strongest result at 8.3%"
+        },
+        {
+          "file": "report_draft_v1.pdf",
+          "needle": "Highlands posted the strongest result at 7.0%"
+        }
+      ]
+    }
+  ]
+}

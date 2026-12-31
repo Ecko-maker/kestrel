@@ -53,6 +53,10 @@ data = [
     "duckdb==2.0.0",
     "numpy>=2.5.4",
 ]
+present-docs = [
+    "pypdf>=7.4.2",
+    "sqlite-vec>=0.1.9",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]
@@ -60,6 +64,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "fpdf2>=2.9.0",
     "httpx>=0.28.1",
     "mypy>=2.4.1",
     "numpy>=2.5.5",
@@ -74,7 +79,7 @@ dev = [
 [tool.ruff]
 line-length = 120
 target-version = "py314"
-extend-exclude = ["console"]
+extend-exclude = ["console", "evals/kestrelbench/present-docs/packages"]  # the packages are generated exports, kept byte for byte
 # These two run on Kaggle (Python 3.11/3.12), not on Kestrel's 3.14: keep their syntax 3.11-compatible (trl needs 3.11 anyway).
 per-file-target-version = { "distill/train.py" = "py311", "distill/export.py" = "py311", "src/kestrel/distill/train_format.py" = "py311" }
 
@@ -98,7 +103,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = ["vosk.*", "sounddevice.*", "soundfile.*", "comtypes.*"]
+module = ["vosk.*", "sounddevice.*", "soundfile.*", "comtypes.*", "sqlite_vec.*"]
 ignore_missing_imports = true
 
 # The optional `train` extra (torch, transformers, ...) is not installed in CI.

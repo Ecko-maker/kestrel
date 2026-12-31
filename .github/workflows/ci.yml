@@ -34,7 +34,7 @@ jobs:
         # All have prebuilt wheels for both runners; the code imports them lazily, so tests are unaffected.
         # --extra telegram: python-telegram-bot (pure Python), for mypy and the Telegram tests (fake bot, no network).
         # --extra data: DuckDB 2.0.0 (prebuilt wheels) and numpy, for the kestrel-data tests (no network).
-        run: uv sync --locked --extra wake --extra telegram --extra data
+        run: uv sync --locked --extra wake --extra telegram --extra data --extra present-docs
       - name: Lint
         run: uv run ruff check .
       - name: Format

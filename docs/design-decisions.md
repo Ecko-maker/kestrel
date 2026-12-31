@@ -785,3 +785,36 @@ much worse. That makes x1 / x1 at 8 points enough for the opt-in claim, at about
 **Alternatives:** a hosted speech or classification API (room speech would leave the laptop); always-on listening with a wake word (anyone in the room could start it); automatic live runs (room speech reaching the model unasked).
 
 **Why:** listening to other people is the most privacy-sensitive thing Kestrel does, so every step that could keep, send or act on their words is off by default and needs the presenter's hand.
+
+## D-pending-presentation-rag. The presentation copilot from your own documents (owner decisions 2026-12-31)
+
+**Owner decisions (2026-12-31, `docs/presentation-rag-design.md` section 9, on `main` by PR #187):** all 14
+recommendations accepted as written, with two additions: the hosted-model notice is shown every time documents are
+added, word for word; every report prints the intervals next to each bar and says the held-out set is 4 packages.
+
+**What was built (offline, `feature/presentation-copilot`, stacked on `df75f8d`):** `kestrel present add | list | show
+| remove`, `prep --docs`, `live --docs` (`src/kestrel/present/docs/`).
+- **Local index:** one SQLite file per index (FTS5 + sqlite-vec, table cells), `nomic-embed-text` on this computer's
+  Ollama only; keyword-only without it.
+- **Three read-only tools** (`docs_search`, `docs_read`, `docs_table`), results JSON-encoded with `<`, `>`, `&` escaped
+  inside the wrapper; evidence ids `L-D3#2` (live) and `P-D3#2` (prep), so prep and live never collide.
+- **Cards by code:** cite, quote and number checks; labels from retrieval and coverage; conflict and abstention cards.
+- **Eval:** pd1.0 (8 packages), R0 (G-R0 PASS on held-out, 2026-12-31), a local development runner, the s1.5 draft
+  (6 slots, 6 twins) with its worksheet and target check.
+
+**Build choices beyond the design's words:**
+- Traces stay on the `present` channel (so the existing distill filter drops them) with `kestrel.present_mode =
+  "docs"`, instead of a new `present-docs` channel that would need a distill change.
+- Conflicts are read from every passage of the run (cited or retrieved), not only cited ones, so the model can't avoid
+  a conflict card by citing one side.
+- A name the question uses (a segment, period or code) missing from the cited passages abstains: this is how near
+  misses abstain (design 3.5).
+- The first search runs in code and its passages go in the prompt: one model step fewer.
+- On a hosted provider other than Groq, `prep`/`live` name that provider, since the owner's notice names Groq.
+- A Databricks HTML notebook export is refused with "export as .ipynb": its content is encoded, not visible text.
+
+**Alternatives:** a hosted embedder (documents would leave the laptop to be indexed); the model writing citations and
+labels (unverifiable); the default agent with a file tool (it can write, send and fetch).
+
+**Why:** the presenter's own analysis is the source of truth, so every card shows where its words and numbers came
+from, and says so when they aren't there.

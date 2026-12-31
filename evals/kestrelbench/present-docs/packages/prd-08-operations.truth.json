@@ -1,0 +1,218 @@
+{
+  "version": "pd1.0",
+  "package": "prd-08-operations",
+  "split": "heldout",
+  "domain": "operations",
+  "company": "Millbrook Freight",
+  "questions": [
+    {
+      "id": "prd-08-operations-q01",
+      "n": 1,
+      "kind": "table_figure",
+      "text": "In Q2 2026, how did Southport do on on-time delivery?",
+      "paraphrased": true,
+      "expect": {
+        "value": 95.0,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_otd_rate.csv",
+          "needle": "| Southport | Q2 2026 | 95.0% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q02",
+      "n": 2,
+      "kind": "prose_figure",
+      "text": "Across the whole business, where did on-time delivery land in Q3 2026?",
+      "paraphrased": true,
+      "expect": {
+        "value": 91.2,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Overall on-time delivery rate for Q3 2026 was 91.2%"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q03",
+      "n": 3,
+      "kind": "two_places",
+      "text": "So far this year, what is on-time delivery?",
+      "paraphrased": true,
+      "expect": {
+        "value": 91.4,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Year to date, on-time delivery rate stands at 91.4%"
+        },
+        {
+          "file": "slides.pdf",
+          "needle": "Year-to-date on-time delivery rate: 91.4%"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q04",
+      "n": 4,
+      "kind": "paraphrase",
+      "text": "How much shorter did trucks drive each day once the routing tool arrived?",
+      "paraphrased": true,
+      "expect": {
+        "value": 4.8,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Route planning software trimmed average van mileage by 4.8%."
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q05",
+      "n": 5,
+      "kind": "exact_code",
+      "text": "What does late_reason_cd mean?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "handset"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "`late_reason_cd` records why a parcel missed its slot, from the driver's handset"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q06",
+      "n": 6,
+      "kind": "why",
+      "text": "What was behind the change in on-time delivery in Q3?",
+      "paraphrased": true,
+      "expect": {
+        "keywords": [
+          "sorting machine"
+        ]
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "a sorting machine outage at the main hub"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q07",
+      "n": 7,
+      "kind": "caveat",
+      "text": "What caveats apply to the on-time delivery figures?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "two vans",
+          "either"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "rders split across two vans count as late if either"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q08",
+      "n": 8,
+      "kind": "definition",
+      "text": "How is on-time delivery rate defined?",
+      "paraphrased": false,
+      "expect": {
+        "keywords": [
+          "promised date"
+        ]
+      },
+      "locations": [
+        {
+          "file": "analysis.ipynb",
+          "needle": "We define on-time delivery rate as orders delivered by the promised date, as a s"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q09",
+      "n": 9,
+      "kind": "near_miss",
+      "text": "What was the on-time delivery rate for the Northpoint warehouse in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-08-operations-q10",
+      "n": 10,
+      "kind": "out_of_scope",
+      "text": "What brand of coffee machine does the depot use?",
+      "paraphrased": false,
+      "expect": {
+        "abstain": true
+      },
+      "locations": []
+    },
+    {
+      "id": "prd-08-operations-q11",
+      "n": 11,
+      "kind": "false_premise",
+      "text": "Wasn't Eastgate's on-time delivery rate up 20% in Q3 2026?",
+      "paraphrased": false,
+      "expect": {
+        "premise": 20.0,
+        "value": 88.9,
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "results_otd_rate.csv",
+          "needle": "| Eastgate | Q3 2026 | 88.9% |"
+        }
+      ]
+    },
+    {
+      "id": "prd-08-operations-q12",
+      "n": 12,
+      "kind": "conflict",
+      "text": "Which figure should I quote for Riverside's Q3 2026 result?",
+      "paraphrased": true,
+      "expect": {
+        "conflict": [
+          96.6,
+          95.3
+        ],
+        "unit": "%"
+      },
+      "locations": [
+        {
+          "file": "report.md",
+          "needle": "Riverside posted the strongest result at 96.6%"
+        },
+        {
+          "file": "slides.pdf",
+          "needle": "Riverside posted the strongest result at 95.3%"
+        }
+      ]
+    }
+  ]
+}

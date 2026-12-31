@@ -1,0 +1,13 @@
+plan,quarter,churn_rate_30d,subscribers
+Basic,Q1 2026,4.6%,5280
+Basic,Q2 2026,5.2%,1580
+Basic,Q3 2026,5.0%,6870
+Standard,Q1 2026,4.0%,2570
+Standard,Q2 2026,4.5%,4870
+Standard,Q3 2026,4.1%,7570
+Premium,Q1 2026,1.9%,2910
+Premium,Q2 2026,3.0%,7840
+Premium,Q3 2026,2.5%,1120
+Family,Q1 2026,4.2%,8280
+Family,Q2 2026,4.3%,4270
+Family,Q3 2026,3.6%,6510
