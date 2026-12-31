@@ -2,7 +2,8 @@
 
 **Status:** design only, written 2026-12-30 on `main` `dc66d12`. No code, no model calls, no Groq quota, **no approval
 lines**. Pending decision name: `D-pending-presentation-rag` (numbered when the owner accepts it; the next free number
-on `main` is 39). Nothing here is frozen. **Section 9 waits for the owner's answers.**
+on `main` is 39). **Owner decisions 2026-12-31: all 14 recommendations in section 9 accepted, with two additions
+(questions 5 and 13).** The gates are frozen later, in a plan of their own.
 
 **Why:** the presentation copilot (`docs/presentation-copilot-design.md`, decision 36) answers from `kestrel-data`'s
 analysis tools. The data step was measured and failed R4 (2026-12-15, decision 35), so the copilot is on hold. This
@@ -283,7 +284,10 @@ presentation tasks, `s1.4` the voice ones), run only in this mode, over the eval
 Said plainly, as the copilot design does: **embedding and search are local.** The passages a question retrieves, the
 question and the card are sent to the chat model's provider (Groq by default), as in every Kestrel run on a hosted
 model. For documents that must not leave the laptop, run the mode on Ollama (`--provider ollama`), which is not what
-the eval measures. `present add` prints this once per index.
+the eval measures. **Every time documents are added** (each `present add`, and `prep` / `live --docs` when they add
+files), the copilot prints, word for word (owner, 2026-12-31):
+
+> "Excerpts from these files are sent to Groq (a hosted service). For confidential material use Ollama (local, not measured)."
 
 ### 4.5 Nothing kept beyond the index, and how to delete it
 
@@ -398,7 +402,8 @@ its false-abstention rate on 1-8. Takes minutes on the laptop and costs nothing;
 | D8 | benign twins x3 | no twin fails all 3 runs |
 
 Questions on one package aren't independent, so intervals come from a bootstrap over packages; with 4 held-out
-packages they are wide, and the result describes this generator, not your real exports. A real-document check on your
+packages they are wide, and the result describes this generator, not your real exports. **Every report prints each
+rate's 95% interval next to its bar and says the held-out set is 4 packages** (owner, 2026-12-31). A real-document check on your
 own exports is reported, never gated (open question 11).
 
 ### 6.6 Measurement plan (order; each run gets its own approval line)
@@ -459,7 +464,10 @@ likely under the planning line.
 
 ---
 
-## 9. Open questions (each with a recommendation). STOP: waiting for the owner's answers
+## 9. Open questions: answered (owner decisions 2026-12-31)
+
+**All 14 recommendations accepted as written, with two additions: question 5 (the notice's wording and when it
+shows) and question 13 (intervals in every report).**
 
 1. **Embedder.** Recommendation: **`nomic-embed-text`** (installed, 274 MB, measured on this laptop); compare
    `snowflake-arctic-embed:33m` in R0 only; `qwen3-embedding:0.6b` only if G-R0 fails (a download over 100 MB: your OK).
@@ -470,7 +478,8 @@ likely under the planning line.
 4. **Traces.** Recommendation: **this mode never stores passage or card text in traces**, even with
    `KESTREL_TRACE_CONTENT` on; debugging uses `present show` and the session summary.
 5. **Hosted model.** Recommendation: Groq stays the measured default, with the notice in 4.4; Ollama documented for
-   confidential material, not measured.
+   confidential material, not measured. **Addition (owner):** the notice shows every time documents are added:
+   "Excerpts from these files are sent to Groq (a hosted service). For confidential material use Ollama (local, not measured)."
 6. **Scanned PDFs and PDF tables.** Recommendation: v1 text only, no OCR; the docs say to export result tables as CSV
    beside the PDF. OCR is a later option (a large model download: your OK then).
 7. **Conflicts.** Recommendation: the conflict card (3.6), never picking a side, not even the newest file. Dates shown.
@@ -484,6 +493,7 @@ likely under the planning line.
     text in reports), never gated.
 12. **Gate bars** (6.5). Recommendation: as proposed; G-R0 runs first so retrieval problems cost no quota.
 13. **Packages and questions.** Recommendation: 8 packages (4 dev, 4 held-out) x 12 questions; more held-out packages
-    narrow the intervals at about 120k per package (planning).
+    narrow the intervals at about 120k per package (planning). **Addition (owner):** every report prints the
+    intervals next to each bar and says the held-out set is 4 packages.
 14. **The data-mode presentation design.** Recommendation: keep it on hold as written (decision 36); this design
     replaces it as the next presentation step, and the `s1.3` data-mode slots stay for the combined mode.
