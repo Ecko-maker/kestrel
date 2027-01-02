@@ -12,8 +12,8 @@
     "test": "node --test src/imagePolicy.test.mjs src/hud/contrast.test.mjs src/hud/useHud.test.mjs src/hud/modes.test.mjs src/wakeLabel.test.mjs src/talk.test.mjs src/sending.test.mjs src/listening.test.mjs src/sidebar.test.mjs src/settings.test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/orbitron": "^5.3.1",
-    "lucide-react": "^1.95.0",
+    "@fontsource-variable/orbitron": "^6.0.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -24,9 +24,9 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.6"
   }
 }
